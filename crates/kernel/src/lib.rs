@@ -1,5 +1,7 @@
 mod assembly;
+mod services;
 pub use assembly::validate_profile;
+pub use services::validate_services;
 mod context;
 mod snapshot;
 use context::{ALGORITHM, Frame, seed};
@@ -32,6 +34,7 @@ pub struct Session {
     all: Registry,
     started: Vec<String>,
     profile: Profile,
+    services: Option<ServiceLock>,
     random: Random,
     pending: Vec<Event>,
     next: u64,
@@ -48,13 +51,22 @@ impl Drop for Session {
 }
 impl Session {
     pub fn create(profile: Profile, modules: Modules) -> Result<Self> {
-        let (all, order) = assembly::assemble(modules, &profile)?;
+        let (all, order, services) = assembly::assemble(modules, &profile)?;
+        Self::start(profile, all, order, services)
+    }
+    fn start(
+        profile: Profile,
+        all: Registry,
+        order: Vec<String>,
+        services: Option<ServiceLock>,
+    ) -> Result<Self> {
         let streams = all
             .keys()
             .map(|id| (id.clone(), seed(id, profile.seed)))
             .collect();
         let mut s = Self {
             all,
+            services,
             started: vec![],
             profile,
             random: Random {
@@ -78,6 +90,9 @@ impl Session {
             s.started.push(id)
         }
         Ok(s)
+    }
+    pub fn services(&self) -> Option<&ServiceLock> {
+        self.services.as_ref()
     }
     pub fn completed(&self) -> u64 {
         self.completed

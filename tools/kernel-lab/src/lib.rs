@@ -16,6 +16,7 @@ pub fn available() -> Modules {
 }
 pub fn profile(observer: bool) -> Profile {
     let mut p = Profile {
+        providers: Default::default(),
         config: [(C.into(), json!({}))].into(),
         update_order: vec![C.into()],
         seed: 42,

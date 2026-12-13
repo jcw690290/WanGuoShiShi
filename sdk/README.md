@@ -53,3 +53,37 @@ target/debug/wgss-plugin check my.wgss-plugin
 - example.counter 的 add 命令接收 `{"amount":7}`。只接受正 u32 且累计值不溢出。先抽一个随机数，再检查参数，专门测试拒绝后随机流恢复。成功发布 changed，载荷与 value 查询及持久状态相同，均为 `{"value":7}` 结构。查询参数为 `{}`。
 - example.observer 的 summary 查询返回最后一次 changed 的值、序号和处理步骤。未收到时为 null。命令、查询、事件和状态 schema 均为 1。字段约束见 messages.schema.json，各定义用 $defs 名称引用，十进制字符串还要检查 u64 上界。
 - 样例只展示计数与事件。旧游戏未向外部插件开放玩法、地图、存档或 UI 权限。
+
+## 服务绑定与库存实验
+
+在插件包清单中增加可选的 `services` 对象。提供者见 [Rust 库存 A](stock-a.json) 和 [C 库存 B](stock-b.json)，二者复用计数器逻辑，将累计值解释为入库量。[消费插件](consumer.json) 只声明服务接口。它根据最近一次库存通知计算一笔 5 件订单可满足的数量，尚不跨模块扣减库存。
+
+```json
+{
+  "services": {
+    "requires": {"inventory": 1},
+    "optional": {"stats": 1},
+    "conflicts": ["example.incompatible"],
+    "subscribes": [{"service":"inventory","name":"changed","schema":1}]
+  }
+}
+```
+
+- 服务名沿用模块 ID 语法。提供者声明 `"services":{"provides":{"inventory":1}}`。版本是精确正整数，独立于包版本和消息 schema。顶层 requires 和 subscribes 仍按具体模块解析。
+- 每个服务在一个会话中只有一个选定提供者。启用多个候选时，在验证页「服务提供者」填写 `{"inventory":"stock.b"}`，或在 Profile.providers 指定。候选仍可执行自己的逻辑，服务订阅只接收选定来源的事件。事件保留真实来源，下一步投递。
+- 必需服务缺失、版本不匹配、循环依赖、冲突模块同时启用或选择不明确会阻止新建会话。可选服务缺失或版本不符时跳过相关订阅，在会话详情的 unavailable 中列明。conflicts 是模块 ID 列表。服务声明本身不开放同步调用或共享状态。
+- 含非空服务声明的会话使用格式 2 快照，记录绑定、初始化顺序及缺失的可选服务。恢复时重新核对绑定、精确包版本、Wasm 摘要、策略和更新顺序。无服务声明的组合仍使用格式 1。切换实现需新建会话。
+
+按前述步骤构建宿主和 SDK 后运行。先只启用 A，再同时启用 A、B 并选择 B，结果应分别为 3 和 5。两者都走保存、恢复、推进一步的路径。
+
+```sh
+LAB=$(mktemp -d)
+HOST=target/debug/wgss-plugin
+for package in stock-a stock-b consumer; do
+  "$HOST" install "$LAB" "sdk/dist/$package.wgss-plugin"
+done
+"$HOST" inventory "$LAB" auto stock.a
+"$HOST" inventory "$LAB" stock.b stock.a stock.b
+```
+
+在 Kernel Lab 中导入三个包，勾选它们，选择 stock.b 后新建会话。发送命令 `{"module_id":"stock.b","name":"add","schema":1,"payload":{"amount":8}}`，保存、关闭、读取。查询 `{"module_id":"stock.consumer","name":"available","schema":1,"payload":{}}`，应先返回 null，推进一步后返回 5。清空选择为 `{}` 并尝试新建，应报告多候选且保留当前会话。

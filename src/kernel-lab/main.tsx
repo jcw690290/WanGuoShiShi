@@ -6,7 +6,7 @@ import './style.css'
 type Summary = {
   smoke: boolean
   available: { id: string, version: string, updates: boolean, missing?: [string,string][] }[]
-  session: { versions: Record<string,string>, enabled: string[], completed_step: string, fault: unknown } | null
+  session: { bindings: Record<string,{provider:string,version:number}>, unavailable: Record<string,Record<string,number>>, versions: Record<string,string>, enabled: string[], completed_step: string, fault: unknown } | null
 }
 const counter = 'fixture.counter'
 const observer = 'fixture.observer'
@@ -21,8 +21,8 @@ async function message(module_id: string, name: string, amount?: number) {
 const advance = () => invoke('step', { count: 1 })
 type Selection = Record<string,string>
 const fixtures = { [counter]: '0.1.0', [observer]: '0.1.0' }
-function create(versions: Selection, config: Record<string,unknown> = {}, updateOrder = [counter]) {
-  return invoke('create_session', { versions, updateOrder, config: Object.fromEntries(
+function create(versions: Selection, config: Record<string,unknown> = {}, updateOrder = [counter], providers: Record<string,string> = {}) {
+  return invoke('create_session', { versions, updateOrder, providers, config: Object.fromEntries(
     Object.keys(versions).map(id => [id, Object.hasOwn(config,id) ? config[id] : {}])) })
 }
 const install = (bytes: Uint8Array) => invoke('install_plugin',bytes)
@@ -78,7 +78,24 @@ async function smoke() {
       if (JSON.stringify(wasm) !== JSON.stringify({seq:'1',step:'1',value:7})) throw Error(describe(wasm))
       await close()
     }
-    await invoke('smoke_result', { passed, report: JSON.stringify({ before, first, second, wasm }) })
+    let inventory: unknown = null
+    if (packages.length > 2) {
+      const stock = { 'stock.a': '1.0.0', 'stock.b': '1.0.0', 'stock.consumer': '1.0.0' }
+      await create(stock, {}, [], {inventory: 'stock.b'})
+      await message('stock.b', 'add', 8)
+      await message('stock.a', 'add', 3)
+      await save()
+      await close()
+      await load()
+      if (await message('stock.consumer','available') !== null) throw Error('库存事件提前投递')
+      await advance()
+      inventory = await message('stock.consumer','available')
+      const active = (await list()).session!
+      if (inventory !== 5 || active.bindings.inventory.provider !== 'stock.b' ||
+          active.unavailable['stock.consumer'].stats !== 1) throw Error('库存服务恢复失败')
+      await close()
+    }
+    await invoke('smoke_result', { passed, report: JSON.stringify({ before, first, second, wasm, inventory }) })
   } catch (e) {
     await invoke('smoke_result', { passed: false, report: describe(e) })
   }
@@ -88,6 +105,7 @@ function Lab() {
   const [info, setInfo] = useState<Summary>()
   const [busy, setBusy] = useState(true)
   const [selection, select] = useState<Selection>(fixtures)
+  const [providers, setProviders] = useState('{}')
   const [config, setConfig] = useState('{}')
   const [order, setOrder] = useState<string[]>([counter])
   const [envelope, setEnvelope] = useState('{"module_id":"example.counter","name":"add","schema":1,"payload":{"amount":7}}')
@@ -153,10 +171,15 @@ function Lab() {
           <pre>{describe(m)}</pre></details></div>)}
       <fieldset disabled={busy}>
         <label>配置（按模块 ID）<textarea value={config} onChange={e=>setConfig(e.target.value)}/></label>
+        <label>服务提供者（服务名 → 模块 ID，单个候选可留空对象）
+          <textarea value={providers} onChange={e=>setProviders(e.target.value)}/>
+        </label>
+        {live && <details><summary>当前会话的服务绑定和缺失的可选服务</summary>
+          <pre>{describe({bindings:live.bindings,unavailable:live.unavailable})}</pre></details>}
         <label>更新顺序（按勾选顺序）<pre>{order.join(' → ') || '仅事件'}</pre></label>
       </fieldset>
       <fieldset disabled={busy}>
-        <button disabled={!Object.keys(selection).length} onClick={() => run('已新建会话', () => create(selection,JSON.parse(config),order))}>新建会话</button>
+        <button disabled={!Object.keys(selection).length} onClick={() => run('已新建会话', () => create(selection,JSON.parse(config),order,JSON.parse(providers)))}>新建会话</button>
         <button disabled={!live || !!live.fault} onClick={() => run('已保存', save)}>保存</button>
         <button onClick={() => run('已读取', load)}>读取</button>
         <button disabled={!live} onClick={() => run('已关闭', close)}>关闭</button>

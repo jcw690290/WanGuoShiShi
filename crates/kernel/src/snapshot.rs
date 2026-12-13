@@ -18,7 +18,8 @@ impl Session {
             );
         }
         Ok(Snapshot {
-            format_version: 1,
+            format_version: if self.services.is_some() { 2 } else { 1 },
+            services: self.services.clone(),
             kernel_api: API,
             completed_step: self.completed,
             profile: self.profile.clone(),
@@ -35,7 +36,7 @@ impl Session {
             attempted_step: s.completed_step.to_string().into(),
             ..invalid(id, "snapshot", reason)
         };
-        if s.format_version != 1
+        if !matches!((s.format_version, &s.services), (1, None) | (2, Some(_)))
             || s.kernel_api != API
             || s.random.algorithm != ALGORITHM
             || s.random.version != 1
@@ -60,7 +61,17 @@ impl Session {
         {
             return Err(error("kernel", "invalid queue length or next sequence"));
         }
-        let mut candidate = Self::create(s.profile, modules)?;
+        let (all, order, services) = assembly::assemble(modules, &s.profile)?;
+        if services != s.services {
+            return Err(Diagnostic {
+                code: "service_lock",
+                ..error(
+                    "kernel",
+                    "saved service bindings differ from resolved profile",
+                )
+            });
+        }
+        let mut candidate = Self::start(s.profile, all, order, services)?;
         for (id, data) in s.modules {
             candidate.invoke(&id, "restore", s.completed_step, |m, _| {
                 m.restore(data.state)

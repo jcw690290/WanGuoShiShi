@@ -27,6 +27,19 @@ def run(*args, fail=False):
 
 
 def verify(root):
+    stock = root / "inventory"
+    for name in ("stock-a", "stock-b", "consumer"):
+        run("install", stock, base / f"dist/{name}.wgss-plugin")
+    a, b = "stock.a", "stock.b"
+    run("inventory", stock, "auto", fail=True)
+    run("inventory", stock, "auto", a, b, fail=True)
+    for provider, units in [(a, 3), (b, 5)]:
+        result = {"provider": provider, "available": units}
+        assert run("inventory", stock, "auto", provider) == result
+        for first, second in [(a, b), (b, a)]:
+            assert run("inventory", stock, provider, first, second) == result
+    print("Inventory replacement, explicit selection and restore OK")
+
     for path in (rust, c):
         directory = root / path.stem
         run("install", directory, observer)

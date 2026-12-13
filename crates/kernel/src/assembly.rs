@@ -29,26 +29,43 @@ fn visit<'a>(
     order.push(id.into());
     Ok(())
 }
-pub fn assemble(modules: Modules, p: &Profile) -> Result<(Registry, Vec<String>)> {
-    let entries: Vec<_> = modules
-        .into_iter()
-        .map(|module| Entry {
-            meta: module.manifest(),
-            module,
-        })
-        .collect();
-    let order = validate_profile(entries.iter().map(|e| e.meta.clone()), p)?;
+struct Plan {
+    pub manifests: BTreeMap<String, Manifest>,
+    pub order: Vec<String>,
+    pub services: Option<ServiceLock>,
+}
+
+pub fn assemble(
+    modules: Modules,
+    p: &Profile,
+) -> Result<(Registry, Vec<String>, Option<ServiceLock>)> {
+    let entries: Vec<_> = modules.into_iter().map(|m| (m.manifest(), m)).collect();
+    let mut plan = plan(entries.iter().map(|(meta, _)| meta.clone()), p)?;
     let all = entries
         .into_iter()
-        .map(|e| (e.meta.id.clone(), e))
+        .map(|(meta, module)| {
+            let resolved = plan.manifests.remove(&meta.id).unwrap();
+            (
+                meta.id,
+                Entry {
+                    meta: resolved,
+                    module,
+                },
+            )
+        })
         .collect();
-    Ok((all, order))
+    Ok((all, plan.order, plan.services))
 }
+
 /// Validate metadata and return dependency order without constructing modules.
 pub fn validate_profile(
     manifests: impl IntoIterator<Item = Manifest>,
     p: &Profile,
 ) -> Result<Vec<String>> {
+    Ok(plan(manifests, p)?.order)
+}
+
+fn plan(manifests: impl IntoIterator<Item = Manifest>, p: &Profile) -> Result<Plan> {
     let mut all = BTreeMap::new();
     for meta in manifests {
         let id = meta.id.clone();
@@ -78,6 +95,7 @@ pub fn validate_profile(
             "configured and supplied modules differ",
         ));
     }
+    let mut services = services::bind(&mut all, p)?;
     let mut order = vec![];
     for (id, e) in &all {
         visit(id, &all, &mut vec![], &mut order)?;
@@ -114,5 +132,12 @@ pub fn validate_profile(
     if let Some(id) = remaining.first() {
         return Err(invalid(id, "update_order", "missing"));
     }
-    Ok(order)
+    if let Some(lock) = &mut services {
+        lock.init_order = order.clone();
+    }
+    Ok(Plan {
+        manifests: all,
+        order,
+        services,
+    })
 }

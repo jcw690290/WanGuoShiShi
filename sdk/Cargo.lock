@@ -3,6 +3,13 @@
 version = 4
 
 [[package]]
+name = "consumer"
+version = "1.0.0"
+dependencies = [
+ "wgss-guest",
+]
+
+[[package]]
 name = "counter-rust"
 version = "1.0.0"
 dependencies = [

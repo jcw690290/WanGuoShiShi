@@ -7,7 +7,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     io::Read,
 };
-use wgss_kernel_api::{API, Manifest};
+use wgss_kernel_api::{API, Manifest, Services};
 
 // ZIP32, two contiguous root files. No extraction to attacker-named paths.
 // Cross-check the central directory against both local headers before use.
@@ -132,6 +132,8 @@ struct Header {
     subscribes: Vec<Subscription>,
     updates: bool,
     capabilities: Vec<String>,
+    #[serde(default)]
+    services: Services,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -199,9 +201,28 @@ impl Header {
                 + self.queries.len()
                 + self.publishes.len()
                 + self.subscribes.len()
+                + self.services.provides.len()
+                + self.services.requires.len()
+                + self.services.optional.len()
+                + self.services.subscribes.len()
+                + self.services.conflicts.len()
                 <= DECLARATIONS,
             "declaration limit"
         );
+        let services = self.services;
+        ensure!(
+            services
+                .provides
+                .keys()
+                .chain(services.requires.keys())
+                .chain(services.optional.keys())
+                .chain(services.conflicts.iter())
+                .all(|key| id(key))
+                && services.subscribes.iter().all(|sub| valid(&sub.name)),
+            "invalid service ID, conflict or event name"
+        );
+        wgss_kernel::validate_services(&self.id, &services)
+            .map_err(|e| anyhow::anyhow!("{e:?}"))?;
         let mut deps = BTreeMap::new();
         for d in self.requires {
             semver::Version::parse(&d.version)?;
@@ -221,6 +242,7 @@ impl Header {
             )
         }
         Ok(Manifest {
+            services,
             id: self.id,
             version: self.version,
             kernel_api: API,
@@ -257,6 +279,16 @@ impl Package {
                 "expected declaration objects"
             )
         }
+        if let Some(services) = v.get("services") {
+            ensure!(services.is_object(), "expected services object");
+            if let Some(subs) = services.get("subscribes") {
+                ensure!(
+                    subs.as_array()
+                        .is_some_and(|a| a.iter().all(Value::is_object)),
+                    "expected service subscription objects"
+                );
+            }
+        }
         let h: Header = serde_json::from_value(v)?;
         let rng = !h.capabilities.is_empty();
         let name = h.name.clone();
@@ -272,5 +304,29 @@ impl Package {
     }
     pub fn compile(&self) -> Result<wasmi::Module> {
         engine::compile(&self.code, self.rng)
+    }
+}
+
+#[test]
+fn service_declarations_checked_at_package_boundary() {
+    use serde_json::json;
+    let mut raw: Value = serde_json::from_str(include_str!("../../../sdk/counter.json")).unwrap();
+    let parse =
+        |v: &Value| -> Result<Manifest> { serde_json::from_value::<Header>(v.clone())?.manifest() };
+    assert_eq!(parse(&raw).unwrap().services, Services::default());
+    let many: BTreeMap<_, _> = (0..=DECLARATIONS)
+        .map(|i| (format!("stock{i}"), 1))
+        .collect();
+    for services in [
+        json!({"provides":{"stock":0}}),
+        json!({"optional":{"Invalid":1}}),
+        json!({"provides":many}),
+        json!({"conflicts":["example.counter"]}),
+        json!({"conflicts":["a","a"]}),
+        json!({"subscribes":[{"service":"inventory","name":"changed","schema":1}]}),
+        json!({"unknown":{}}),
+    ] {
+        raw["services"] = services;
+        assert!(parse(&raw).is_err(), "{}", raw["services"]);
     }
 }

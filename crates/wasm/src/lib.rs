@@ -131,7 +131,8 @@ impl Catalog {
     }
     pub fn restore(&self, s: Snapshot) -> Result<Runtime> {
         ensure!(
-            s.format_version == 1 && s.kernel_api == API,
+            matches!((s.format_version, &s.services), (1, None) | (2, Some(_)))
+                && s.kernel_api == API,
             "snapshot format or API"
         );
         let versions = s
@@ -230,6 +231,14 @@ pub struct Runtime {
     versions: Versions,
 }
 impl Runtime {
+    pub fn bindings(&self) -> &BTreeMap<String, ServiceBinding> {
+        static EMPTY: BTreeMap<String, ServiceBinding> = BTreeMap::new();
+        self.session.services().map_or(&EMPTY, |s| &s.bindings)
+    }
+    pub fn unavailable(&self) -> &BTreeMap<String, BTreeMap<String, u32>> {
+        static EMPTY: BTreeMap<String, BTreeMap<String, u32>> = BTreeMap::new();
+        self.session.services().map_or(&EMPTY, |s| &s.unavailable)
+    }
     pub fn versions(&self) -> &Versions {
         &self.versions
     }

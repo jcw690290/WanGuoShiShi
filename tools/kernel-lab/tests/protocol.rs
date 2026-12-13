@@ -115,7 +115,7 @@ impl Module for Probe {
             return Err("init failure".into());
         }
         self.1.lock().unwrap().push(format!("+{}", self.0.id));
-        if self.0.id == "b" {
+        if self.0.id == "b" || self.0.services.provides.contains_key("inventory") {
             c.publish("ping", 1, json!({}))?
         }
         Ok(())
@@ -135,11 +135,12 @@ impl Module for Probe {
     fn validate_event(&self, _: &Message) -> Result<(), String> {
         Ok(())
     }
-    fn on_event(&mut self, _: &Event, c: &mut dyn Context) -> Result<(), String> {
-        self.1
-            .lock()
-            .unwrap()
-            .push(format!("{}@{}", self.0.id, c.step()));
+    fn on_event(&mut self, event: &Event, c: &mut dyn Context) -> Result<(), String> {
+        let mut entry = format!("{}@{}", self.0.id, c.step());
+        if !self.0.services.subscribes.is_empty() {
+            entry.push_str(&format!(":{}", event.message.module_id));
+        }
+        self.1.lock().unwrap().push(entry);
         c.random();
         Ok(())
     }
@@ -166,6 +167,7 @@ fn pair() -> (Profile, Manifest, Manifest) {
         version: "1".into(),
         kernel_api: API,
         state_schema: 1,
+        services: Services::default(),
         requires: vec![],
         commands: vec![],
         queries: vec![],
@@ -319,4 +321,161 @@ fn assembly_errors() {
             "update_order",
         )
     }
+}
+
+fn inventory() -> (Profile, Manifest, Manifest, Manifest) {
+    let (mut p, mut c, mut a) = pair();
+    p.update_order.clear();
+    a.updates = false;
+    a.id = "stock.a".into();
+    a.subscribes.clear();
+    a.services.provides.insert("inventory".into(), 1);
+    let b = Manifest {
+        id: "stock.b".into(),
+        version: "2".into(),
+        ..a.clone()
+    };
+    c.updates = false;
+    c.id = "consumer".into();
+    c.requires.clear();
+    c.subscribes.clear();
+    c.services.requires.insert("inventory".into(), 1);
+    c.services.optional.insert("stats".into(), 1);
+    c.services.subscribes.push(ServiceSubscription {
+        service: "inventory".into(),
+        name: "ping".into(),
+        schema: 1,
+    });
+    p.config = [&a, &b, &c].map(|m| (m.id.clone(), json!({}))).into();
+    (p, a, b, c)
+}
+
+#[test]
+fn provider_choice_locks_order_and_routes_only_the_selected_source() {
+    let (mut p, a, b, c) = inventory();
+    let make = |l: &Log| -> Modules {
+        [&a, &b, &c]
+            .into_iter()
+            .map(|m| Box::new(Probe(m.clone(), l.clone(), false)) as Box<dyn Module>)
+            .collect()
+    };
+    for provider in [&a, &b] {
+        p.providers.insert("inventory".into(), provider.id.clone());
+        let mut session = Session::create(p.clone(), make(&Log::default())).unwrap();
+        let snapshot = session.snapshot().unwrap();
+        assert_eq!(snapshot.format_version, 2);
+        let lock = snapshot.services.as_ref().unwrap();
+        assert_eq!(lock.bindings["inventory"].provider, provider.id);
+        assert_eq!(lock.unavailable["consumer"]["stats"], 1);
+        assert_eq!(lock.init_order[0], provider.id);
+        assert_eq!(snapshot.pending_events.len(), 2);
+        let log = Log::default();
+        let mut reordered = make(&log);
+        reordered.reverse();
+        let mut restored =
+            Session::restore(serde_json::from_value(json!(snapshot)).unwrap(), reordered).unwrap();
+        log.lock().unwrap().clear();
+        for _ in 0..2 {
+            restored.step().unwrap();
+            session.step().unwrap();
+            assert_eq!(restored.snapshot().unwrap(), session.snapshot().unwrap());
+        }
+        assert_eq!(
+            *log.lock().unwrap(),
+            [format!("consumer@1:{}", provider.id)]
+        );
+        for (path, value) in [
+            ("/services/bindings/inventory/version", json!(2)),
+            ("/services/unavailable", json!({})),
+            ("/services/init_order", json!([])),
+            (
+                "/profile/providers/inventory",
+                json!(if provider.id == a.id { &b.id } else { &a.id }),
+            ),
+        ] {
+            let mut changed = json!(snapshot);
+            *changed.pointer_mut(path).unwrap() = value;
+            let log = Log::default();
+            let error = Session::restore(serde_json::from_value(changed).unwrap(), make(&log))
+                .err()
+                .unwrap();
+            assert_eq!(error.code, "service_lock");
+            assert!(log.lock().unwrap().is_empty(), "failed before init");
+        }
+        let mut stripped = snapshot;
+        stripped.services = None;
+        stripped.format_version = 1;
+        assert!(Session::restore(stripped, make(&Log::default())).is_err());
+    }
+}
+
+#[test]
+fn service_assembly_errors_and_optional_binding() {
+    use wgss_kernel::validate_profile;
+    let (mut p, mut a, b, mut c) = inventory();
+    let check = |p: &Profile, items: Vec<Manifest>, code: &str, detail: &str| {
+        let err = validate_profile(items, p).unwrap_err();
+        assert_eq!(err.code, code);
+        assert!(err.reason.contains(detail), "{err:?}");
+    };
+    check(
+        &p,
+        vec![a.clone(), b.clone(), c.clone()],
+        "ambiguous_provider",
+        "stock.b",
+    );
+    p.config.remove(&b.id);
+    p.providers.insert("inventory".into(), b.id);
+    check(&p, vec![a.clone(), c.clone()], "provider", "inventory");
+    p.providers.clear();
+    let only_consumer = Profile {
+        config: [(c.id.clone(), json!({}))].into(),
+        ..p.clone()
+    };
+    check(
+        &only_consumer,
+        vec![c.clone()],
+        "service_dependency",
+        "consumer -> inventory",
+    );
+    a.services.provides.insert("inventory".into(), 2);
+    check(
+        &p,
+        vec![a.clone(), c.clone()],
+        "service_dependency",
+        "stock.a provides v2",
+    );
+    a.services.provides.insert("inventory".into(), 1);
+    a.services.conflicts.push(c.id.clone());
+    check(&p, vec![a.clone(), c.clone()], "conflict", "consumer");
+    a.services.conflicts.clear();
+    a.requires.push((c.id.clone(), c.version.clone()));
+    check(
+        &p,
+        vec![a.clone(), c.clone()],
+        "cycle",
+        "consumer -> stock.a -> consumer",
+    );
+    a.requires.clear();
+    a.services.provides.insert("stats".into(), 1);
+    let session = Session::create(
+        p.clone(),
+        probes(a.clone(), c.clone(), &Log::default(), false),
+    )
+    .unwrap();
+    assert!(session.services().unwrap().unavailable.is_empty());
+    c.services.subscribes[0].schema = 2;
+    check(
+        &p,
+        vec![a.clone(), c.clone()],
+        "subscription",
+        "stock.a.ping v2",
+    );
+    c.services.optional.insert("inventory".into(), 1);
+    check(
+        &p,
+        vec![a, c],
+        "service_declaration",
+        "both required and optional",
+    );
 }

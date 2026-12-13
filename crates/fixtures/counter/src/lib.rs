@@ -36,6 +36,7 @@ impl Counter {
             version: env!("CARGO_PKG_VERSION").into(),
             kernel_api: API,
             state_schema: 1,
+            services: Services::default(),
             requires: vec![],
             commands: vec![("add".into(), 1)],
             queries: vec![("value".into(), 1)],
