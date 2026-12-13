@@ -24,3 +24,11 @@ pre { overflow-wrap:anywhere; white-space:pre-wrap; max-height:260px; overflow:a
 textarea { display:block; min-height:64px; padding:8px; font:14px monospace; color:inherit; width:100%; border-radius:6px; border:1px solid #92b0a9 }
 fieldset label { flex:1; min-width:min(100%,240px) }
 input[type=file] { max-width:100% }
+.decisions header button { background:white; color:#155747; padding:4px 10px }
+.decisions article { padding:18px; border-top:3px solid #26836c; overflow-wrap:anywhere }
+.decisions h3 { margin:2px 0 14px }
+.decisions dl { margin:0 }
+.decisions dl div,.decisions form { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px }
+.decisions dl div { border-top:1px solid #d7e2da; padding:6px 0 }
+.decisions dd { margin:0; font-size:20px; font-weight:600; font-variant-numeric:tabular-nums }
+.decisions form { margin-top:12px }

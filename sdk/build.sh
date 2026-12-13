@@ -19,3 +19,4 @@ for id in production warehouse a b c; do
   esac
   python3 pack.py "world/$id.json" "target/wasm32v1-none/release/examples/$guest.wasm" "dist/world-$id.wgss-plugin"
 done
+python3 scale/build.py

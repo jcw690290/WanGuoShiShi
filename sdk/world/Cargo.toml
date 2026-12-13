@@ -19,3 +19,7 @@ crate-type = ["cdylib"]
 [[example]]
 name = "buyer"
 crate-type = ["cdylib"]
+
+[[example]]
+name = "economy"
+crate-type = ["cdylib"]

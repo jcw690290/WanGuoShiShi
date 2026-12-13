@@ -60,10 +60,18 @@ async fn list_modules(app: tauri::AppHandle, slot: State<'_, Slot>) -> Reply {
     let modules = catalog(&app)?.list();
     Ok(
         json!({"smoke":smoke(),"available":modules,"session":live.as_ref().map(|s|json!({
-        "bindings":s.bindings(), "unavailable":s.unavailable(),
+        "panels":s.panels(), "bindings":s.bindings(), "unavailable":s.unavailable(),
         "versions":s.versions(),"enabled":s.enabled(),"completed_step":s.completed().to_string(),"fault":s.fault()
         }))}),
     )
+}
+#[tauri::command]
+async fn panel_call(slot: State<'_, Slot>, id: String, amount: Option<u32>) -> Reply {
+    Ok(json!(
+        current(&mut *slot.lock().await)?
+            .panel_call(&id, amount)
+            .map_err(error)?
+    ))
 }
 #[tauri::command]
 async fn dispatch(slot: State<'_, Slot>, message: Message) -> Reply {
@@ -125,10 +133,28 @@ async fn close_session(slot: State<'_, Slot>) -> Reply {
     *slot.lock().await = None;
     Ok(json!("closed"))
 }
-fn smoke() -> bool {
-    cfg!(debug_assertions) && std::env::var("WGSS_SMOKE").as_deref() == Ok("1")
+#[tauri::command]
+async fn bench_status(slot: State<'_, Slot>) -> Reply {
+    if !smoke() {
+        return Err(error("not in smoke mode"));
+    }
+    let mut live = slot.lock().await;
+    let session = current(&mut live)?;
+    let snapshot = session.snapshot().map_err(|e| json!(e))?;
+    let status = fs::read_to_string("/proc/self/status").map_err(error)?;
+    let rss = status
+        .lines()
+        .find(|line| line.starts_with("VmHWM:"))
+        .ok_or_else(|| error("missing Linux VmHWM"))?;
+    Ok(
+        json!({"digest":wgss_kernel_lab::canonical_hash(snapshot).map_err(error)?,"usage":session.usage(),"rss":rss}),
+    )
 }
-// Debug-only fixture bytes, selected by the test process, never by the WebView.
+fn smoke() -> bool {
+    cfg!(any(debug_assertions, feature = "bench-smoke"))
+        && std::env::var("WGSS_SMOKE").as_deref() == Ok("1")
+}
+// Test-only fixture bytes, selected by the test process, never by the WebView.
 #[tauri::command]
 fn smoke_packages() -> Result<Vec<Vec<u8>>, Value> {
     if !smoke() {
@@ -156,12 +182,14 @@ pub fn run() {
             install_plugin,
             create_session,
             list_modules,
+            panel_call,
             dispatch,
             query,
             step,
             save_session,
             load_session,
             close_session,
+            bench_status,
             smoke_packages,
             smoke_result
         ])

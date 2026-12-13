@@ -2,9 +2,9 @@
 use anyhow::{Result, anyhow, bail, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use wgss_kernel_api::{Message, Outcome, Profile, Snapshot};
+use wgss_kernel_lab::canonical_hash as hash;
 use wgss_wasm::{Catalog, Runtime, Versions};
 
 #[derive(Serialize, Deserialize)]
@@ -15,12 +15,6 @@ struct Log {
     versions: Versions,
     frames: Vec<Vec<Message>>,
     queries: Vec<Message>,
-}
-
-fn hash(value: impl Serialize) -> Result<String> {
-    let mut v = serde_json::to_value(value)?;
-    v.sort_all_objects();
-    Ok(format!("{:x}", Sha256::digest(serde_json::to_vec(&v)?)))
 }
 
 fn fingerprint(s: &Snapshot) -> Result<Value> {
@@ -118,6 +112,54 @@ pub fn run(catalog: &Catalog, path: &str, chunk: usize, restore: bool) -> Result
         }
     }
     Ok(json!({"input":log,"initial":initial,"trace":trace}))
+}
+
+/// Repeat a workload without collecting full snapshots in the timed loop.
+pub fn bench(catalog: &Catalog, path: &str, days: usize) -> Result<Value> {
+    use std::time::Instant;
+    let log: Log = serde_json::from_slice(&std::fs::read(path)?)?;
+    ensure!(
+        log.format == 1 && !log.frames.is_empty() && (1..=365000).contains(&days),
+        "invalid workload"
+    );
+    let mut rt = catalog.create(log.profile, &log.versions)?;
+    let mut timings = Vec::with_capacity(days);
+    let mut checkpoints = Vec::new();
+    for day in 0..days {
+        let t = Instant::now();
+        for m in &log.frames[day % log.frames.len()] {
+            if let Outcome::Fault(d) | Outcome::Rejected(d) = rt.dispatch(m.clone()) {
+                bail!("day {day}: {d:?}")
+            }
+        }
+        rt.step().map_err(|d| anyhow!("{d:?}"))?;
+        timings.push(t.elapsed().as_secs_f64());
+        if (day + 1) % 365 == 0 || day + 1 == days {
+            checkpoints.push(hash(snapshot(&mut rt)?)?);
+        }
+    }
+    let usage = rt.usage();
+    let total: f64 = timings.iter().sum();
+    timings.sort_by(f64::total_cmp);
+    let t = Instant::now();
+    let bytes = serde_json::to_vec(&snapshot(&mut rt)?)?;
+    let save_ms = t.elapsed().as_secs_f64() * 1000.;
+    let t = Instant::now();
+    let mut restored = catalog.restore(serde_json::from_slice(&bytes)?)?;
+    let load_ms = t.elapsed().as_secs_f64() * 1000.;
+    ensure!(
+        snapshot(&mut rt)? == snapshot(&mut restored)?,
+        "restore mismatch"
+    );
+    let views = log
+        .queries
+        .iter()
+        .map(|m| execute(&mut restored, m, true))
+        .collect::<Result<Vec<_>>>()?;
+    Ok(
+        json!({"days":days,"days_per_second":days as f64/total,"p95_ms":timings[(days*95).div_ceil(100)-1]*1000.,
+        "save_ms":save_ms,"load_ms":load_ms,"bytes":bytes.len(),"usage":usage,"checkpoints":checkpoints,"views":views}),
+    )
 }
 
 #[cfg(test)]

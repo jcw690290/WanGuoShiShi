@@ -200,6 +200,7 @@ fn main() -> Result<()> {
             open(dir)?.install(&read_package(Path::new(path))?)?
         }
         [op, dir] if op == "list" => json!(open(dir)?.list()),
+        [op, dir, path, days] if op == "bench" => replay::bench(&open(dir)?, path, days.parse()?)?,
         [op, dir, path] if op == "replay" => replay::run(&open(dir)?, path, usize::MAX, false)?,
         [op, dir, path, n] if op == "replay" => replay::run(&open(dir)?, path, n.parse()?, false)?,
         [op, dir, path, n, mode] if op == "replay" && mode == "restore" => {
@@ -212,7 +213,7 @@ fn main() -> Result<()> {
             (choice != "auto").then_some(choice.as_str()),
         )?,
         _ => bail!(
-            "wgss-plugin check FILE | install DIR FILE | list DIR | demo DIR | replay DIR LOG [BATCH [restore]] | inventory DIR auto|ID [PROVIDER ...]"
+            "wgss-plugin check FILE | install DIR FILE | list DIR | demo DIR | bench DIR LOG DAYS | replay DIR LOG [BATCH [restore]] | inventory DIR auto|ID [PROVIDER ...]"
         ),
     };
     println!("{output}");

@@ -104,7 +104,16 @@ pub fn compile(bytes: &[u8], rng: bool) -> Result<Module> {
 }
 
 #[derive(Clone, Default)]
-pub struct Budget(Arc<Mutex<Option<(u64, u32)>>>);
+pub struct Budget(Arc<Mutex<Option<(u64, u32)>>>, Arc<Mutex<Usage>>);
+
+/// Host diagnostics only. Never consulted by simulation or serialized into saves.
+#[derive(Clone, Copy, Default, serde::Serialize)]
+pub struct Usage {
+    pub callbacks: u64,
+    pub peak_callbacks: u32,
+    pub peak_fuel: u64,
+}
+
 // Reserve before instantiation. Traps consume their share, and the scope
 // covers every module and its implicit validation calls in one operation.
 struct Scope<'a>(&'a Mutex<Option<(u64, u32)>>);
@@ -117,7 +126,16 @@ impl Budget {
     pub fn run<T>(&self, f: impl FnOnce() -> T) -> T {
         *self.0.lock().unwrap() = Some((OPERATION, CALLS));
         let _guard = Scope(&self.0);
-        f()
+        let result = f();
+        let (fuel, calls) = self.0.lock().unwrap().unwrap();
+        let mut stats = self.1.lock().unwrap();
+        stats.callbacks += u64::from(CALLS - calls);
+        stats.peak_callbacks = stats.peak_callbacks.max(CALLS - calls);
+        stats.peak_fuel = stats.peak_fuel.max(OPERATION - fuel);
+        result
+    }
+    pub fn usage(&self) -> Usage {
+        *self.1.lock().unwrap()
     }
     fn reserve(&self) -> Result<u64> {
         let mut lock = self.0.lock().unwrap();

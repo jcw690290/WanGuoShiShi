@@ -118,3 +118,11 @@ pub fn demo() {
 fn end_to_end() {
     demo()
 }
+
+/// Canonical hash shared by the CLI and the IPC benchmark.
+pub fn canonical_hash(value: impl serde::Serialize) -> anyhow::Result<String> {
+    use sha2::{Digest, Sha256};
+    let mut v = serde_json::to_value(value)?;
+    v.sort_all_objects();
+    Ok(format!("{:x}", Sha256::digest(serde_json::to_vec(&v)?)))
+}

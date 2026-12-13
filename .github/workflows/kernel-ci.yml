@@ -2,7 +2,7 @@ name: Kernel CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/kernel-settlement]
   push:
     branches: [main]
 
@@ -38,6 +38,7 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: node tools/kernel-lab/baseline.mjs
+      - run: node tools/kernel-lab/claim.mjs --check
 
   tauri:
     name: Linux Tauri host and IPC
@@ -57,13 +58,15 @@ jobs:
       - run: npm ci
       - run: npm run lab:build
       - run: rustup show
-      - run: cargo test --locked --manifest-path src-tauri/Cargo.toml
-      - run: cargo build --locked --manifest-path src-tauri/Cargo.toml
+      - run: cargo test --release --locked --manifest-path src-tauri/Cargo.toml
+      - run: cargo build --release --locked --features bench-smoke --manifest-path src-tauri/Cargo.toml
       - name: Build both guests after the hosts, then verify their packages
         run: |
           cargo build --locked --bin wgss-plugin
           rustup target add wasm32v1-none
           sh sdk/build.sh
+          sh sdk/education/external.sh
+          cargo test --locked -p wgss-wasm --test education -- --ignored
           python3 sdk/verify.py target/debug/wgss-plugin
           python3 -B sdk/world/test_replay.py target/debug/wgss-plugin
       - name: Smoke-test real Tauri IPC
@@ -77,6 +80,10 @@ jobs:
           for guest in rust c; do
             export XDG_DATA_HOME="$RUNNER_TEMP/wgss-qa/$guest"
             export WGSS_SMOKE_PACKAGES="$PWD/sdk/dist/counter-$guest.wgss-plugin:$PWD/sdk/dist/observer.wgss-plugin:$PWD/sdk/dist/stock-a.wgss-plugin:$PWD/sdk/dist/stock-b.wgss-plugin:$PWD/sdk/dist/consumer.wgss-plugin"
-            timeout 90s xvfb-run -a dbus-run-session -- src-tauri/target/debug/wgss-host | tee "$RUNNER_TEMP/wgss-$guest.log"
-            grep -q '^IPC smoke true: .*"wasm":{.*"inventory":5' "$RUNNER_TEMP/wgss-$guest.log"
+            printf -v extras ':%s' "$PWD"/sdk/dist/world-*.wgss-plugin "$PWD"/sdk/dist/{education,scholarship}.wgss-plugin
+            export WGSS_SMOKE_PACKAGES="$WGSS_SMOKE_PACKAGES$extras"
+            timeout 180s xvfb-run -a dbus-run-session -- src-tauri/target/release/wgss-host | tee "$RUNNER_TEMP/wgss-$guest.log"
+            grep -q '^IPC smoke true: .*"wasm":{.*"inventory":5.*"awards":2' "$RUNNER_TEMP/wgss-$guest.log"
           done
+      - name: Release IPC throughput and checkpoint test
+        run: bash sdk/scale/ipc.sh

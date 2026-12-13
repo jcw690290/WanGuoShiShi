@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { invoke, isTauri } from '@tauri-apps/api/core'
+import { Decisions, panelCall, readPanels, type Panels } from './Panels'
 import './style.css'
 
 type Summary = {
   smoke: boolean
   available: { id: string, version: string, updates: boolean, missing?: [string,string][] }[]
-  session: { bindings: Record<string,{provider:string,version:number}>, unavailable: Record<string,Record<string,number>>, versions: Record<string,string>, enabled: string[], completed_step: string, fault: unknown } | null
+  session: { panels: Panels, bindings: Record<string,{provider:string,version:number}>, unavailable: Record<string,Record<string,number>>, versions: Record<string,string>, enabled: string[], completed_step: string, fault: unknown } | null
 }
 const counter = 'fixture.counter'
 const observer = 'fixture.observer'
@@ -67,6 +69,11 @@ async function smoke() {
     let wasm: unknown = null
     if (packages.length) {
       for (const bytes of packages) await install(new Uint8Array(bytes))
+      if ((await list()).available.some(m=>m.id==='load.r00')) {
+        const years=await (await import('./scale')).measureScale()
+        await invoke('smoke_result',{passed,report:JSON.stringify({years})})
+        return
+      }
       await create({ [counter]: '0.1.0', 'example.counter': '1.0.0', 'example.observer': '1.0.0' })
       await message('example.counter','add',7)
       await save()
@@ -95,7 +102,44 @@ async function smoke() {
           active.unavailable['stock.consumer'].stats !== 1) throw Error('库存服务恢复失败')
       await close()
     }
-    await invoke('smoke_result', { passed, report: JSON.stringify({ before, first, second, wasm, inventory }) })
+    let awards: unknown = null
+    if (packages.length > 5) {
+      const ids=['world.production','world.warehouse','world.a','world.b','world.c','school.education']
+      const versions=Object.fromEntries(ids.map(id=>[id,'1.0.0']))
+      const order=[ids[0],ids[1],ids[5]]
+      await create({...versions,'school.scholarship':'1.0.0'},{},order)
+      await invoke('dispatch',{message:{module_id:ids[0],name:'produce',schema:1,payload:{}}})
+      const host=document.createElement('div')
+      document.body.appendChild(host)
+      const root=createRoot(host)
+      const mounted=(await list()).session!.panels
+      const initial=await readPanels(mounted)
+      let submitted:Promise<unknown>|undefined
+      flushSync(()=>root.render(<Decisions panels={mounted} values={initial} busy={false}
+        run={async (_label,action)=>{submitted=action()}}/>))
+      if(host.querySelectorAll('article').length!==2) throw Error('missing panel')
+      host.querySelector<HTMLButtonElement>('form button')!.click()
+      if(!submitted) throw Error('missing grant action')
+      await submitted
+      root.unmount()
+      host.remove()
+      let denied=false
+      try { await panelCall(ids[5],99) } catch(e){denied=e instanceof Error && e.message==='insufficient_budget'}
+      if(!denied) throw Error('invalid grant accepted')
+      await invoke('step',{count:30})
+      await save()
+      await close()
+      await load()
+      await advance()
+      const panels=(await list()).session!.panels
+      const values=await readPanels(panels)
+      awards=values['school.scholarship']?.awards
+      if(awards!==2 || values[ids[5]]?.budget!==80) throw Error(describe(values))
+      await create(versions,{},order)
+      if(Object.keys((await list()).session!.panels).join()!==ids[5]) throw Error('stale panel')
+      await close()
+    }
+    await invoke('smoke_result', { passed, report: JSON.stringify({ before, first, second, wasm, inventory, awards }) })
   } catch (e) {
     await invoke('smoke_result', { passed: false, report: describe(e) })
   }
@@ -117,10 +161,12 @@ function Lab() {
   }
   const [amount, setAmount] = useState('7')
   const [data, setData] = useState<Awaited<ReturnType<typeof inspect>>>()
+  const [values,setValues]=useState<Awaited<ReturnType<typeof readPanels>>>({})
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   async function refresh() {
     const state = await list()
+    setValues(state.session && !state.session.fault ? await readPanels(state.session.panels) : {})
     setInfo(state)
     setData(state.session?.enabled.includes(counter) && !state.session.fault ? await inspect(state.session.enabled) : undefined)
     if (state.smoke) await smoke()
@@ -185,6 +231,7 @@ function Lab() {
         <button disabled={!live} onClick={() => run('已关闭', close)}>关闭</button>
       </fieldset>
     </section>
+    {live && !live.fault && Object.keys(live.panels).length>0 && <Decisions panels={live.panels} values={values} busy={busy} run={run}/>}
     <section><h2>命令与查询</h2>
       <fieldset disabled={busy || !live || !!live.fault}>
         <button onClick={() => run('已推进一步', advance)}>推进一步</button>
