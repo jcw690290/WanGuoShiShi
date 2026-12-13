@@ -68,6 +68,7 @@ jobs:
           sh sdk/education/external.sh
           cargo test --locked -p wgss-wasm --test education -- --ignored
           cargo test --locked --bin wgss-plugin -- --ignored
+          cargo test --release --locked -p wgss-kernel-lab --test regions -- --ignored --nocapture
           python3 sdk/verify.py target/debug/wgss-plugin
           python3 -B sdk/world/test_replay.py target/debug/wgss-plugin
       - name: Smoke-test real Tauri IPC

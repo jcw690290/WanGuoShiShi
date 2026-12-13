@@ -21,3 +21,4 @@ for id in production warehouse a b c; do
 done
 python3 scale/build.py
 python3 pack.py world/production-v2.json target/wasm32v1-none/release/examples/production_v2.wasm dist/production-v2.wgss-plugin
+python3 scale/regions.py

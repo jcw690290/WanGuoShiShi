@@ -27,3 +27,7 @@ crate-type = ["cdylib"]
 [[example]]
 name = "production_v2"
 crate-type = ["cdylib"]
+
+[[example]]
+name = "region_probe"
+crate-type = ["cdylib"]
