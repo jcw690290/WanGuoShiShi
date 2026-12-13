@@ -33,7 +33,7 @@ fn opening_regions() -> Result<()> {
         let package = base.join(format!("../../sdk/dist/{id}.wgss-plugin"));
         catalog.install(&std::fs::read(package)?)?;
         p.config.insert(id.clone(), json!({}));
-        versions.insert(id, "1.0.0".into());
+        versions.insert(id, "1.1.0".into());
     }
     let mut snapshot = catalog
         .create(p, &versions)?
@@ -67,5 +67,43 @@ fn opening_regions() -> Result<()> {
         path.metadata()?.len(),
         json!(loaded.usage())
     );
+    // Compare full post-edit snapshots with a host-side oracle. Every dispatch
+    // has its own operation budget; a burst is not one shared-budget callback.
+    let edits: Vec<_> = snapshot
+        .modules
+        .iter()
+        .map(|(id, module)| {
+            let rows = module.state["state"]["rows"].as_array().unwrap();
+            (
+                id.clone(),
+                rows.iter().position(|row| row[1].is_u64()).unwrap(),
+            )
+        })
+        .collect();
+    for width in [1, 17] {
+        let mut times = Vec::new();
+        for round in 0..17 {
+            let start = Instant::now();
+            for offset in 0..width {
+                let (id, index) = &edits[(round + offset) % edits.len()];
+                assert_eq!(
+                    loaded.dispatch(message(id, "touch", json!(index))),
+                    Outcome::Applied(Value::Null)
+                );
+                let cell =
+                    &mut snapshot.modules.get_mut(id).unwrap().state["state"]["rows"][*index][1];
+                *cell = json!(cell.as_u64().unwrap() + 1);
+            }
+            loaded.step().unwrap();
+            snapshot.completed_step += 1;
+            times.push(start.elapsed());
+        }
+        times.sort();
+        assert_eq!(loaded.snapshot().unwrap(), snapshot);
+        checkpoint::save(&mut loaded, &path)?;
+        loaded = checkpoint::load(&catalog, &path)?;
+        assert_eq!(loaded.snapshot().unwrap(), snapshot);
+        println!("width={width} median={:?} max={:?}", times[8], times[16]);
+    }
     Ok(())
 }

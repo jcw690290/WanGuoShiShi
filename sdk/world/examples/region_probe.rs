@@ -1,4 +1,4 @@
-//! Read-only storage probe. Never interprets the legacy game rules.
+//! Storage probe. Never interprets the legacy game rules.
 #![no_std]
 use wgss_guest::*;
 plugin!(handle);
@@ -21,6 +21,24 @@ fn handle(r: &Value) -> Value {
                 }) =>
         {
             read(Value::Null)
+        }
+        "command" => {
+            // Synthetic one-cell edit; never connected to the game.
+            let Some(index) = r["message"]["payload"]
+                .as_u64()
+                .and_then(|n| usize::try_from(n).ok())
+            else {
+                return reject("expected row");
+            };
+            let Some(n) = state["rows"][index][1]
+                .as_u64()
+                .filter(|n| *n < (1 << 53) - 1)
+            else {
+                return reject("invalid cell");
+            };
+            let mut next = state.clone();
+            next["rows"][index][1] = json!(n + 1);
+            applied(next, Value::Null, json!([]))
         }
         "query" => {
             let Some(rows) = state["rows"].as_array() else {
