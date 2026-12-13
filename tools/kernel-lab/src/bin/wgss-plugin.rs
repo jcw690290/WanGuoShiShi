@@ -1,3 +1,5 @@
+#[path = "wgss-plugin/migrate.rs"]
+mod migrate;
 #[path = "wgss-plugin/replay.rs"]
 mod replay;
 use anyhow::{Result, bail, ensure};
@@ -186,6 +188,9 @@ fn main() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     let open = |dir: &str| Catalog::open(Path::new(dir), builtins());
     let output = match args.as_slice() {
+        [op, dir, input, output] if op == "migrate-production" => {
+            migrate::run(&open(dir)?, Path::new(input), Path::new(output))?
+        }
         [op, path] if op == "check" => {
             let checked = check(&read_package(Path::new(path))?)?;
             ensure!(
@@ -213,7 +218,7 @@ fn main() -> Result<()> {
             (choice != "auto").then_some(choice.as_str()),
         )?,
         _ => bail!(
-            "wgss-plugin check FILE | install DIR FILE | list DIR | demo DIR | bench DIR LOG DAYS | replay DIR LOG [BATCH [restore]] | inventory DIR auto|ID [PROVIDER ...]"
+            "wgss-plugin check FILE | install DIR FILE | list DIR | migrate-production DIR OLD NEW | demo DIR | bench DIR LOG DAYS | replay DIR LOG [BATCH [restore]] | inventory DIR auto|ID [PROVIDER ...]"
         ),
     };
     println!("{output}");

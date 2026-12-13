@@ -23,3 +23,7 @@ crate-type = ["cdylib"]
 [[example]]
 name = "economy"
 crate-type = ["cdylib"]
+
+[[example]]
+name = "production_v2"
+crate-type = ["cdylib"]

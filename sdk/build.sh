@@ -20,3 +20,4 @@ for id in production warehouse a b c; do
   python3 pack.py "world/$id.json" "target/wasm32v1-none/release/examples/$guest.wasm" "dist/world-$id.wgss-plugin"
 done
 python3 scale/build.py
+python3 pack.py world/production-v2.json target/wasm32v1-none/release/examples/production_v2.wasm dist/production-v2.wgss-plugin

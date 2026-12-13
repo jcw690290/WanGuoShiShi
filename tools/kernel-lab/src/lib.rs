@@ -126,3 +126,4 @@ pub fn canonical_hash(value: impl serde::Serialize) -> anyhow::Result<String> {
     v.sort_all_objects();
     Ok(format!("{:x}", Sha256::digest(serde_json::to_vec(&v)?)))
 }
+pub mod checkpoint;
