@@ -1,0 +1,40 @@
+{
+  "package_format": 1,
+  "id": "stock.a",
+  "name": "库存 A（Rust）",
+  "version": "1.0.0",
+  "kernel_api": 1,
+  "wasm_abi": 1,
+  "profile": "wgss-core32-v1",
+  "state_schema": 1,
+  "entry": "plugin.wasm",
+  "requires": [],
+  "commands": [
+    {
+      "name": "add",
+      "schema": 1
+    }
+  ],
+  "queries": [
+    {
+      "name": "value",
+      "schema": 1
+    }
+  ],
+  "publishes": [
+    {
+      "name": "changed",
+      "schema": 1
+    }
+  ],
+  "subscribes": [],
+  "updates": false,
+  "capabilities": [
+    "random"
+  ],
+  "services": {
+    "provides": {
+      "inventory": 1
+    }
+  }
+}

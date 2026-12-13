@@ -28,6 +28,7 @@ impl Observer {
             version: env!("CARGO_PKG_VERSION").into(),
             kernel_api: API,
             state_schema: 1,
+            services: Services::default(),
             requires: vec![(SOURCE.into(), "0.1.0".into())],
             commands: vec![],
             queries: vec![("summary".into(), 1)],

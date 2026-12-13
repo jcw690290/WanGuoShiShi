@@ -1,0 +1,38 @@
+{
+  "package_format": 1,
+  "id": "stock.consumer",
+  "name": "订单可满足量",
+  "version": "1.0.0",
+  "kernel_api": 1,
+  "wasm_abi": 1,
+  "profile": "wgss-core32-v1",
+  "state_schema": 1,
+  "entry": "plugin.wasm",
+  "requires": [],
+  "commands": [],
+  "queries": [
+    {
+      "name": "available",
+      "schema": 1
+    }
+  ],
+  "publishes": [],
+  "subscribes": [],
+  "updates": false,
+  "capabilities": [],
+  "services": {
+    "requires": {
+      "inventory": 1
+    },
+    "optional": {
+      "stats": 1
+    },
+    "subscribes": [
+      {
+        "service": "inventory",
+        "name": "changed",
+        "schema": 1
+      }
+    ]
+  }
+}

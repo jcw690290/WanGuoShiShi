@@ -37,6 +37,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - run: node tools/kernel-lab/baseline.mjs
 
   tauri:
     name: Linux Tauri host and IPC
@@ -74,7 +75,7 @@ jobs:
           set -o pipefail
           for guest in rust c; do
             export XDG_DATA_HOME="$RUNNER_TEMP/wgss-qa/$guest"
-            export WGSS_SMOKE_PACKAGES="$PWD/sdk/dist/counter-$guest.wgss-plugin:$PWD/sdk/dist/observer.wgss-plugin"
+            export WGSS_SMOKE_PACKAGES="$PWD/sdk/dist/counter-$guest.wgss-plugin:$PWD/sdk/dist/observer.wgss-plugin:$PWD/sdk/dist/stock-a.wgss-plugin:$PWD/sdk/dist/stock-b.wgss-plugin:$PWD/sdk/dist/consumer.wgss-plugin"
             timeout 90s xvfb-run -a dbus-run-session -- src-tauri/target/debug/wgss-host | tee "$RUNNER_TEMP/wgss-$guest.log"
-            grep -q '^IPC smoke true: .*"wasm":{' "$RUNNER_TEMP/wgss-$guest.log"
+            grep -q '^IPC smoke true: .*"wasm":{.*"inventory":5' "$RUNNER_TEMP/wgss-$guest.log"
           done

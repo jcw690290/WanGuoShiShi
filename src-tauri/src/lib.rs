@@ -44,11 +44,13 @@ async fn create_session(
     versions: Versions,
     config: std::collections::BTreeMap<String, Value>,
     update_order: Vec<String>,
+    providers: Option<std::collections::BTreeMap<String, String>>,
 ) -> Reply {
     let mut live = slot.lock().await;
     let mut p = profile(false);
     p.config = config;
     p.update_order = update_order;
+    p.providers = providers.unwrap_or_default();
     *live = Some(catalog(&app)?.create(p, &versions).map_err(error)?);
     Ok(json!("created"))
 }
@@ -58,6 +60,7 @@ async fn list_modules(app: tauri::AppHandle, slot: State<'_, Slot>) -> Reply {
     let modules = catalog(&app)?.list();
     Ok(
         json!({"smoke":smoke(),"available":modules,"session":live.as_ref().map(|s|json!({
+        "bindings":s.bindings(), "unavailable":s.unavailable(),
         "versions":s.versions(),"enabled":s.enabled(),"completed_step":s.completed().to_string(),"fault":s.fault()
         }))}),
     )

@@ -142,6 +142,44 @@ fn demo(catalog: &Catalog) -> Result<Value> {
     eprintln!("32 commands and 33 deliveries: {:?}", start.elapsed());
     Ok(json!({"events":trace[0],"next":result,"query":value}))
 }
+// Use the same consumer bytes for both implementations and exercise a real
+// serialized checkpoint while notifications from both providers are pending.
+fn inventory(catalog: &Catalog, providers: &[String], selected: Option<&str>) -> Result<Value> {
+    const CONSUMER: &str = "stock.consumer";
+    let mut p = profile(false);
+    p.config.clear();
+    p.update_order.clear();
+    let mut versions = Versions::new();
+    for id in providers.iter().map(String::as_str).chain([CONSUMER]) {
+        p.config.insert(id.into(), json!({}));
+        versions.insert(id.into(), "1.0.0".into());
+    }
+    if let Some(id) = selected {
+        p.providers.insert("inventory".into(), id.into());
+    }
+    let mut session = catalog.create(p, &versions)?;
+    for id in providers {
+        let amount = if id == "stock.a" { 3 } else { 8 };
+        applied(session.dispatch(message(id, "add", json!({"amount":amount}))))?;
+    }
+    let snapshot = session.snapshot().map_err(|d| anyhow::anyhow!("{d:?}"))?;
+    let mut restored = catalog.restore(serde_json::from_slice(&serde_json::to_vec(&snapshot)?)?)?;
+    ensure!(
+        session.bindings() == restored.bindings(),
+        "provider changed on restore"
+    );
+    let query = message(CONSUMER, "available", json!({}));
+    ensure!(
+        applied(restored.query(query.clone()))?.is_null(),
+        "early delivery"
+    );
+    restored.step().map_err(|d| anyhow::anyhow!("{d:?}"))?;
+    Ok(
+        json!({"provider": restored.bindings()["inventory"].provider,
+              "available": applied(restored.query(query))?}),
+    )
+}
+
 fn main() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     let open = |dir: &str| Catalog::open(Path::new(dir), builtins());
@@ -161,7 +199,14 @@ fn main() -> Result<()> {
         }
         [op, dir] if op == "list" => json!(open(dir)?.list()),
         [op, dir] if op == "demo" => demo(&open(dir)?)?,
-        _ => bail!("wgss-plugin check FILE | install DIR FILE | list DIR | demo DIR"),
+        [op, dir, choice, ids @ ..] if op == "inventory" => inventory(
+            &open(dir)?,
+            ids,
+            (choice != "auto").then_some(choice.as_str()),
+        )?,
+        _ => bail!(
+            "wgss-plugin check FILE | install DIR FILE | list DIR | demo DIR | inventory DIR auto|ID [PROVIDER ...]"
+        ),
     };
     println!("{output}");
     Ok(())

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["rust","counter-rust","observer"]
+members = ["rust","counter-rust","observer","consumer"]
 
 [profile.release]
 panic = "abort"

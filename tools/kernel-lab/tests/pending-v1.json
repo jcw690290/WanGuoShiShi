@@ -1,0 +1,58 @@
+{
+  "format_version": 1,
+  "kernel_api": 1,
+  "completed_step": 0,
+  "profile": {
+    "config": {
+      "fixture.counter": {},
+      "fixture.observer": {}
+    },
+    "update_order": [
+      "fixture.counter"
+    ],
+    "seed": 42,
+    "max_queue": 256,
+    "max_payload": 4096,
+    "max_work": 1024
+  },
+  "modules": {
+    "fixture.counter": {
+      "version": "0.1.0",
+      "state_schema": 1,
+      "state": {
+        "sample": null,
+        "value": 7
+      }
+    },
+    "fixture.observer": {
+      "version": "0.1.0",
+      "state_schema": 1,
+      "state": {
+        "changes": [],
+        "confirmations": []
+      }
+    }
+  },
+  "random": {
+    "algorithm": "fnv1a64-splitmix64",
+    "version": 1,
+    "streams": {
+      "fixture.counter": 10876322056758270850,
+      "fixture.observer": 5284180426012854500
+    }
+  },
+  "pending_events": [
+    {
+      "seq": 1,
+      "message": {
+        "module_id": "fixture.counter",
+        "name": "changed",
+        "schema": 1,
+        "payload": {
+          "value": 7
+        }
+      }
+    }
+  ],
+  "next_event_seq": 2
+}

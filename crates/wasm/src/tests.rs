@@ -184,6 +184,7 @@ fn fixed(reply: Value) -> adapter::Guest {
             version: "1.0.0".into(),
             kernel_api: 1,
             state_schema: 1,
+            services: Services::default(),
             updates: false,
             requires: vec![],
             commands: vec![("add".into(), 1)],

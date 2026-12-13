@@ -4,6 +4,42 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 
 pub const API: u32 = 1;
+/// Service interface versions are independent of module and event versions.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Services {
+    pub provides: BTreeMap<String, u32>,
+    pub requires: BTreeMap<String, u32>,
+    pub optional: BTreeMap<String, u32>,
+    /// Incompatible module IDs, regardless of their implementation version.
+    pub conflicts: Vec<String>,
+    pub subscribes: Vec<ServiceSubscription>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ServiceSubscription {
+    pub service: String,
+    pub name: String,
+    pub schema: u32,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ServiceBinding {
+    pub provider: String,
+    pub version: u32,
+}
+
+#[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ServiceLock {
+    pub init_order: Vec<String>,
+    pub bindings: BTreeMap<String, ServiceBinding>,
+    /// Consumer ID -> unavailable optional services and requested versions.
+    pub unavailable: BTreeMap<String, BTreeMap<String, u32>>,
+}
+
 #[derive(Clone, Debug, Serialize)]
 pub struct Manifest {
     pub id: String,
@@ -17,6 +53,7 @@ pub struct Manifest {
     pub publishes: Vec<(String, u32)>,
     pub subscribes: Vec<(String, String, u32)>,
     pub updates: bool,
+    pub services: Services,
 }
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -35,6 +72,8 @@ pub struct Event {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Profile {
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub providers: BTreeMap<String, String>,
     pub config: BTreeMap<String, Value>,
     pub update_order: Vec<String>,
     pub seed: u64,
@@ -59,6 +98,8 @@ pub struct Random {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Snapshot {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub services: Option<ServiceLock>,
     pub format_version: u32,
     pub kernel_api: u32,
     pub completed_step: u64,
