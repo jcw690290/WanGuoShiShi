@@ -65,6 +65,7 @@ jobs:
           rustup target add wasm32v1-none
           sh sdk/build.sh
           python3 sdk/verify.py target/debug/wgss-plugin
+          python3 -B sdk/world/test_replay.py target/debug/wgss-plugin
       - name: Smoke-test real Tauri IPC
         env:
           WGSS_SMOKE: '1'

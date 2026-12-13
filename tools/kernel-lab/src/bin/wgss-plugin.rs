@@ -1,3 +1,5 @@
+#[path = "wgss-plugin/replay.rs"]
+mod replay;
 use anyhow::{Result, bail, ensure};
 use serde_json::{Value, json};
 use std::path::Path;
@@ -198,6 +200,11 @@ fn main() -> Result<()> {
             open(dir)?.install(&read_package(Path::new(path))?)?
         }
         [op, dir] if op == "list" => json!(open(dir)?.list()),
+        [op, dir, path] if op == "replay" => replay::run(&open(dir)?, path, usize::MAX, false)?,
+        [op, dir, path, n] if op == "replay" => replay::run(&open(dir)?, path, n.parse()?, false)?,
+        [op, dir, path, n, mode] if op == "replay" && mode == "restore" => {
+            replay::run(&open(dir)?, path, n.parse()?, true)?
+        }
         [op, dir] if op == "demo" => demo(&open(dir)?)?,
         [op, dir, choice, ids @ ..] if op == "inventory" => inventory(
             &open(dir)?,
@@ -205,7 +212,7 @@ fn main() -> Result<()> {
             (choice != "auto").then_some(choice.as_str()),
         )?,
         _ => bail!(
-            "wgss-plugin check FILE | install DIR FILE | list DIR | demo DIR | inventory DIR auto|ID [PROVIDER ...]"
+            "wgss-plugin check FILE | install DIR FILE | list DIR | demo DIR | replay DIR LOG [BATCH [restore]] | inventory DIR auto|ID [PROVIDER ...]"
         ),
     };
     println!("{output}");

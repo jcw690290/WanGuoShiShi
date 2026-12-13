@@ -1,0 +1,94 @@
+{
+  "format": 1,
+  "profile": {
+    "config": {
+      "world.production": {},
+      "world.warehouse": {},
+      "world.a": {},
+      "world.b": {},
+      "world.c": {}
+    },
+    "update_order": [
+      "world.production",
+      "world.warehouse"
+    ],
+    "seed": 42,
+    "max_queue": 32,
+    "max_payload": 4096,
+    "max_work": 64
+  },
+  "versions": {
+    "world.production": "1.0.0",
+    "world.warehouse": "1.0.0",
+    "world.a": "1.0.0",
+    "world.b": "1.0.0",
+    "world.c": "1.0.0"
+  },
+  "frames": [
+    [
+      {
+        "module_id": "world.production",
+        "name": "produce",
+        "schema": 1,
+        "payload": {}
+      }
+    ],
+    [],
+    [
+      {
+        "module_id": "world.b",
+        "name": "buy",
+        "schema": 1,
+        "payload": [
+          7,
+          0
+        ]
+      },
+      {
+        "module_id": "world.a",
+        "name": "buy",
+        "schema": 1,
+        "payload": [
+          7,
+          0
+        ]
+      },
+      {
+        "module_id": "world.c",
+        "name": "buy",
+        "schema": 1,
+        "payload": [
+          0,
+          1
+        ]
+      }
+    ],
+    []
+  ],
+  "queries": [
+    {
+      "module_id": "world.warehouse",
+      "name": "view",
+      "schema": 1,
+      "payload": {}
+    },
+    {
+      "module_id": "world.a",
+      "name": "status",
+      "schema": 1,
+      "payload": {}
+    },
+    {
+      "module_id": "world.b",
+      "name": "status",
+      "schema": 1,
+      "payload": {}
+    },
+    {
+      "module_id": "world.c",
+      "name": "status",
+      "schema": 1,
+      "payload": {}
+    }
+  ]
+}

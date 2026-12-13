@@ -12,3 +12,5 @@ wgss-fixture-counter.workspace = true
 wgss-fixture-observer.workspace = true
 wgss-wasm = {path="../../crates/wasm"}
 anyhow = "1"
+serde.workspace = true
+sha2 = "0.10"
