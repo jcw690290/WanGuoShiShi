@@ -1,0 +1,14 @@
+[package]
+name = "wgss-kernel-lab"
+version = "0.1.0"
+edition = "2024"
+default-run = "wgss-kernel-lab"
+
+[dependencies]
+serde_json.workspace = true
+wgss-kernel-api.workspace = true
+wgss-kernel.workspace = true
+wgss-fixture-counter.workspace = true
+wgss-fixture-observer.workspace = true
+wgss-wasm = {path="../../crates/wasm"}
+anyhow = "1"

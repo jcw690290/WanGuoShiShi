@@ -1,0 +1,10 @@
+[package]
+name="counter-rust"
+version="1.0.0"
+edition="2024"
+
+[lib]
+crate-type=["cdylib"]
+
+[dependencies]
+wgss-guest={path="../rust"}

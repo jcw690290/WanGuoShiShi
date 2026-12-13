@@ -1,0 +1,21 @@
+[package]
+name = "wgss-wasm"
+version = "0.2.0"
+edition = "2024"
+
+[dependencies]
+wgss-kernel-api.workspace = true
+wgss-kernel.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+wasmi = { version = "=2.0.6", default-features = false, features = ["std","validate","deterministic","stable","portable-dispatch"] }
+wasmparser = "=0.228.0"
+sha2 = "0.10"
+semver = "1"
+tempfile = "3"
+flate2 = "1"
+crc32fast = "1"
+anyhow = "1"
+
+[dev-dependencies]
+wat = "1"

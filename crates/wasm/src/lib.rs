@@ -1,0 +1,263 @@
+//! ABI 1 host. Only this layer knows how to load a package. The kernel sees
+//! ordinary Modules, and the caller never receives unmetered session access.
+mod adapter;
+mod engine;
+mod json;
+mod package;
+mod policy;
+
+use anyhow::{Context, Result, ensure};
+use engine::Budget;
+use package::{Package, digest};
+use policy::*;
+use serde_json::{Value, json};
+use std::{
+    collections::BTreeMap,
+    fs,
+    io::{Read, Write},
+    path::{Path, PathBuf},
+};
+use wgss_kernel::{Session, validate_profile};
+use wgss_kernel_api::*;
+
+pub type Versions = BTreeMap<String, String>;
+pub type Builtin = (Manifest, fn() -> Box<dyn Module>);
+
+pub fn read_package(path: &Path) -> Result<Vec<u8>> {
+    let file = fs::File::open(path)?;
+    ensure!(file.metadata()?.is_file(), "expected regular package file");
+    let mut bytes = vec![];
+    file.take(ZIP as u64 + 1).read_to_end(&mut bytes)?;
+    ensure!(bytes.len() <= ZIP, "compressed package limit");
+    Ok(bytes)
+}
+pub fn check(bytes: &[u8]) -> Result<Value> {
+    let p = Package::parse(bytes)?;
+    p.compile()?;
+    Ok(json!({"manifest":p.meta,"identity":p.identity}))
+}
+fn filename(meta: &Manifest) -> String {
+    format!(
+        "{}.wgss-plugin",
+        digest(format!("{}@{}", meta.id, meta.version).as_bytes())
+    )
+}
+
+pub struct Catalog {
+    dir: PathBuf,
+    builtins: Vec<Builtin>,
+    packages: BTreeMap<(String, String), Package>,
+}
+impl Catalog {
+    pub fn open(dir: &Path, builtins: Vec<Builtin>) -> Result<Self> {
+        let mut catalog = Self {
+            dir: dir.into(),
+            builtins,
+            packages: BTreeMap::new(),
+        };
+        fs::create_dir_all(dir)?;
+        for entry in fs::read_dir(dir)? {
+            let e = entry?;
+            if e.path().extension().is_none_or(|x| x != "wgss-plugin") {
+                continue;
+            }
+            ensure!(e.file_type()?.is_file(), "non-file in package directory");
+            let package = catalog.parse(&read_package(&e.path())?)?;
+            ensure!(
+                e.file_name() == std::ffi::OsStr::new(&filename(&package.meta)),
+                "invalid installed filename"
+            );
+            catalog.register(package)?;
+        }
+        Ok(catalog)
+    }
+    fn parse(&self, bytes: &[u8]) -> Result<Package> {
+        let p = Package::parse(bytes)?;
+        ensure!(
+            !self.builtins.iter().any(|(m, _)| m.id == p.meta.id),
+            "reserved module ID"
+        );
+        Ok(p)
+    }
+    fn register(&mut self, p: Package) -> Result<()> {
+        ensure!(self.packages.len() < INSTALLED, "installation count limit");
+        self.packages
+            .insert((p.meta.id.clone(), p.meta.version.clone()), p);
+        Ok(())
+    }
+    pub fn install(&mut self, bytes: &[u8]) -> Result<Value> {
+        let p = self.parse(bytes)?;
+        p.compile()?;
+        let path = self.dir.join(filename(&p.meta));
+        let identity = p.identity.clone();
+        if let Some(existing) = self
+            .packages
+            .get(&(p.meta.id.clone(), p.meta.version.clone()))
+        {
+            ensure!(existing.identity == identity, "id/version content conflict");
+            return Ok(identity);
+        }
+        ensure!(self.packages.len() < INSTALLED, "installation count limit");
+        let mut file = tempfile::NamedTempFile::new_in(&self.dir)?;
+        file.write_all(bytes)?;
+        file.as_file().sync_all()?;
+        file.persist_noclobber(path)?;
+        self.register(p)?;
+        Ok(identity)
+    }
+    pub fn list(&self) -> Vec<Value> {
+        let mut result: Vec<_> = self.builtins.iter().map(|(m, _)| json!(m)).collect();
+        for p in self.packages.values() {
+            let mut item = json!(p.meta);
+            item["name"] = json!(p.name);
+            item["identity"] = p.identity.clone();
+            item["missing"] = json!(
+                p.meta
+                    .requires
+                    .iter()
+                    .filter(|(id, v)| !self
+                        .builtins
+                        .iter()
+                        .any(|(m, _)| m.id == *id && m.version == *v)
+                        && !self.packages.contains_key(&(id.clone(), v.clone())))
+                    .collect::<Vec<_>>()
+            );
+            result.push(item);
+        }
+        result
+    }
+    pub fn create(&self, profile: Profile, versions: &Versions) -> Result<Runtime> {
+        self.resolve(profile, versions, None)
+    }
+    pub fn restore(&self, s: Snapshot) -> Result<Runtime> {
+        ensure!(
+            s.format_version == 1 && s.kernel_api == API,
+            "snapshot format or API"
+        );
+        let versions = s
+            .modules
+            .iter()
+            .map(|(k, v)| (k.clone(), v.version.clone()))
+            .collect();
+        self.resolve(s.profile.clone(), &versions, Some(s))
+    }
+    fn resolve(
+        &self,
+        profile: Profile,
+        versions: &Versions,
+        snapshot: Option<Snapshot>,
+    ) -> Result<Runtime> {
+        ensure!(profile.config.len() <= MODULES, "module limit");
+        for id in profile
+            .config
+            .keys()
+            .filter(|id| !versions.contains_key(*id))
+        {
+            ensure!(
+                self.packages.keys().filter(|(k, _)| k == id).count() < 2,
+                "ambiguous version for {id}"
+            );
+        }
+        ensure!(
+            versions.keys().eq(profile.config.keys()),
+            "explicit version required for every selected ID"
+        );
+        enum Source<'a> {
+            Native(&'a Builtin),
+            External(&'a Package),
+        }
+        let mut sources = vec![];
+        let mut manifests = vec![];
+        for (id, v) in versions {
+            let (source, meta) = if let Some(b) = self.builtins.iter().find(|(m, _)| m.id == *id) {
+                ensure!(b.0.version == *v, "{id}: incompatible builtin version");
+                (Source::Native(b), &b.0)
+            } else {
+                let p = self
+                    .packages
+                    .get(&(id.clone(), v.clone()))
+                    .with_context(|| format!("missing package {id}@{v}"))?;
+                json::encode(&profile.config[id], CONFIG)?;
+                if let Some(s) = &snapshot {
+                    let state = adapter::unpack(&p.identity, &s.modules[id].state)
+                        .with_context(|| format!("{id} incompatible content or policy"))?;
+                    json::encode(state, STATE)?;
+                }
+                (Source::External(p), &p.meta)
+            };
+            if let Some(s) = &snapshot {
+                ensure!(
+                    s.modules[id].state_schema == meta.state_schema,
+                    "{id}: state schema mismatch"
+                )
+            }
+            sources.push(source);
+            manifests.push(meta.clone())
+        }
+        validate_profile(manifests, &profile).map_err(|e| anyhow::anyhow!("{e:?}"))?;
+        let budget = Budget::default();
+        let mut modules = Modules::new();
+        for source in sources {
+            modules.push(match source {
+                Source::Native((_, make)) => make(),
+                Source::External(p) => Box::new(adapter::Guest {
+                    meta: p.meta.clone(),
+                    code: p.compile()?,
+                    budget: budget.clone(),
+                    identity: p.identity.clone(),
+                    config: Value::Null,
+                    state: Value::Null,
+                }),
+            })
+        }
+        let session = budget
+            .run(|| match snapshot {
+                Some(s) => Session::restore(s, modules),
+                None => Session::create(profile, modules),
+            })
+            .map_err(|e| anyhow::anyhow!("{e:?}"))?;
+        Ok(Runtime {
+            session,
+            budget,
+            versions: versions.clone(),
+        })
+    }
+}
+
+pub struct Runtime {
+    session: Session,
+    budget: Budget,
+    versions: Versions,
+}
+impl Runtime {
+    pub fn versions(&self) -> &Versions {
+        &self.versions
+    }
+    pub fn dispatch(&mut self, msg: Message) -> Outcome {
+        self.budget.run(|| self.session.dispatch(msg))
+    }
+    pub fn query(&mut self, msg: Message) -> Outcome {
+        self.budget.run(|| self.session.query(msg))
+    }
+    pub fn step(&mut self) -> Result<u64, Diagnostic> {
+        self.budget.run(|| self.session.step())
+    }
+    pub fn snapshot(&mut self) -> Result<Snapshot, Diagnostic> {
+        self.session.snapshot()
+    }
+    pub fn completed(&self) -> u64 {
+        self.session.completed()
+    }
+    pub fn notes(&self) -> &[String] {
+        self.session.notes()
+    }
+    pub fn fault(&self) -> Option<&Diagnostic> {
+        self.session.fault()
+    }
+    pub fn enabled(&self) -> Vec<&str> {
+        self.session.enabled()
+    }
+}
+
+#[cfg(test)]
+mod tests;
