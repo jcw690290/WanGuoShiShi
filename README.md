@@ -34,3 +34,7 @@ npm run dev
 ## Rust 内核验证
 
 原浏览器游戏启动与存档方式保持不变。独立运行 `cargo run --locked -p wgss-kernel-lab` 可验证两个非玩法模块。原生页面、测试命令和平台记录见[内核说明](docs/kernel/README.md)。
+
+## Wasm 逻辑插件试验版
+
+在独立 Tauri 验证页导入本地插件包，或使用命令行校验和运行。见 [Rust 与 C 快速入门](sdk/README.md) 和 [v0.2 试验记录](docs/kernel/wasm.md)。浏览器游戏继续走原有入口。

@@ -1,0 +1,9 @@
+{
+  "events": {
+    "builtin": {"seq":"2","step":"2","value":11},
+    "changed": {"seq":"1","step":"1","value":7},
+    "first": {"sample":"14352183810684866653","value":7}
+  },
+  "next": {"sample":"8622965012504591351","value":10},
+  "query": {"value":10}
+}

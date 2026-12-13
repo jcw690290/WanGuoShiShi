@@ -15,7 +15,7 @@ tauri = { version = "=2.13.0", features = [] }
 serde_json = "1"
 tempfile = "3"
 wgss-kernel-api = { path = "../crates/kernel-api" }
-wgss-kernel = { path = "../crates/kernel" }
+wgss-wasm = {path="../crates/wasm"}
 wgss-kernel-lab = { path = "../tools/kernel-lab" }
 
 [features]

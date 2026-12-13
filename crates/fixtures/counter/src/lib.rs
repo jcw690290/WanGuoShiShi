@@ -29,20 +29,25 @@ pub struct Counter {
     state: State,
     config: Config,
 }
-impl Module for Counter {
-    fn manifest(&self) -> Manifest {
+impl Counter {
+    pub fn metadata() -> Manifest {
         Manifest {
-            id: ID,
-            version: env!("CARGO_PKG_VERSION"),
+            id: ID.into(),
+            version: env!("CARGO_PKG_VERSION").into(),
             kernel_api: API,
             state_schema: 1,
-            requires: &[],
-            commands: &[("add", 1)],
-            queries: &[("value", 1)],
-            publishes: &[("changed", 1)],
-            subscribes: &[],
+            requires: vec![],
+            commands: vec![("add".into(), 1)],
+            queries: vec![("value".into(), 1)],
+            publishes: vec![("changed".into(), 1)],
+            subscribes: vec![],
             updates: true,
         }
+    }
+}
+impl Module for Counter {
+    fn manifest(&self) -> Manifest {
+        Self::metadata()
     }
     fn init(&mut self, v: &Value, _: &mut dyn Context) -> Result<(), String> {
         self.config = from_value(v.clone()).map_err(|e| e.to_string())?;

@@ -45,7 +45,7 @@ impl Context for Frame<'_> {
         schema: u32,
         payload: Value,
     ) -> std::result::Result<(), String> {
-        let reason = if !self.meta.publishes.contains(&(name, schema)) {
+        let reason = if !self.meta.publishes.contains(&(name.into(), schema)) {
             "undeclared event"
         } else if self.pending.len() >= self.profile.max_queue as usize {
             "queue limit"
@@ -57,7 +57,7 @@ impl Context for Frame<'_> {
             self.pending.push(Event {
                 seq: *self.next,
                 message: Message {
-                    module_id: self.meta.id.into(),
+                    module_id: self.meta.id.clone(),
                     name: name.into(),
                     schema,
                     payload,

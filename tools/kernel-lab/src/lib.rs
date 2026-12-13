@@ -1,12 +1,18 @@
-//! Shared host assembly. Only these linked constructors are available.
+//! Built-in registry shared by both hosts.
 use serde_json::{Value, json};
 use wgss_fixture_counter::{Counter, ID as C};
 use wgss_fixture_observer::{ID as O, Observer};
 use wgss_kernel::Session;
 use wgss_kernel_api::*;
 
+pub fn builtins() -> Vec<wgss_wasm::Builtin> {
+    vec![
+        (Counter::metadata(), || Box::<Counter>::default()),
+        (Observer::metadata(), || Box::<Observer>::default()),
+    ]
+}
 pub fn available() -> Modules {
-    vec![Box::<Counter>::default(), Box::<Observer>::default()]
+    builtins().into_iter().map(|(_, f)| f()).collect()
 }
 pub fn profile(observer: bool) -> Profile {
     let mut p = Profile {
@@ -23,9 +29,10 @@ pub fn profile(observer: bool) -> Profile {
     p
 }
 fn resolve(p: &Profile) -> Modules {
-    available()
+    builtins()
         .into_iter()
-        .filter(|m| p.config.contains_key(m.manifest().id))
+        .filter(|(m, _)| p.config.contains_key(&m.id))
+        .map(|(_, f)| f())
         .collect()
 }
 pub fn create(p: Profile) -> Result<Session, Diagnostic> {

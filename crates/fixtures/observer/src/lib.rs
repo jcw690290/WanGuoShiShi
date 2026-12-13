@@ -21,20 +21,28 @@ struct Record {
 struct Changed {
     value: i32,
 }
-impl Module for Observer {
-    fn manifest(&self) -> Manifest {
+impl Observer {
+    pub fn metadata() -> Manifest {
         Manifest {
-            id: ID,
-            version: env!("CARGO_PKG_VERSION"),
+            id: ID.into(),
+            version: env!("CARGO_PKG_VERSION").into(),
             kernel_api: API,
             state_schema: 1,
-            requires: &[(SOURCE, "0.1.0")],
-            commands: &[],
-            queries: &[("summary", 1)],
-            publishes: &[("observed", 1)],
-            subscribes: &[(SOURCE, "changed", 1), (ID, "observed", 1)],
+            requires: vec![(SOURCE.into(), "0.1.0".into())],
+            commands: vec![],
+            queries: vec![("summary".into(), 1)],
+            publishes: vec![("observed".into(), 1)],
+            subscribes: vec![
+                (SOURCE.into(), "changed".into(), 1),
+                (ID.into(), "observed".into(), 1),
+            ],
             updates: false,
         }
+    }
+}
+impl Module for Observer {
+    fn manifest(&self) -> Manifest {
+        Self::metadata()
     }
     fn init(&mut self, v: &Value, _: &mut dyn Context) -> Result<(), String> {
         if v != &json!({}) {

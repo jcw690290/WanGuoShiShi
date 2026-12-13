@@ -6,16 +6,16 @@ use std::collections::BTreeMap;
 pub const API: u32 = 1;
 #[derive(Clone, Debug, Serialize)]
 pub struct Manifest {
-    pub id: &'static str,
-    pub version: &'static str,
+    pub id: String,
+    pub version: String,
     pub kernel_api: u32,
     pub state_schema: u32,
     /// Exact implementation versions.
-    pub requires: &'static [(&'static str, &'static str)],
-    pub commands: &'static [(&'static str, u32)],
-    pub queries: &'static [(&'static str, u32)],
-    pub publishes: &'static [(&'static str, u32)],
-    pub subscribes: &'static [(&'static str, &'static str, u32)],
+    pub requires: Vec<(String, String)>,
+    pub commands: Vec<(String, u32)>,
+    pub queries: Vec<(String, u32)>,
+    pub publishes: Vec<(String, u32)>,
+    pub subscribes: Vec<(String, String, u32)>,
     pub updates: bool,
 }
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

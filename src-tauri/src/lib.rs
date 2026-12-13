@@ -2,9 +2,9 @@ use serde_json::{Value, json};
 use std::{fs, io::Write, path::Path};
 use tauri::async_runtime::Mutex;
 use tauri::{Manager, State};
-use wgss_kernel::Session;
 use wgss_kernel_api::{Message, Snapshot};
-use wgss_kernel_lab::{available, create, load, profile};
+use wgss_kernel_lab::{builtins, profile};
+use wgss_wasm::{Catalog, Runtime as Session, Versions};
 
 type Slot = Mutex<Option<Session>>;
 type Reply = Result<Value, Value>;
@@ -17,19 +17,48 @@ fn current(slot: &mut Option<Session>) -> Result<&mut Session, Value> {
 
 // All commands run on Tauri's async runtime and keep the lock through file I/O
 // and candidate replacement. Never hold a guard over an await point.
+fn catalog(app: &tauri::AppHandle) -> Result<Catalog, Value> {
+    let root = app.path().app_data_dir().map_err(error)?;
+    Catalog::open(
+        &root.join(if smoke() { "smoke-plugins" } else { "plugins" }),
+        builtins(),
+    )
+    .map_err(error)
+}
 #[tauri::command]
-async fn create_session(slot: State<'_, Slot>, observer: bool) -> Reply {
+async fn install_plugin(
+    app: tauri::AppHandle,
+    slot: State<'_, Slot>,
+    request: tauri::ipc::Request<'_>,
+) -> Reply {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err(error("expected ZIP bytes"));
+    };
+    let _guard = slot.lock().await;
+    catalog(&app)?.install(bytes).map_err(error)
+}
+#[tauri::command]
+async fn create_session(
+    app: tauri::AppHandle,
+    slot: State<'_, Slot>,
+    versions: Versions,
+    config: std::collections::BTreeMap<String, Value>,
+    update_order: Vec<String>,
+) -> Reply {
     let mut live = slot.lock().await;
-    *live = Some(create(profile(observer)).map_err(|e| json!(e))?);
+    let mut p = profile(false);
+    p.config = config;
+    p.update_order = update_order;
+    *live = Some(catalog(&app)?.create(p, &versions).map_err(error)?);
     Ok(json!("created"))
 }
 #[tauri::command]
-async fn list_modules(slot: State<'_, Slot>) -> Reply {
+async fn list_modules(app: tauri::AppHandle, slot: State<'_, Slot>) -> Reply {
     let live = slot.lock().await;
-    let modules: Vec<_> = available().iter().map(|m| m.manifest()).collect();
+    let modules = catalog(&app)?.list();
     Ok(
         json!({"smoke":smoke(),"available":modules,"session":live.as_ref().map(|s|json!({
-        "enabled":s.enabled(),"completed_step":s.completed().to_string(),"fault":s.fault()
+        "versions":s.versions(),"enabled":s.enabled(),"completed_step":s.completed().to_string(),"fault":s.fault()
         }))}),
     )
 }
@@ -85,7 +114,7 @@ async fn load_session(app: tauri::AppHandle, slot: State<'_, Slot>) -> Reply {
     let mut live = slot.lock().await;
     let data = fs::read(path(&app)?).map_err(error)?;
     let candidate: Snapshot = serde_json::from_slice(&data).map_err(error)?;
-    load(&mut live, candidate).map_err(|e| json!(e))?;
+    *live = Some(catalog(&app)?.restore(candidate).map_err(error)?);
     Ok(json!("loaded"))
 }
 #[tauri::command]
@@ -95,6 +124,19 @@ async fn close_session(slot: State<'_, Slot>) -> Reply {
 }
 fn smoke() -> bool {
     cfg!(debug_assertions) && std::env::var("WGSS_SMOKE").as_deref() == Ok("1")
+}
+// Debug-only fixture bytes, selected by the test process, never by the WebView.
+#[tauri::command]
+fn smoke_packages() -> Result<Vec<Vec<u8>>, Value> {
+    if !smoke() {
+        return Err(error("not in smoke mode"));
+    }
+    let Some(paths) = std::env::var_os("WGSS_SMOKE_PACKAGES") else {
+        return Ok(vec![]);
+    };
+    std::env::split_paths(&paths)
+        .map(|p| wgss_wasm::read_package(&p).map_err(error))
+        .collect()
 }
 #[tauri::command]
 fn smoke_result(app: tauri::AppHandle, passed: bool, report: String) {
@@ -108,6 +150,7 @@ pub fn run() {
     tauri::Builder::default()
         .manage(Slot::default())
         .invoke_handler(tauri::generate_handler![
+            install_plugin,
             create_session,
             list_modules,
             dispatch,
@@ -116,6 +159,7 @@ pub fn run() {
             save_session,
             load_session,
             close_session,
+            smoke_packages,
             smoke_result
         ])
         .run(tauri::generate_context!())

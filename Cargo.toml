@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/kernel-api", "crates/kernel", "crates/fixtures/*", "tools/kernel-lab"]
+members = ["crates/kernel-api", "crates/kernel", "crates/fixtures/*", "tools/kernel-lab", "crates/wasm"]
 exclude = ["src-tauri"]
 resolver = "3"
 

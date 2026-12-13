@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 
 fn visit<'a>(
     id: &'a str,
-    all: &'a Registry,
+    all: &'a BTreeMap<String, Manifest>,
     path: &mut Vec<&'a str>,
     order: &mut Vec<String>,
 ) -> Result<()> {
@@ -15,11 +15,8 @@ fn visit<'a>(
     if cycle {
         return Err(invalid(id, "cycle", path.join(" -> ")));
     }
-    for &(dep, version) in all[id].meta.requires {
-        if all
-            .get(dep)
-            .is_none_or(|entry| entry.meta.version != version)
-        {
+    for (dep, version) in &all[id].requires {
+        if all.get(dep).is_none_or(|entry| &entry.version != version) {
             return Err(invalid(
                 id,
                 "dependency",
@@ -33,23 +30,41 @@ fn visit<'a>(
     Ok(())
 }
 pub fn assemble(modules: Modules, p: &Profile) -> Result<(Registry, Vec<String>)> {
-    let mut all = Registry::new();
-    for module in modules {
-        let meta = module.manifest();
-        let id = meta.id;
+    let entries: Vec<_> = modules
+        .into_iter()
+        .map(|module| Entry {
+            meta: module.manifest(),
+            module,
+        })
+        .collect();
+    let order = validate_profile(entries.iter().map(|e| e.meta.clone()), p)?;
+    let all = entries
+        .into_iter()
+        .map(|e| (e.meta.id.clone(), e))
+        .collect();
+    Ok((all, order))
+}
+/// Validate metadata and return dependency order without constructing modules.
+pub fn validate_profile(
+    manifests: impl IntoIterator<Item = Manifest>,
+    p: &Profile,
+) -> Result<Vec<String>> {
+    let mut all = BTreeMap::new();
+    for meta in manifests {
+        let id = meta.id.clone();
         if meta.kernel_api != API
             || meta.version.is_empty()
             || meta.state_schema == 0
             || id.split('.').any(str::is_empty)
         {
             return Err(invalid(
-                id,
+                &id,
                 "manifest",
                 "invalid identity or API/schema version",
             ));
         }
-        if all.insert(id.into(), Entry { meta, module }).is_some() {
-            return Err(invalid(id, "duplicate", id));
+        if all.insert(id.clone(), meta).is_some() {
+            return Err(invalid(&id, "duplicate", &id));
         }
     }
     if let Some(id) = all
@@ -66,21 +81,21 @@ pub fn assemble(modules: Modules, p: &Profile) -> Result<(Registry, Vec<String>)
     let mut order = vec![];
     for (id, e) in &all {
         visit(id, &all, &mut vec![], &mut order)?;
-        let m = &e.meta;
-        for messages in [m.commands, m.queries, m.publishes] {
+        let m = e;
+        for messages in [&m.commands, &m.queries, &m.publishes] {
             let mut unique = BTreeSet::new();
-            for &(name, v) in messages {
-                if name.is_empty() || v == 0 || !unique.insert(name) {
+            for (name, v) in messages {
+                if name.is_empty() || *v == 0 || !unique.insert(name) {
                     return Err(invalid(id, "declaration", name));
                 }
             }
         }
         let mut unique = BTreeSet::new();
-        for &(src, name, v) in m.subscribes {
+        for (src, name, v) in &m.subscribes {
             if !unique.insert((src, name))
                 || !all
                     .get(src)
-                    .is_some_and(|e| e.meta.publishes.contains(&(name, v)))
+                    .is_some_and(|e| e.publishes.contains(&(name.clone(), *v)))
             {
                 return Err(invalid(id, "subscription", format!("{src}.{name} v{v}")));
             }
@@ -88,7 +103,7 @@ pub fn assemble(modules: Modules, p: &Profile) -> Result<(Registry, Vec<String>)
     }
     let mut remaining: BTreeSet<_> = all
         .iter()
-        .filter(|(_, e)| e.meta.updates)
+        .filter(|(_, e)| e.updates)
         .map(|(id, _)| id)
         .collect();
     for id in &p.update_order {
@@ -99,5 +114,5 @@ pub fn assemble(modules: Modules, p: &Profile) -> Result<(Registry, Vec<String>)
     if let Some(id) = remaining.first() {
         return Err(invalid(id, "update_order", "missing"));
     }
-    Ok((all, order))
+    Ok(order)
 }

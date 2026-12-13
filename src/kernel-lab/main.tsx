@@ -5,8 +5,8 @@ import './style.css'
 
 type Summary = {
   smoke: boolean
-  available: { id: string, version: string }[]
-  session: { enabled: string[], completed_step: string, fault: unknown } | null
+  available: { id: string, version: string, updates: boolean, missing?: [string,string][] }[]
+  session: { versions: Record<string,string>, enabled: string[], completed_step: string, fault: unknown } | null
 }
 const counter = 'fixture.counter'
 const observer = 'fixture.observer'
@@ -19,7 +19,14 @@ async function message(module_id: string, name: string, amount?: number) {
   return result.Applied
 }
 const advance = () => invoke('step', { count: 1 })
-const start = (enabled: boolean) => invoke('create_session', { observer: enabled })
+type Selection = Record<string,string>
+const fixtures = { [counter]: '0.1.0', [observer]: '0.1.0' }
+function create(versions: Selection, config: Record<string,unknown> = {}, updateOrder = [counter]) {
+  return invoke('create_session', { versions, updateOrder, config: Object.fromEntries(
+    Object.keys(versions).map(id => [id, Object.hasOwn(config,id) ? config[id] : {}])) })
+}
+const install = (bytes: Uint8Array) => invoke('install_plugin',bytes)
+const start = (enabled: boolean) => create(enabled ? fixtures : { [counter]: '0.1.0' })
 const save = () => invoke('save_session')
 const load = () => invoke('load_session')
 const close = () => invoke('close_session')
@@ -56,7 +63,22 @@ async function smoke() {
       first.summary!.changes[0].step === '1' && first.summary!.confirmations.length === 0 &&
       second.summary!.confirmations[0] === '2' && status.session!.completed_step === '2'
     await close()
-    await invoke('smoke_result', { passed, report: JSON.stringify({ before, first, second }) })
+    const packages = await invoke<number[][]>('smoke_packages')
+    let wasm: unknown = null
+    if (packages.length) {
+      for (const bytes of packages) await install(new Uint8Array(bytes))
+      await create({ [counter]: '0.1.0', 'example.counter': '1.0.0', 'example.observer': '1.0.0' })
+      await message('example.counter','add',7)
+      await save()
+      await close()
+      await load()
+      if (await message('example.observer','summary') !== null) throw Error('过早投递')
+      await advance()
+      wasm = await message('example.observer','summary')
+      if (JSON.stringify(wasm) !== JSON.stringify({seq:'1',step:'1',value:7})) throw Error(describe(wasm))
+      await close()
+    }
+    await invoke('smoke_result', { passed, report: JSON.stringify({ before, first, second, wasm }) })
   } catch (e) {
     await invoke('smoke_result', { passed: false, report: describe(e) })
   }
@@ -65,7 +87,16 @@ async function smoke() {
 function Lab() {
   const [info, setInfo] = useState<Summary>()
   const [busy, setBusy] = useState(true)
-  const [enabled, setEnabled] = useState(true)
+  const [selection, select] = useState<Selection>(fixtures)
+  const [config, setConfig] = useState('{}')
+  const [order, setOrder] = useState<string[]>([counter])
+  const [envelope, setEnvelope] = useState('{"module_id":"example.counter","name":"add","schema":1,"payload":{"amount":7}}')
+  const [reply, setReply] = useState<unknown>()
+  const send = async (op: string) => {
+    setReply(undefined)
+    const result = await invoke(op,{message:JSON.parse(envelope)})
+    setReply(result)
+  }
   const [amount, setAmount] = useState('7')
   const [data, setData] = useState<Awaited<ReturnType<typeof inspect>>>()
   const [notice, setNotice] = useState('')
@@ -73,7 +104,7 @@ function Lab() {
   async function refresh() {
     const state = await list()
     setInfo(state)
-    setData(state.session && !state.session.fault ? await inspect(state.session.enabled) : undefined)
+    setData(state.session?.enabled.includes(counter) && !state.session.fault ? await inspect(state.session.enabled) : undefined)
     if (state.smoke) await smoke()
   }
   async function run(label: string, action?: () => Promise<unknown>) {
@@ -93,26 +124,58 @@ function Lab() {
   useEffect(() => { refresh().catch(e => setError(describe(e))).finally(() => setBusy(false)) }, [])
   const live = info?.session
   return <main>
-    <header><div><small>王国史诗　/　KERNEL LAB　0.1</small><h1>内核验证</h1></div>
+    <header><div><small>王国史诗　/　KERNEL LAB　0.2 DRAFT</small><h1>内核验证</h1></div>
       <strong>{live ? live.fault ? '故障停止' : '运行中' : '未创建'}　·　步数 {live?.completed_step ?? '—'}</strong>
     </header>
-    <section><h2>内建模块</h2>
-      {info?.available.map(m => <details key={m.id}><summary>{m.id}　v{m.version}　{live?.enabled.includes(m.id) ? '已启用' : '未启用'}</summary><pre>{describe(m)}</pre></details>)}
+    <section><h2>插件与会话</h2>
+      <fieldset disabled={busy}><label>导入本地插件包　<input type="file" accept=".wgss-plugin" onChange={e => {
+        const file = e.currentTarget.files?.[0]
+        e.currentTarget.value = ''
+        if (file) void run('已校验并安装', async () => {
+          if (file.size > 2200000) throw Error('插件包超过 2,200,000 字节')
+          await install(new Uint8Array(await file.arrayBuffer()))
+        })
+      }}/></label></fieldset>
+      <p>勾选新会话的模块和版本。安装不会替换当前会话。</p>
+      {info?.available.map(m => <div className="module" key={m.id+'@'+m.version}>
+        <input type="checkbox" disabled={busy} aria-label={m.id+' '+m.version}
+          checked={selection[m.id]===m.version} onChange={e=>{
+            const next={...selection}
+            if(e.target.checked) next[m.id]=m.version
+            else delete next[m.id]
+            select(next)
+            const ids=order.filter(id=>id!==m.id)
+            if(e.target.checked && m.updates) ids.push(m.id)
+            setOrder(ids)
+          }}/>
+        <details><summary>{m.id}　v{m.version}　{live?.versions[m.id]===m.version ? '运行中' : ''}
+          {m.missing?.length ? '缺少依赖 '+m.missing.map(pair=>pair.join('@')).join('、') : ''}</summary>
+          <pre>{describe(m)}</pre></details></div>)}
       <fieldset disabled={busy}>
-        <label><input type="checkbox" checked={enabled} onChange={e => setEnabled(e.target.checked)}/> 新会话启用观察者</label>
-        <button onClick={() => run('已新建会话', () => start(enabled))}>新建会话</button>
-        <button disabled={!data} onClick={() => run('已保存', save)}>保存</button>
+        <label>配置（按模块 ID）<textarea value={config} onChange={e=>setConfig(e.target.value)}/></label>
+        <label>更新顺序（按勾选顺序）<pre>{order.join(' → ') || '仅事件'}</pre></label>
+      </fieldset>
+      <fieldset disabled={busy}>
+        <button disabled={!Object.keys(selection).length} onClick={() => run('已新建会话', () => create(selection,JSON.parse(config),order))}>新建会话</button>
+        <button disabled={!live || !!live.fault} onClick={() => run('已保存', save)}>保存</button>
         <button onClick={() => run('已读取', load)}>读取</button>
         <button disabled={!live} onClick={() => run('已关闭', close)}>关闭</button>
       </fieldset>
     </section>
     <section><h2>命令与查询</h2>
-      <fieldset disabled={busy || !data}>
+      <fieldset disabled={busy || !live || !!live.fault}>
+        <button onClick={() => run('已推进一步', advance)}>推进一步</button>
+        <textarea aria-label="消息 JSON" value={envelope} onChange={e=>setEnvelope(e.target.value)}/>
+        <button onClick={()=>run('已收到命令结果',()=>send('dispatch'))}>发送命令</button>
+        <button onClick={()=>run('已收到查询结果',()=>send('query'))}>发送查询</button>
+      </fieldset>
+      {reply !== undefined && <pre>{describe(reply)}</pre>}
+      {data && <fieldset disabled={busy}>
+        <small>内建计数器</small>
         <input aria-label="增加量" type="number" value={amount} onChange={e => setAmount(e.target.value)}/>
         <button disabled={!amount} onClick={() => run('命令已执行，事件等待下一步投递', () => message(counter, 'add', Number(amount)))}>增加</button>
-        <button onClick={() => run('已推进一步', advance)}>推进一步</button>
         <button onClick={() => run('查询已刷新')}>查询</button>
-      </fieldset>
+      </fieldset>}
       <p role="status">{busy ? '处理中…' : notice}</p>
       {(error || live?.fault) ? <pre role="alert">{error || describe(live!.fault)}</pre> : null}
       {data && <div className="grid"><article>计数值 <b>{data.value}</b><small>最近随机样本</small><pre>{data.sample ?? '—'}</pre></article>

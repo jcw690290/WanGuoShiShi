@@ -1,4 +1,5 @@
 mod assembly;
+pub use assembly::validate_profile;
 mod context;
 mod snapshot;
 use context::{ALGORITHM, Frame, seed};
@@ -181,8 +182,8 @@ impl Session {
             None => Some("unknown module"),
             Some(entry) => {
                 let m = &entry.meta;
-                let declared = if query { m.queries } else { m.commands };
-                if !declared.contains(&(msg.name.as_str(), msg.schema)) {
+                let declared = if query { &m.queries } else { &m.commands };
+                if !declared.contains(&(msg.name.clone(), msg.schema)) {
                     Some("unknown message or schema")
                 } else if oversized(&msg.payload, &self.profile) {
                     Some("payload limit")
@@ -229,12 +230,12 @@ impl Session {
         // Detach once. Every publication, including self-acknowledgements, goes to pending.
         for event in std::mem::take(&mut self.pending) {
             let msg = &event.message;
-            let key = (msg.module_id.as_str(), msg.name.as_str(), msg.schema);
+            let key = (msg.module_id.clone(), msg.name.clone(), msg.schema);
             let subscribers: Vec<_> = self
                 .all
                 .values()
                 .filter(|e| e.meta.subscribes.contains(&key))
-                .map(|e| e.meta.id)
+                .map(|e| e.meta.id.clone())
                 .collect();
             let op = format!("event.{}.{}#{}", msg.module_id, msg.name, event.seq);
             budget = budget
@@ -243,8 +244,8 @@ impl Session {
             for id in subscribers {
                 budget = budget
                     .checked_sub(1)
-                    .ok_or_else(|| self.fail(id, &op, step, "work limit".into()))?;
-                self.invoke(id, &op, step, |m, c| {
+                    .ok_or_else(|| self.fail(&id, &op, step, "work limit".into()))?;
+                self.invoke(&id, &op, step, |m, c| {
                     m.on_event(&event, c)
                         .map(|_| Value::Null)
                         .map_err(Failure::Fault)

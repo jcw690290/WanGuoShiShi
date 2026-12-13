@@ -11,7 +11,7 @@ impl Session {
             modules.insert(
                 id,
                 ModuleState {
-                    version: meta.version.into(),
+                    version: meta.version.clone(),
                     state_schema: meta.state_schema,
                     state,
                 },
@@ -49,10 +49,10 @@ impl Session {
         }
         for m in &modules {
             let meta = m.manifest();
-            if !s.modules.get(meta.id).is_some_and(|data| {
+            if !s.modules.get(&meta.id).is_some_and(|data| {
                 data.version == meta.version && data.state_schema == meta.state_schema
             }) {
-                return Err(error(meta.id, "implementation or schema mismatch"));
+                return Err(error(&meta.id, "implementation or schema mismatch"));
             }
         }
         if s.next_event_seq <= s.pending_events.len() as u64
@@ -78,7 +78,7 @@ impl Session {
                 || !candidate
                     .all
                     .get(id)
-                    .is_some_and(|e| e.meta.publishes.contains(&(msg.name.as_str(), msg.schema)))
+                    .is_some_and(|e| e.meta.publishes.contains(&(msg.name.clone(), msg.schema)))
             {
                 return Err(error(id, "invalid pending event or sequence"));
             }

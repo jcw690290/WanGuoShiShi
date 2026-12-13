@@ -144,7 +144,7 @@ impl Module for Probe {
         Ok(())
     }
     fn on_step(&mut self, _: &mut dyn Context) -> Result<(), String> {
-        self.1.lock().unwrap().push(self.0.id.into());
+        self.1.lock().unwrap().push(self.0.id.clone());
         Ok(())
     }
     fn stop(&mut self) {
@@ -162,21 +162,21 @@ fn pair() -> (Profile, Manifest, Manifest) {
     p.config = [("a".into(), json!({})), ("b".into(), json!({}))].into();
     p.update_order = vec!["a".into(), "b".into()];
     let b = Manifest {
-        id: "b",
-        version: "1",
+        id: "b".into(),
+        version: "1".into(),
         kernel_api: API,
         state_schema: 1,
-        requires: &[],
-        commands: &[],
-        queries: &[],
-        publishes: &[("ping", 1)],
-        subscribes: &[("b", "ping", 1)],
+        requires: vec![],
+        commands: vec![],
+        queries: vec![],
+        publishes: vec![("ping".into(), 1)],
+        subscribes: vec![("b".into(), "ping".into(), 1)],
         updates: true,
     };
     let a = Manifest {
-        id: "a",
-        requires: &[("b", "1")],
-        publishes: &[],
+        id: "a".into(),
+        requires: vec![("b".into(), "1".into())],
+        publishes: vec![],
         ..b.clone()
     };
     (p, a, b)
@@ -208,7 +208,7 @@ fn lifecycle_and_stable_subscribers() {
 #[test]
 fn rejection_preserves_pending_events_sequence_and_randomness() {
     let (p, a, mut b) = pair();
-    b.commands = &[("reject_after_publish", 1), ("draw", 1)];
+    b.commands = vec![("reject_after_publish".into(), 1), ("draw".into(), 1)];
     let tail = Log::default();
     let control_log = Log::default();
     let mut rejected =
@@ -258,7 +258,7 @@ fn assembly_errors() {
         p.clone(),
         a.clone(),
         Manifest {
-            requires: &[("a", "1")],
+            requires: vec![("a".into(), "1".into())],
             ..b.clone()
         },
         "cycle",
@@ -267,7 +267,7 @@ fn assembly_errors() {
         p.clone(),
         a.clone(),
         Manifest {
-            version: "2",
+            version: "2".into(),
             ..b.clone()
         },
         "dependency",
@@ -275,7 +275,7 @@ fn assembly_errors() {
     check(
         p.clone(),
         Manifest {
-            requires: &[("missing", "1")],
+            requires: vec![("missing".into(), "1".into())],
             ..a.clone()
         },
         b.clone(),
@@ -293,7 +293,7 @@ fn assembly_errors() {
     check(
         p.clone(),
         Manifest {
-            subscribes: &[("b", "ping", 2)],
+            subscribes: vec![("b".into(), "ping".into(), 2)],
             ..a.clone()
         },
         b.clone(),
@@ -302,7 +302,7 @@ fn assembly_errors() {
     check(
         p.clone(),
         Manifest {
-            commands: &[("x", 1), ("x", 1)],
+            commands: vec![("x".into(), 1), ("x".into(), 1)],
             ..a.clone()
         },
         b.clone(),
