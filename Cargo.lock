@@ -521,7 +521,9 @@ name = "wgss-kernel-lab"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "serde",
  "serde_json",
+ "sha2",
  "wgss-fixture-counter",
  "wgss-fixture-observer",
  "wgss-kernel",

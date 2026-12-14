@@ -1,0 +1,21 @@
+[package]
+name = "world"
+version = "1.0.0"
+edition = "2024"
+
+[dependencies]
+wgss-guest = { path = "../rust" }
+serde = { version = "1", default-features = false, features = ["derive"] }
+serde_json = { version = "1", default-features = false, features = ["alloc"] }
+
+[[example]]
+name = "production"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "warehouse"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "buyer"
+crate-type = ["cdylib"]

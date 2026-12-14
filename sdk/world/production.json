@@ -1,0 +1,31 @@
+{
+  "package_format": 1,
+  "id": "world.production",
+  "name": "微型世界 · production",
+  "version": "1.0.0",
+  "kernel_api": 1,
+  "wasm_abi": 1,
+  "profile": "wgss-core32-v1",
+  "state_schema": 1,
+  "entry": "plugin.wasm",
+  "requires": [],
+  "commands": [
+    {
+      "name": "produce",
+      "schema": 1
+    }
+  ],
+  "queries": [],
+  "publishes": [
+    {
+      "name": "harvest",
+      "schema": 1
+    }
+  ],
+  "subscribes": [],
+  "updates": true,
+  "capabilities": [
+    "random"
+  ],
+  "services": {}
+}

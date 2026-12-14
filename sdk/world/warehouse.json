@@ -1,0 +1,54 @@
+{
+  "package_format": 1,
+  "id": "world.warehouse",
+  "name": "微型世界 · warehouse",
+  "version": "1.0.0",
+  "kernel_api": 1,
+  "wasm_abi": 1,
+  "profile": "wgss-core32-v1",
+  "state_schema": 1,
+  "entry": "plugin.wasm",
+  "requires": [],
+  "commands": [],
+  "queries": [
+    {
+      "name": "view",
+      "schema": 1
+    }
+  ],
+  "publishes": [
+    {
+      "name": "settled",
+      "schema": 1
+    }
+  ],
+  "subscribes": [
+    {
+      "module_id": "world.production",
+      "name": "harvest",
+      "schema": 1
+    },
+    {
+      "module_id": "world.a",
+      "name": "order",
+      "schema": 1
+    },
+    {
+      "module_id": "world.b",
+      "name": "order",
+      "schema": 1
+    },
+    {
+      "module_id": "world.c",
+      "name": "order",
+      "schema": 1
+    }
+  ],
+  "updates": true,
+  "capabilities": [],
+  "services": {
+    "provides": {
+      "world.stock": 1
+    }
+  }
+}

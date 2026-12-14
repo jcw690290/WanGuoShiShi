@@ -12,3 +12,10 @@ python3 pack.py observer.json target/wasm32v1-none/release/observer.wasm dist/ob
 python3 pack.py stock-a.json target/wasm32v1-none/release/counter_rust.wasm dist/stock-a.wgss-plugin
 python3 pack.py stock-b.json dist/counter-c.wasm dist/stock-b.wgss-plugin
 python3 pack.py consumer.json target/wasm32v1-none/release/consumer.wasm dist/consumer.wgss-plugin
+for id in production warehouse a b c; do
+  case "$id" in
+    a|b|c) guest=buyer ;;
+    *) guest=$id ;;
+  esac
+  python3 pack.py "world/$id.json" "target/wasm32v1-none/release/examples/$guest.wasm" "dist/world-$id.wgss-plugin"
+done
