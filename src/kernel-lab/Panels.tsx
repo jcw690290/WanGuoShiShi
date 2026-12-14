@@ -46,7 +46,7 @@ export function Decisions({panels,values,busy,run}:Props) {
           void run(action.success[lang],async()=>{
             try {await panelCall(id,amount)}
             catch(e) {
-              if (e instanceof Error && Object.hasOwn(action.errors,e.message)) throw Error(action.errors[e.message][lang])
+              if (e instanceof Error && Object.prototype.hasOwnProperty.call(action.errors, e.message)) throw Error(action.errors[e.message][lang])
               throw e
             }
           })

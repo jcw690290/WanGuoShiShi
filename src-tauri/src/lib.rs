@@ -1,3 +1,4 @@
+use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde_json::{Value, json};
 use tauri::async_runtime::Mutex;
 use tauri::{Manager, State};
@@ -31,8 +32,17 @@ async fn install_plugin(
     slot: State<'_, Slot>,
     request: tauri::ipc::Request<'_>,
 ) -> Reply {
-    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
-        return Err(error("expected ZIP bytes"));
+    let decoded;
+    let bytes = match request.body() {
+        tauri::ipc::InvokeBody::Raw(bytes) => bytes.as_slice(),
+        // Android's WebView only supports JSON requests to the Tauri host.
+        tauri::ipc::InvokeBody::Json(body) => {
+            let encoded = body["zipBase64"]
+                .as_str()
+                .ok_or_else(|| error("expected base64 ZIP bytes"))?;
+            decoded = STANDARD.decode(encoded).map_err(error)?;
+            &decoded
+        }
     };
     let _guard = slot.lock().await;
     catalog(&app)?.install(bytes).map_err(error)

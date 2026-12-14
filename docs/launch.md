@@ -3,10 +3,10 @@
 | 你想做什么 | 使用哪个版本 | 从哪里开始 |
 | --- | --- | --- |
 | 在 Android 手机、iPhone 或 Windows 上玩 1913 战役 | 浏览器原版 | [在线游玩](https://wgss.vercel.app/) · [存档与本地启动](#手机和电脑玩原版) |
-| 在 Windows 上安装和试用玩法插件 | 新版 WGSS Kernel Lab | [从源码启动](#windows-桌面客户端) |
-| 在 Android 真机上测试插件宿主 | 新版开发调试 | [Android 调试步骤](#android-原生客户端) |
+| 在 Windows 上安装和试用玩法插件 | 新版 WGSS Kernel Lab | [Windows 安装和启动](#windows-桌面客户端) |
+| 在 Android 8.0 及以上的 ARM 手机上试用玩法插件 | 新版 WGSS Kernel Lab | [Android 安装和调试](#android-原生客户端) |
 
-目前没有随仓库发布的 Windows 安装包、Android APK 或 iOS 应用。浏览器战役和桌面插件会话分别存档，不能互相导入。
+Windows 安装包和 Android APK 通过 [GitHub Releases](https://github.com/jcw690290/WangGuoShiShi/releases) 提供，具体资产以发布页为准。iOS 暂无原生应用。浏览器战役和插件会话分别存档，不能互相导入。
 
 ## 手机和电脑玩原版
 
@@ -29,7 +29,9 @@ npm.cmd run dev
 
 用这条路径运行插件和内核验证。示例适用于 Windows 10/11 x64。若只想玩 1913 战役，直接使用上方网页。
 
-### 第一次准备
+在发布页下载 `WGSS-Kernel-Lab-Setup-x64.exe`，双击安装，再从开始菜单打开 **WGSS Kernel Lab**。缺少 WebView2 时，安装器会联网下载。客户端打开后即可[导入插件](plugins.md)。
+
+### 从源码运行的准备工作
 
 1. 安装 [Node.js 24 LTS](https://nodejs.org/) 和 [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)。在安装器中勾选「使用 C++ 的桌面开发」，确保包含 MSVC x64/x86 工具和 Windows SDK。
 2. 确认已安装 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。系统已有时可跳过。安装 [rustup](https://rustup.rs/)，选择默认 MSVC 工具链。更多说明见 [Tauri Windows 前置条件](https://v2.tauri.app/start/prerequisites/#windows)。
@@ -65,7 +67,11 @@ cargo build --release --locked --manifest-path src-tauri/Cargo.toml
 
 ## Android 原生客户端
 
-**以下供开发者在 Windows 上尝试，尚未通过真机验收。** 手机直接玩战役请用[网页版](#手机和电脑玩原版)。本仓库包含 Tauri 移动入口，Android 工程需在本机生成。
+在发布页下载 `WGSS-Kernel-Lab-android-arm.apk`。同一份 APK 支持 32 位和 64 位 ARM 手机，最低为 Android 8.0（API 26）。系统如提示授权，允许下载 APK 的浏览器或文件管理器安装应用。若界面无法显示，请更新手机上的 Android System WebView 或提供 WebView 的 Chrome，再重新打开应用。把 `.wgss-plugin` 文件存到手机，在应用里点「导入本地插件包」，勾选玩法并新建会话。
+
+### 从源码调试
+
+以下步骤供开发者使用。Android 工程由 Tauri 在本机生成。最低系统版本写在 `src-tauri/tauri.conf.json`，实际游玩仍需设备验收。
 
 1. 完成上面的 Windows 工具安装。按 [Tauri Android 前置条件](https://v2.tauri.app/start/prerequisites/#android) 安装 Android Studio、JDK、SDK Platform、Build-Tools、Platform-Tools、Command-line Tools、NDK (Side by side) 和 CMake。
 2. 在 PowerShell 设置环境变量。以下使用 Android Studio 默认路径。若有多个 NDK，在最后一项指向你安装的具体版本目录。新开终端需要重新设置会话变量。
@@ -94,6 +100,22 @@ npm.cmd run tauri -- android dev
 ```
 
 若只需构建 ARM64 调试 APK，可执行 `npm.cmd run tauri -- android build --debug --apk --target aarch64`，以终端打印的 APK 路径为准。调试包不能当作已验收的发布版。iPhone 暂无原生启动验证记录，请用 Safari 访问网页版。
+
+## 发布安装包
+
+[`Kernel Lab packages`](../.github/workflows/client-release.yml) 在 PR 或手动运行时生成 Windows 安装包和临时签名的 Android 测试包，可从该次 Actions 运行下载。测试包的签名会变化，正式安装请使用 Releases 的 APK。
+
+首次正式发布前，在 GitHub 仓库的 **Settings → Secrets and variables → Actions** 配置 `ANDROID_KEYSTORE_BASE64`（PKCS#12 密钥库的 Base64）、`ANDROID_KEYSTORE_PASSWORD`（密钥库密码）、`ANDROID_KEY_ALIAS`（密钥别名）和 `ANDROID_KEY_PASSWORD`（密钥密码）。妥善离线备份密钥库，后续版本沿用同一签名。将 `src-tauri/tauri.conf.json` 的应用版本设为本次版本，并推送对应标签，例如 `v0.1.0`。两边构建都成功且 Android 包通过签名、最低版本和架构检查后，工作流会把两个文件发布到同一条 Release。
+
+如果还没有发布密钥，可在仓库目录外用 JDK 自带的 `keytool` 生成。下例适用于 Windows PowerShell，使用已登录且能管理该仓库 Secrets 的 GitHub CLI。生成时设置一个密码，最后两次提示都填这个密码。
+
+```powershell
+keytool -genkeypair -storetype PKCS12 -keystore wgss-android-release.p12 -alias wgss-release -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=WGSS Kernel Lab"
+[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path wgss-android-release.p12).Path)) | gh secret set ANDROID_KEYSTORE_BASE64 --repo jcw690290/WangGuoShiShi
+gh secret set ANDROID_KEY_ALIAS --body wgss-release --repo jcw690290/WangGuoShiShi
+gh secret set ANDROID_KEYSTORE_PASSWORD --repo jcw690290/WangGuoShiShi
+gh secret set ANDROID_KEY_PASSWORD --repo jcw690290/WangGuoShiShi
+```
 
 ## 验证范围
 
