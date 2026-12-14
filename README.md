@@ -1,5 +1,7 @@
 # 王国史诗
 
+[手机直接玩原版](https://wgss.vercel.app/) · [Windows 桌面启动](docs/launch.md#windows-桌面客户端) · [Android 原生调试](docs/launch.md#android-原生客户端) · [各端启动与排错](docs/launch.md)
+
 从 **1913 年 1 月 1 日** 开始，选择 47 个国家之一，在 660 个州组成的世界里执政。你决定发展哪些产业、如何治理领土、与谁结盟。其余国家由规则 AI 控制。
 
 | 我想做什么 | 从哪里开始 |
@@ -32,7 +34,7 @@ npm run dev
 
 默认终局为 1936 年，可设为 1914–9999 年。人口、产业、法律和科技采用试玩平衡数据。仓库保留 1820 剧本数据和回归测试，已有 1820 存档请用原版本继续游玩。
 
-[机制与试玩记录](MECHANICS.md) · [地图署名与许可](resources/MAP-LICENSE.md)
+[浏览器原版独立仓库](https://github.com/jcw690290/WangGuoShiShi-Legacy) · [地图署名与许可](resources/MAP-LICENSE.md)
 
 ## 试用插件
 
