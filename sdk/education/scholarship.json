@@ -1,0 +1,51 @@
+{
+  "package_format": 1,
+  "id": "school.scholarship",
+  "name": "奖学金",
+  "version": "1.0.0",
+  "kernel_api": 1,
+  "wasm_abi": 1,
+  "profile": "wgss-core32-v1",
+  "state_schema": 1,
+  "entry": "plugin.wasm",
+  "requires": [],
+  "commands": [],
+  "queries": [
+    {
+      "name": "report",
+      "schema": 1
+    }
+  ],
+  "publishes": [],
+  "subscribes": [],
+  "updates": false,
+  "capabilities": [
+    "panel"
+  ],
+  "services": {
+    "requires": {
+      "school.education": 1
+    },
+    "subscribes": [
+      {
+        "service": "school.education",
+        "name": "enrolled",
+        "schema": 1
+      }
+    ]
+  },
+  "panel": {
+    "slot": "decision",
+    "title": {
+      "zh": "奖学金",
+      "en": "Scholarships"
+    },
+    "query": "report",
+    "metrics": {
+      "awards": {
+        "zh": "本期获奖人数",
+        "en": "Awards"
+      }
+    }
+  }
+}

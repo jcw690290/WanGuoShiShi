@@ -116,6 +116,7 @@ fn entries(b: &[u8]) -> Result<(Vec<u8>, Vec<u8>)> {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Header {
+    panel: Option<crate::Panel>,
     package_format: u32,
     id: String,
     name: String,
@@ -192,7 +193,12 @@ impl Header {
         );
         semver::Version::parse(&self.version)?;
         ensure!(
-            self.capabilities.is_empty() || self.capabilities == ["random"],
+            self.capabilities
+                .iter()
+                .all(|c| matches!(c.as_str(), "random" | "panel"))
+                && self.capabilities.iter().collect::<BTreeSet<_>>().len()
+                    == self.capabilities.len()
+                && self.panel.is_some() == self.capabilities.iter().any(|c| c == "panel"),
             "invalid capabilities"
         );
         ensure!(
@@ -260,6 +266,7 @@ pub fn digest(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
 pub struct Package {
+    pub panel: Option<crate::Panel>,
     pub meta: Manifest,
     pub name: String,
     pub identity: Value,
@@ -290,12 +297,17 @@ impl Package {
             }
         }
         let h: Header = serde_json::from_value(v)?;
-        let rng = !h.capabilities.is_empty();
+        let rng = h.capabilities.iter().any(|c| c == "random");
+        let panel = h.panel.clone();
         let name = h.name.clone();
         let meta = h.manifest()?;
+        if let Some(ui) = &panel {
+            ui.validate(&meta)?;
+        }
         let identity = json!({"adapter":"wgss.wasm","adapter_api":1,"wasm_abi":1,"profile":PROFILE,"execution_policy":POLICY,"manifest_sha256":digest(&raw),"wasm_sha256":digest(&code)});
         Ok(Self {
             meta,
+            panel,
             name,
             identity,
             code,
@@ -328,5 +340,24 @@ fn service_declarations_checked_at_package_boundary() {
     ] {
         raw["services"] = services;
         assert!(parse(&raw).is_err(), "{}", raw["services"]);
+    }
+}
+
+#[test]
+fn panel_requires_explicit_capability_and_local_schema_one_operations() {
+    let raw: Value =
+        serde_json::from_str(include_str!("../../../sdk/education/education.json")).unwrap();
+    for (path, bad) in [
+        ("/capabilities", serde_json::json!([])),
+        ("/panel/slot", "other".into()),
+        ("/panel/query", "foreign".into()),
+        ("/panel/action/command", "foreign".into()),
+        ("/queries/0/schema", 2.into()),
+    ] {
+        let mut edited = raw.clone();
+        *edited.pointer_mut(path).unwrap() = bad;
+        let header: Header = serde_json::from_value(edited).unwrap();
+        let panel = header.panel.clone().unwrap();
+        assert!(header.manifest().and_then(|m| panel.validate(&m)).is_err());
     }
 }

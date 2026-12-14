@@ -4,10 +4,13 @@ mod adapter;
 mod engine;
 mod json;
 mod package;
+mod panel;
+pub use panel::Panel;
 mod policy;
 
 use anyhow::{Context, Result, ensure};
 use engine::Budget;
+pub use engine::Usage;
 use package::{Package, digest};
 use policy::*;
 use serde_json::{Value, json};
@@ -34,7 +37,7 @@ pub fn read_package(path: &Path) -> Result<Vec<u8>> {
 pub fn check(bytes: &[u8]) -> Result<Value> {
     let p = Package::parse(bytes)?;
     p.compile()?;
-    Ok(json!({"manifest":p.meta,"identity":p.identity}))
+    Ok(json!({"manifest":p.meta,"identity":p.identity,"panel":p.panel}))
 }
 fn filename(meta: &Manifest) -> String {
     format!(
@@ -110,6 +113,7 @@ impl Catalog {
         for p in self.packages.values() {
             let mut item = json!(p.meta);
             item["name"] = json!(p.name);
+            item["panel"] = json!(p.panel);
             item["identity"] = p.identity.clone();
             item["missing"] = json!(
                 p.meta
@@ -167,6 +171,7 @@ impl Catalog {
             Native(&'a Builtin),
             External(&'a Package),
         }
+        let mut panels = BTreeMap::new();
         let mut sources = vec![];
         let mut manifests = vec![];
         for (id, v) in versions {
@@ -178,6 +183,9 @@ impl Catalog {
                     .packages
                     .get(&(id.clone(), v.clone()))
                     .with_context(|| format!("missing package {id}@{v}"))?;
+                if let Some(panel) = &p.panel {
+                    panels.insert(id.clone(), panel.clone());
+                }
                 json::encode(&profile.config[id], CONFIG)?;
                 if let Some(s) = &snapshot {
                     let state = adapter::unpack(&p.identity, &s.modules[id].state)
@@ -218,6 +226,7 @@ impl Catalog {
             })
             .map_err(|e| anyhow::anyhow!("{e:?}"))?;
         Ok(Runtime {
+            panels,
             session,
             budget,
             versions: versions.clone(),
@@ -226,11 +235,49 @@ impl Catalog {
 }
 
 pub struct Runtime {
+    panels: BTreeMap<String, Panel>,
     session: Session,
     budget: Budget,
     versions: Versions,
 }
 impl Runtime {
+    pub fn panels(&self) -> &BTreeMap<String, Panel> {
+        &self.panels
+    }
+    // Callers cannot choose another target, operation, schema or payload shape.
+    pub fn panel_call(&mut self, id: &str, amount: Option<u32>) -> Result<Outcome> {
+        let panel = self
+            .panels
+            .get(id)
+            .context("inactive or unauthorized panel")?;
+        let (name, payload) = match amount {
+            None => (panel.query.clone(), json!({})),
+            Some(value) => (
+                panel
+                    .action
+                    .as_ref()
+                    .context("read-only panel")?
+                    .command
+                    .clone(),
+                json!({"amount":value}),
+            ),
+        };
+        let msg = Message {
+            module_id: id.into(),
+            name,
+            schema: 1,
+            payload,
+        };
+        Ok(if amount.is_some() {
+            self.dispatch(msg)
+        } else {
+            self.query(msg)
+        })
+    }
+
+    pub fn usage(&self) -> Usage {
+        self.budget.usage()
+    }
     pub fn bindings(&self) -> &BTreeMap<String, ServiceBinding> {
         static EMPTY: BTreeMap<String, ServiceBinding> = BTreeMap::new();
         self.session.services().map_or(&EMPTY, |s| &s.bindings)

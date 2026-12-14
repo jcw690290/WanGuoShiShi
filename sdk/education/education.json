@@ -1,0 +1,97 @@
+{
+  "package_format": 1,
+  "id": "school.education",
+  "name": "公共教育",
+  "version": "1.0.0",
+  "kernel_api": 1,
+  "wasm_abi": 1,
+  "profile": "wgss-core32-v1",
+  "state_schema": 1,
+  "entry": "plugin.wasm",
+  "requires": [],
+  "commands": [
+    {
+      "name": "fund",
+      "schema": 1
+    }
+  ],
+  "queries": [
+    {
+      "name": "report",
+      "schema": 1
+    }
+  ],
+  "publishes": [
+    {
+      "name": "enrolled",
+      "schema": 1
+    }
+  ],
+  "subscribes": [],
+  "updates": true,
+  "capabilities": [
+    "panel"
+  ],
+  "services": {
+    "provides": {
+      "school.education": 1
+    },
+    "requires": {
+      "world.stock": 1
+    },
+    "subscribes": [
+      {
+        "service": "world.stock",
+        "name": "settled",
+        "schema": 1
+      }
+    ]
+  },
+  "panel": {
+    "slot": "decision",
+    "title": {
+      "zh": "公共教育",
+      "en": "Public education"
+    },
+    "query": "report",
+    "metrics": {
+      "budget": {
+        "zh": "可用经费",
+        "en": "Funds"
+      },
+      "allocated": {
+        "zh": "本月拨款",
+        "en": "Allocated"
+      },
+      "grain": {
+        "zh": "供餐容量",
+        "en": "Meal capacity"
+      },
+      "monthly_students": {
+        "zh": "上月入学人数",
+        "en": "Last month’s students"
+      }
+    },
+    "action": {
+      "command": "fund",
+      "label": {
+        "zh": "确认拨款",
+        "en": "Fund schools"
+      },
+      "field": {
+        "zh": "拨款金额",
+        "en": "Amount"
+      },
+      "success": {
+        "zh": "拨款已记入本月预算",
+        "en": "Funding recorded"
+      },
+      "errors": {
+        "insufficient_budget": {
+          "zh": "可用经费不足",
+          "en": "Insufficient funds"
+        }
+      }
+    }
+  }
+}

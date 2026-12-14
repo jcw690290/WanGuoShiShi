@@ -1,8 +1,8 @@
 use serde_json::{Value, json};
-use std::{fs, io::Write, path::Path};
 use tauri::async_runtime::Mutex;
 use tauri::{Manager, State};
-use wgss_kernel_api::{Message, Snapshot};
+use wgss_kernel_api::Message;
+use wgss_kernel_lab::checkpoint;
 use wgss_kernel_lab::{builtins, profile};
 use wgss_wasm::{Catalog, Runtime as Session, Versions};
 
@@ -60,10 +60,18 @@ async fn list_modules(app: tauri::AppHandle, slot: State<'_, Slot>) -> Reply {
     let modules = catalog(&app)?.list();
     Ok(
         json!({"smoke":smoke(),"available":modules,"session":live.as_ref().map(|s|json!({
-        "bindings":s.bindings(), "unavailable":s.unavailable(),
+        "panels":s.panels(), "bindings":s.bindings(), "unavailable":s.unavailable(),
         "versions":s.versions(),"enabled":s.enabled(),"completed_step":s.completed().to_string(),"fault":s.fault()
         }))}),
     )
+}
+#[tauri::command]
+async fn panel_call(slot: State<'_, Slot>, id: String, amount: Option<u32>) -> Reply {
+    Ok(json!(
+        current(&mut *slot.lock().await)?
+            .panel_call(&id, amount)
+            .map_err(error)?
+    ))
 }
 #[tauri::command]
 async fn dispatch(slot: State<'_, Slot>, message: Message) -> Reply {
@@ -85,18 +93,6 @@ async fn step(slot: State<'_, Slot>, count: u32) -> Reply {
     }
     Ok(json!({"completed_step":s.completed().to_string(),"notes":s.notes()}))
 }
-fn replace(
-    path: &Path,
-    write: impl FnOnce(&mut fs::File) -> std::io::Result<()>,
-) -> std::io::Result<()> {
-    let dir = path.parent().unwrap();
-    fs::create_dir_all(dir)?;
-    let mut tmp = tempfile::NamedTempFile::new_in(dir)?;
-    write(tmp.as_file_mut())?;
-    tmp.as_file().sync_all()?;
-    tmp.persist(path)?;
-    Ok(())
-}
 fn path(app: &tauri::AppHandle) -> Result<std::path::PathBuf, Value> {
     Ok(app.path().app_data_dir().map_err(error)?.join(if smoke() {
         "smoke.json"
@@ -107,17 +103,14 @@ fn path(app: &tauri::AppHandle) -> Result<std::path::PathBuf, Value> {
 #[tauri::command]
 async fn save_session(app: tauri::AppHandle, slot: State<'_, Slot>) -> Reply {
     let mut live = slot.lock().await;
-    let snapshot = current(&mut live)?.snapshot().map_err(|e| json!(e))?;
-    let data = serde_json::to_vec(&snapshot).map_err(error)?;
-    replace(&path(&app)?, |file| file.write_all(&data)).map_err(error)?;
+    checkpoint::save(current(&mut live)?, &path(&app)?).map_err(|e| error(format!("{e:#}")))?;
     Ok(json!("saved"))
 }
 #[tauri::command]
 async fn load_session(app: tauri::AppHandle, slot: State<'_, Slot>) -> Reply {
     let mut live = slot.lock().await;
-    let data = fs::read(path(&app)?).map_err(error)?;
-    let candidate: Snapshot = serde_json::from_slice(&data).map_err(error)?;
-    *live = Some(catalog(&app)?.restore(candidate).map_err(error)?);
+    *live =
+        Some(checkpoint::load(&catalog(&app)?, &path(&app)?).map_err(|e| error(format!("{e:#}")))?);
     Ok(json!("loaded"))
 }
 #[tauri::command]
@@ -125,10 +118,28 @@ async fn close_session(slot: State<'_, Slot>) -> Reply {
     *slot.lock().await = None;
     Ok(json!("closed"))
 }
-fn smoke() -> bool {
-    cfg!(debug_assertions) && std::env::var("WGSS_SMOKE").as_deref() == Ok("1")
+#[tauri::command]
+async fn bench_status(slot: State<'_, Slot>) -> Reply {
+    if !smoke() {
+        return Err(error("not in smoke mode"));
+    }
+    let mut live = slot.lock().await;
+    let session = current(&mut live)?;
+    let snapshot = session.snapshot().map_err(|e| json!(e))?;
+    let status = std::fs::read_to_string("/proc/self/status").map_err(error)?;
+    let rss = status
+        .lines()
+        .find(|line| line.starts_with("VmHWM:"))
+        .ok_or_else(|| error("missing Linux VmHWM"))?;
+    Ok(
+        json!({"digest":wgss_kernel_lab::canonical_hash(snapshot).map_err(error)?,"usage":session.usage(),"rss":rss}),
+    )
 }
-// Debug-only fixture bytes, selected by the test process, never by the WebView.
+fn smoke() -> bool {
+    cfg!(any(debug_assertions, feature = "bench-smoke"))
+        && std::env::var("WGSS_SMOKE").as_deref() == Ok("1")
+}
+// Test-only fixture bytes, selected by the test process, never by the WebView.
 #[tauri::command]
 fn smoke_packages() -> Result<Vec<Vec<u8>>, Value> {
     if !smoke() {
@@ -156,29 +167,17 @@ pub fn run() {
             install_plugin,
             create_session,
             list_modules,
+            panel_call,
             dispatch,
             query,
             step,
             save_session,
             load_session,
             close_session,
+            bench_status,
             smoke_packages,
             smoke_result
         ])
         .run(tauri::generate_context!())
         .expect("Tauri host failed");
-}
-#[test]
-fn failed_write_keeps_previous_file() {
-    let dir = tempfile::tempdir().unwrap();
-    let p = dir.path().join("session.json");
-    replace(&p, |f| f.write_all(b"old")).unwrap();
-    assert!(
-        replace(&p, |f| {
-            f.write_all(b"partial")?;
-            Err(std::io::Error::other("disk full"))
-        })
-        .is_err()
-    );
-    assert_eq!(fs::read(p).unwrap(), b"old");
 }

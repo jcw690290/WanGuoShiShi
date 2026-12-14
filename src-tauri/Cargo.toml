@@ -19,5 +19,6 @@ wgss-wasm = {path="../crates/wasm"}
 wgss-kernel-lab = { path = "../tools/kernel-lab" }
 
 [features]
+bench-smoke = []
 default = ["custom-protocol"]
 custom-protocol = ["tauri/custom-protocol"]
