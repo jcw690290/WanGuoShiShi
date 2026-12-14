@@ -10,7 +10,7 @@
 
 > 本页保留 v0.1 的历史验收结果。当前验证页已扩展为[本地 Wasm 包试验版](wasm.md)，新建会话改用精确版本清单、配置及更新顺序。
 
-实现依据为《WangGuoShiShi_Rust_Kernel_Spec_v0.1.1(1).md》第 5–11、13 节。默认游戏仍使用根目录的 index.html、原 TypeScript 引擎和 IndexedDB。这里的两个 fixture 只验证协议。现有游戏规则和存档尚未迁移。新增 Rust 代码模块需要重新构建客户端，尚不支持玩家独立安装新代码插件。
+实现依据为《WangGuoShiShi_Rust_Kernel_Spec_v0.1.1(1).md》第 5–11、13 节。默认游戏仍使用根目录的 index.html、原 TypeScript 引擎和 IndexedDB。这里的两个 fixture 只验证协议。现有游戏规则和存档尚未迁移。静态链接的 Rust 模块需要重新构建客户端。当前 Kernel Lab 支持[独立安装 Wasm 插件](../plugins.md)，开发方式见[玩法设计指南](../plugin-design.md)。
 
 ## 在仓库根目录验证
 

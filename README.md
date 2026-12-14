@@ -6,8 +6,8 @@
 | --- | --- |
 | 玩一局完整战役 | [启动浏览器单机版](#开始游戏) |
 | 安装插件，运行第一个示例 | [玩家插件指南](docs/plugins.md) |
-| 自己写一个插件 | [Rust / C 开发指南](sdk/README.md) · [带界面的独立模板（开发版）](https://github.com/jcw690290/WangGuoShiShi/blob/7e7a1206e07dd0c330045b4257c93763960cb9f9/sdk/education/README.md) |
-| 了解内核进度 | [路线图](docs/kernel/roadmap.md) · [实测与迁移判断（开发版）](https://github.com/jcw690290/WangGuoShiShi/blob/7e7a1206e07dd0c330045b4257c93763960cb9f9/docs/kernel/scale.md) |
+| 自己写一个插件 | [玩法设计指南](docs/plugin-design.md) · [Rust / C 开发指南](sdk/README.md) · [带界面的独立模板](sdk/education/README.md) |
+| 了解内核进度 | [路线图](docs/kernel/roadmap.md) · [实测与迁移判断](docs/kernel/scale.md) |
 
 **浏览器版目前不加载插件。** 插件在独立桌面程序 **WGSS Kernel Lab** 中运行。两个程序分别存档，插件示例不会改动你的 1913 战役。
 
@@ -36,7 +36,7 @@ npm run dev
 
 ## 试用插件
 
-Kernel Lab 可导入本地 `.wgss-plugin` 包，选择模块和版本，再新建会话。主分支提供计数器、观察者和库存示例。开发版另有教育和奖学金面板，需配套的客户端与插件包。
+Kernel Lab 可导入本地 `.wgss-plugin` 包，选择模块和版本，再新建会话。第一次可以从计数器和观察者开始。想体验插件协作，可以在[学校拨款示例](docs/plugins.md#给学校拨款)中给学校拨款，等第 30 步完成招生，再推进一步查看奖学金名额。
 
 - **已有客户端和插件包**　直接按[玩家插件指南](docs/plugins.md)操作。
 - **从源码启动客户端**　安装 [Tauri 2 系统依赖](https://v2.tauri.app/start/prerequisites/) 和 Rust，按 [工具链配置](rust-toolchain.toml)准备环境。在仓库根目录执行过 `npm ci` 后运行 `npm run lab`。示例包需[单独构建](docs/plugins.md#从源码准备示例包)。
@@ -48,6 +48,6 @@ Kernel Lab 可导入本地 `.wgss-plugin` 包，选择模块和版本，再新�
 | 浏览器游戏测试与构建 | `npm test`、`npm run build` |
 | 运行内置模块，无需桌面环境 | `cargo run --locked -p wgss-kernel-lab` |
 | 制作插件、声明服务、打包校验 | [SDK 指南](sdk/README.md) · [Wasm 接口与限制](docs/kernel/wasm.md) |
-| 开发版 · 添加双语面板、订阅其他插件事件 | [教育与奖学金示例](https://github.com/jcw690290/WangGuoShiShi/blob/7e7a1206e07dd0c330045b4257c93763960cb9f9/sdk/education/README.md) |
-| 开发版 · 验证多插件结算、回放和旧档升级 | [微型世界](https://github.com/jcw690290/WangGuoShiShi/blob/7e7a1206e07dd0c330045b4257c93763960cb9f9/docs/kernel/settlement.md) · [存档恢复与迁移](https://github.com/jcw690290/WangGuoShiShi/blob/7e7a1206e07dd0c330045b4257c93763960cb9f9/docs/kernel/recovery.md) |
+| 添加双语面板、订阅其他插件事件 | [教育与奖学金示例](sdk/education/README.md) |
+| 验证多插件结算、回放和旧档升级 | [微型世界](docs/kernel/settlement.md) · [存档恢复与迁移](docs/kernel/recovery.md) |
 | 复现持续集成检查 | [Kernel CI](.github/workflows/kernel-ci.yml) |
