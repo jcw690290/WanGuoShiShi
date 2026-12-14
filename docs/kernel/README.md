@@ -10,7 +10,7 @@
 
 > 本页保留 v0.1 的历史验收结果。当前验证页已扩展为[本地 Wasm 包试验版](wasm.md)，新建会话改用精确版本清单、配置及更新顺序。
 
-实现依据为《WangGuoShiShi_Rust_Kernel_Spec_v0.1.1(1).md》第 5–11、13 节。默认游戏仍使用根目录的 index.html、原 TypeScript 引擎和 IndexedDB。这里的两个 fixture 只验证协议。现有游戏规则和存档尚未迁移。静态链接的 Rust 模块需要重新构建客户端。当前 Kernel Lab 支持[独立安装 Wasm 插件](../plugins.md)，开发方式见[玩法设计指南](../plugin-design.md)。
+实现依据为《WangGuoShiShi_Rust_Kernel_Spec_v0.1.1(1).md》第 5–11、13 节。浏览器原版已迁至 [Legacy](https://github.com/jcw690290/WangGuoShiShi-Legacy)。这里的两个 fixture 只验证协议。现有游戏规则和存档尚未迁移。静态链接的 Rust 模块需要重新构建客户端。当前 Kernel Lab 支持[独立安装 Wasm 插件](../plugins.md)，开发方式见[玩法设计指南](../plugin-design.md)。
 
 首次启动请看[手机与 Windows 指南](../launch.md)。下方保留内核调试和历史验收步骤。
 
@@ -26,7 +26,7 @@ cargo tree --locked -p wgss-kernel
 cargo run --locked -p wgss-kernel-lab
 ```
 
-Node 22.18+，前端依赖见 package-lock.json。旧游戏仍可用 npm run dev 启动。
+Node 22.18+，前端依赖见 package-lock.json。npm run dev 启动 Tauri 验证客户端。
 
 ```sh
 npm ci

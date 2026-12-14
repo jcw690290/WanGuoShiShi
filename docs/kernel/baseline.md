@@ -16,7 +16,6 @@ npm ci
 npm test
 npm run build
 npm run lab:build
-node tools/kernel-lab/baseline.mjs
 ```
 
 真实 IPC 还需 Linux 桌面依赖，见 [工作流](../../.github/workflows/kernel-ci.yml)。仅构建验证页不算 IPC 通过。
@@ -34,7 +33,7 @@ node tools/kernel-lab/baseline.mjs
 
 ## 旧版模拟负载与建议预算
 
-[脚本](../../tools/kernel-lab/baseline.mjs) 用 Node 直接运行 1913 引擎，47 国、660 州，标准难度、种子 1913、country_30。第 14 天通过 JSON 和 parseSave 恢复一次，另做三轮不中断的 28 天日步进。比较 1 月 29 日的 JSON 状态，递归排序对象键，保留数组顺序。任何一轮不一致即失败。CI 记录耗时，不用共享机器的瞬时速度判定通过。
+在 [Legacy](https://github.com/jcw690290/WangGuoShiShi-Legacy) 仓库根目录运行 `node tools/kernel-lab/baseline.mjs`。[脚本](https://github.com/jcw690290/WangGuoShiShi-Legacy/blob/4b2200f36381f3d79f04ec3333f2a541c0b19700/tools/kernel-lab/baseline.mjs) 用 Node 直接运行 1913 引擎，47 国、660 州，标准难度、种子 1913、country_30。第 14 天通过 JSON 和 parseSave 恢复一次，另做三轮不中断的 28 天日步进。比较 1 月 29 日的 JSON 状态，递归排序对象键，保留数组顺序。任何一轮不一致即失败。CI 记录耗时，不用共享机器的瞬时速度判定通过。
 
 本次参考机为 Debian 13 x86-64，Xeon Platinum 8573C，容器配额 4 核、16 GiB，Node 24.22.3。有并行编译和测试负载。三轮分别 6328、5924、8894 ms，84 步 P95 为 1869 ms，进程峰值 RSS 689000 KiB。四轮终态 SHA-256 均为 `7f6a8cb7e7f933671904181dcd90cc4b12a1e48cc94db8b3c3f559a2b0a88678`。计时只含日步进，峰值内存包括读档与摘要计算。
 

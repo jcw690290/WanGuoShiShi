@@ -2,7 +2,7 @@
 
 [返回王国史诗](../README.md) · [插件开发指南](../sdk/README.md)
 
-插件目前运行在桌面程序 **WGSS Kernel Lab**。打开后应看到「内核验证」和「插件与会话」。如果你看到的是 1913 选国页面，请改用[桌面程序](../README.md#试用插件)。浏览器战役不能导入这里的存档。
+插件目前运行在桌面程序 **WGSS Kernel Lab**。打开后应看到「内核验证」和「插件与会话」。1913 战役由[原版仓库](https://github.com/jcw690290/WangGuoShiShi-Legacy)维护。浏览器战役不能导入这里的存档。
 
 第一次启动请先按[手机与 Windows 启动指南](launch.md)选择版本。Windows 用户可以用 PowerShell 直接运行桌面客户端。下文的 `sh` 构建命令适用于已配齐 SDK 工具的 POSIX 环境，已有成品包可跳过。
 
@@ -93,4 +93,4 @@ rustup target add wasm32v1-none
 sh sdk/build.sh
 ```
 
-计数器和观察者包位于 `sdk/dist/`。如需教育示例，再运行 `sh sdk/education/external.sh`，即可在 `sdk/dist/` 找到表格里的七个包。其他文件用于不同示例，不必全部安装。按[桌面启动说明](../README.md#试用插件)打开 Kernel Lab，再回到本页导入。
+计数器和观察者包位于 `sdk/dist/`。如需教育示例，再运行 `sh sdk/education/external.sh`，即可在 `sdk/dist/` 找到表格里的七个包。其他文件用于不同示例，不必全部安装。按[桌面启动说明](../README.md#启动桌面客户端)打开 Kernel Lab，再回到本页导入。
