@@ -31,3 +31,7 @@ crate-type = ["cdylib"]
 [[example]]
 name = "region_probe"
 crate-type = ["cdylib"]
+
+[[example]]
+name = "shared_probe"
+crate-type = ["cdylib"]
