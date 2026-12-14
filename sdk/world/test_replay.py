@@ -33,7 +33,24 @@ def verify(root):
 
     expected = replay(log)
     for other in [replay(log, reverse), replay(log, normal, "2"), replay(log, reverse, "1", "restore")]:
-        assert expected == other, difference(expected, other)
+        assert difference(expected, other) is None
+    for first, second in [(True, 1), ({"nested": [False]}, {"nested": [0]})]:
+        invalid = deepcopy(log)
+        invalid["frames"] = [[dict(log["frames"][0][0], payload=first)]]
+        left = replay(invalid)
+        invalid["frames"][0][0]["payload"] = second
+        right = replay(invalid)
+        assert "Rejected" in left["trace"][0]["outcomes"][0]
+        assert left["trace"] == right["trace"]
+        assert difference(left, right) == "step 1: input commands"
+    changed = deepcopy(expected)
+    changed["trace"][0]["views"][1]["Applied"]["visible"][0] = False
+    assert difference(expected, changed) == "step 1: command results or query views"
+    changed = deepcopy(expected)
+    changed["input"]["profile"]["config"]["world.a"] = {"flag": [True]}
+    other = deepcopy(changed)
+    other["input"]["profile"]["config"]["world.a"]["flag"] = [1]
+    assert difference(changed, other) == "log configuration"
     t = expected["trace"]
     assert [f["pending"] for f in t] == [1, 0, 1, 0]
     assert all(x == {"Applied": None} for f in t for x in f["outcomes"])
