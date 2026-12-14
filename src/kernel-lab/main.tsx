@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { invoke, isTauri } from '@tauri-apps/api/core'
-import { Decisions, panelCall, readPanels, type Panels } from './Panels'
+import { Decisions, panelCall, queryPanel, type Panels } from './Panels'
+import { readPanels, refreshPanels, type PanelValues } from './panelState'
 import './style.css'
 
 type Summary = {
@@ -113,7 +114,7 @@ async function smoke() {
       document.body.appendChild(host)
       const root=createRoot(host)
       const mounted=(await list()).session!.panels
-      const initial=await readPanels(mounted)
+      const initial=await readPanels(mounted,queryPanel)
       let submitted:Promise<unknown>|undefined
       flushSync(()=>root.render(<Decisions panels={mounted} values={initial} busy={false}
         run={async (_label,action)=>{submitted=action()}}/>))
@@ -132,9 +133,10 @@ async function smoke() {
       await load()
       await advance()
       const panels=(await list()).session!.panels
-      const values=await readPanels(panels)
-      awards=values['school.scholarship']?.awards
-      if(awards!==2 || values[ids[5]]?.budget!==80) throw Error(describe(values))
+      const values=await readPanels(panels,queryPanel)
+      const grants=values['school.scholarship'], school=values[ids[5]]
+      awards='Applied' in grants ? grants.Applied?.awards : null
+      if(awards!==2 || !('Applied' in school) || school.Applied?.budget!==80) throw Error(describe(values))
       await create(versions,{},order)
       if(Object.keys((await list()).session!.panels).join()!==ids[5]) throw Error('stale panel')
       await close()
@@ -161,13 +163,12 @@ function Lab() {
   }
   const [amount, setAmount] = useState('7')
   const [data, setData] = useState<Awaited<ReturnType<typeof inspect>>>()
-  const [values,setValues]=useState<Awaited<ReturnType<typeof readPanels>>>({})
+  const [values,setValues]=useState<PanelValues>({})
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   async function refresh() {
-    const state = await list()
-    setValues(state.session && !state.session.fault ? await readPanels(state.session.panels) : {})
-    setInfo(state)
+    setData(undefined)
+    const state = await refreshPanels(list, queryPanel, setInfo, setValues)
     setData(state.session?.enabled.includes(counter) && !state.session.fault ? await inspect(state.session.enabled) : undefined)
     if (state.smoke) await smoke()
   }
@@ -247,7 +248,7 @@ function Lab() {
         <button onClick={() => run('查询已刷新')}>查询</button>
       </fieldset>}
       <p role="status">{busy ? '处理中…' : notice}</p>
-      {(error || live?.fault) ? <pre role="alert">{error || describe(live!.fault)}</pre> : null}
+      {(error || live?.fault) ? <pre role="alert">{live?.fault ? describe(live.fault) : error}</pre> : null}
       {data && <div className="grid"><article>计数值 <b>{data.value}</b><small>最近随机样本</small><pre>{data.sample ?? '—'}</pre></article>
         <article>观察记录<pre>{data.summary ? describe(data.summary) : '未启用'}</pre></article></div>}
     </section>

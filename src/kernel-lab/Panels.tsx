@@ -1,3 +1,4 @@
+import type { PanelResult, PanelValues } from './panelState'
 import { useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 
@@ -9,18 +10,15 @@ type Panel = {
   action?: { label: Text; field: Text; success: Text; errors: Record<string,Text> } | null
 }
 export type Panels = Record<string, Panel>
-type Result = { Applied: Record<string,unknown> | null } | { Rejected: {reason:string} } | { Fault: {reason:string} }
-export async function panelCall(id:string, amount?:number) {
-  const result = await invoke<Result>('panel_call',{id, amount})
+export const queryPanel = (id: string) => invoke<PanelResult>('panel_call', { id })
+export async function panelCall(id:string, amount:number) {
+  const result = await invoke<PanelResult>('panel_call',{id, amount})
   if ('Applied' in result) return result.Applied
   throw Error('Rejected' in result ? result.Rejected.reason : result.Fault.reason)
 }
-export async function readPanels(panels:Panels) {
-  return Object.fromEntries(await Promise.all(Object.keys(panels).map(async id => [id,await panelCall(id)] as const)))
-}
 type Props = {
   panels: Panels
-  values: Awaited<ReturnType<typeof readPanels>>
+  values: PanelValues
   busy: boolean
   run: (label:string,action:()=>Promise<unknown>)=>Promise<void>
 }
@@ -32,10 +30,14 @@ export function Decisions({panels,values,busy,run}:Props) {
     </header>
     <div className="grid">{Object.entries(panels).map(([id,p])=>{
       const action=p.action
+      const result=values[id]
       return <article key={id} data-panel={id}>
         <small>{id}</small><h3>{p.title[lang]}</h3>
+        {result && 'Rejected' in result && <p role="status">
+          {lang==='zh'?'查询被拒绝':'Query rejected'} · {result.Rejected.reason}
+        </p>}
         <dl>{Object.entries(p.metrics).map(([key,label])=>{
-          const v=values[id]?.[key]
+          const v=result && 'Applied' in result ? result.Applied?.[key] : undefined
           return <div key={key}><dt>{label[lang]}</dt><dd>{typeof v==='number'?v.toLocaleString(lang):'—'}</dd></div>
         })}</dl>
         {action && <form onSubmit={e=>{
