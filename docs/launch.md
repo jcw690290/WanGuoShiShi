@@ -1,0 +1,100 @@
+# 手机与 Windows 启动指南
+
+| 你想做什么 | 使用哪个版本 | 从哪里开始 |
+| --- | --- | --- |
+| 在 Android 手机、iPhone 或 Windows 上玩 1913 战役 | 浏览器原版 | [在线游玩](https://wgss.vercel.app/) · [存档与本地启动](#手机和电脑玩原版) |
+| 在 Windows 上安装和试用玩法插件 | 新版 WGSS Kernel Lab | [从源码启动](#windows-桌面客户端) |
+| 在 Android 真机上测试插件宿主 | 新版开发调试 | [Android 调试步骤](#android-原生客户端) |
+
+目前没有随仓库发布的 Windows 安装包、Android APK 或 iOS 应用。浏览器战役和桌面插件会话分别存档，不能互相导入。
+
+## 手机和电脑玩原版
+
+1. 用手机上的 Chrome 或 Safari、电脑上的 Edge 或 Chrome 打开 **<https://wgss.vercel.app/>**。不用安装 Node.js。手机建议横屏，单指拖动、双指缩放，轻点选州。
+2. 选择「新游戏」→「剧本模式」，选国后开始执政。初次体验也可选「新手模式」。开局暂停，先推进一周查看变化。
+3. 在「政务」保存。下次用同一设备、同一浏览器、同一网址打开，点击「继续游戏」。避免使用无痕窗口或清除站点数据，手机和电脑不会自动同步。
+
+若网址显示 Kernel Lab 启动提示，说明该站点当前提供的是新版前端。请查看 [Legacy 原版仓库](https://github.com/jcw690290/WangGuoShiShi-Legacy#开始游戏) 的部署和本地启动说明。切换网址不会搬走旧站点的数据，也无法直接读取原网址下的存档。
+
+在 Windows 本机运行原版，请下载 [Legacy 源码](https://github.com/jcw690290/WangGuoShiShi-Legacy/archive/refs/heads/main.zip)，解压后进入含 `package.json` 的目录。安装 Node.js 24 LTS，在 PowerShell 执行以下命令。
+
+```powershell
+npm.cmd ci
+npm.cmd run dev
+```
+
+电脑打开 <http://localhost:5173/>。手机里的 `localhost` 指向手机自己。手机访问电脑上的自建站点请使用受信任的 HTTPS，普通局域网 HTTP 可能无法调用新建战役需要的 `crypto.randomUUID()`。Android 通过 USB 访问本地服务的方法见 [Legacy 手机说明](https://github.com/jcw690290/WangGuoShiShi-Legacy#手机访问本地游戏)。
+
+## Windows 桌面客户端
+
+用这条路径运行插件和内核验证。示例适用于 Windows 10/11 x64。若只想玩 1913 战役，直接使用上方网页。
+
+### 第一次准备
+
+1. 安装 [Node.js 24 LTS](https://nodejs.org/) 和 [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)。在安装器中勾选「使用 C++ 的桌面开发」，确保包含 MSVC x64/x86 工具和 Windows SDK。
+2. 确认已安装 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。系统已有时可跳过。安装 [rustup](https://rustup.rs/)，选择默认 MSVC 工具链。更多说明见 [Tauri Windows 前置条件](https://v2.tauri.app/start/prerequisites/#windows)。
+3. [下载新版源码](https://github.com/jcw690290/WangGuoShiShi/archive/refs/heads/main.zip) 并解压。打开同时包含 `package.json`、`Cargo.toml`、`src-tauri` 的文件夹，在地址栏输入 `powershell` 并回车。安装工具后请重新开终端。
+
+### 启动与复用
+
+```powershell
+node --version
+rustup show
+npm.cmd ci
+npm.cmd run lab
+```
+
+首次启动会按 [rust-toolchain.toml](../rust-toolchain.toml) 下载 Rust 工具链、构建前端并编译宿主。等待「王国史诗 · 内核验证」窗口出现。以后在同一目录执行 `npm.cmd run lab` 即可。拉取代码后若依赖锁文件变化，先重新执行 `npm.cmd ci`。
+
+**检查启动是否成功**　保留内置计数器和观察者，点击「新建会话」，增加 7，再「推进一步」。观察记录出现 7 即可继续[导入插件](plugins.md)。不需要先安装示例包。
+
+要生成可重复启动的本机优化版，先完成上述依赖安装，再执行以下命令。默认目标目录下可双击 `wgss-host.exe`，保留同目录的运行库。
+
+```powershell
+npm.cmd run lab:build
+cargo build --release --locked --manifest-path src-tauri/Cargo.toml
+.\src-tauri\target\release\wgss-host.exe
+```
+
+| 现象 | 处理 |
+| --- | --- |
+| 提示禁止运行 npm.ps1 | 使用上面的 `npm.cmd`，无需改变系统执行策略 |
+| 找不到 link.exe、缺少 Windows SDK | 在 Visual Studio Installer 补齐 C++ 工作负载并重开终端。用 `rustup show` 核对主机为 `x86_64-pc-windows-msvc` |
+| 提示缺少 dist-lab | 先在仓库根目录运行 `npm.cmd run lab:build`，再构建 Rust 宿主 |
+| 只有网页或看不到「插件与会话」 | 检查是否下载了新版仓库，使用 `npm.cmd run lab`。单独打开 HTML 无法调用原生接口 |
+
+## Android 原生客户端
+
+**以下供开发者在 Windows 上尝试，尚未通过真机验收。** 手机直接玩战役请用[网页版](#手机和电脑玩原版)。本仓库包含 Tauri 移动入口，Android 工程需在本机生成。
+
+1. 完成上面的 Windows 工具安装。按 [Tauri Android 前置条件](https://v2.tauri.app/start/prerequisites/#android) 安装 Android Studio、JDK、SDK Platform、Build-Tools、Platform-Tools、Command-line Tools、NDK (Side by side) 和 CMake。
+2. 在 PowerShell 设置环境变量。以下使用 Android Studio 默认路径。若有多个 NDK，在最后一项指向你安装的具体版本目录。新开终端需要重新设置会话变量。
+
+```powershell
+$env:JAVA_HOME = "$env:ProgramFiles\Android\Android Studio\jbr"
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+Get-ChildItem "$env:ANDROID_HOME\ndk" -Directory
+$env:NDK_HOME = "$env:ANDROID_HOME\ndk\替换为上面列出的版本号"
+$env:Path = "$env:JAVA_HOME\bin;$env:ANDROID_HOME\platform-tools;$env:Path"
+```
+
+3. 在新版仓库根目录执行以下命令。首次生成工程后可跳过 `android init`。前端发生变化时重新运行 `lab:build`。
+
+```powershell
+npm.cmd ci
+rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+npm.cmd run lab:build
+npm.cmd run tauri -- android init
+```
+
+4. 在手机开发者选项中开启 USB 调试，使用数据线连接电脑并确认授权。执行 `adb devices`，设备状态应为 `device`。然后执行以下命令，按提示选择设备。
+
+```powershell
+npm.cmd run tauri -- android dev
+```
+
+若只需构建 ARM64 调试 APK，可执行 `npm.cmd run tauri -- android build --debug --apk --target aarch64`，以终端打印的 APK 路径为准。调试包不能当作已验收的发布版。iPhone 暂无原生启动验证记录，请用 Safari 访问网页版。
+
+## 验证范围
+
+Linux 上已验证桌面 IPC。Windows 仅有历史 GNU 交叉构建记录，以上 MSVC 本机启动和 Android 构建、设备交互仍需实测。见[平台记录](kernel/README.md)。

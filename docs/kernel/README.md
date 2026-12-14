@@ -12,6 +12,8 @@
 
 实现依据为《WangGuoShiShi_Rust_Kernel_Spec_v0.1.1(1).md》第 5–11、13 节。浏览器原版已迁至 [Legacy](https://github.com/jcw690290/WangGuoShiShi-Legacy)。这里的两个 fixture 只验证协议。现有游戏规则和存档尚未迁移。静态链接的 Rust 模块需要重新构建客户端。当前 Kernel Lab 支持[独立安装 Wasm 插件](../plugins.md)，开发方式见[玩法设计指南](../plugin-design.md)。
 
+首次启动请看[手机与 Windows 指南](../launch.md)。下方保留内核调试和历史验收步骤。
+
 ## 在仓库根目录验证
 
 安装 rustup 后按 rust-toolchain.toml 使用 Rust 1.93.1。根工作区排除 src-tauri，核心测试无需 WebView、npm 或系统图形库。
@@ -51,7 +53,7 @@ npm run lab
 WGSS_SMOKE=1 cargo run --locked --manifest-path src-tauri/Cargo.toml
 ```
 
-Android 需要 JDK、Android SDK、NDK 和对应 Rust 目标。配置 JAVA_HOME、ANDROID_HOME 和 NDK_HOME 后，在本地执行 `npm run tauri -- android init` 生成平台工程，再执行 `npm run tauri -- android build --debug`，连接设备后执行 `npm run tauri -- android dev` 并按上述步骤手测。生成的工程不纳入本次补丁。
+Android 的环境配置、首次初始化、USB 连接和调试包构建见[Android 原生客户端](../launch.md#android-原生客户端)。生成的平台工程不纳入版本控制。
 
 ## 源码契约
 

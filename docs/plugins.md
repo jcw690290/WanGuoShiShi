@@ -4,6 +4,8 @@
 
 插件目前运行在桌面程序 **WGSS Kernel Lab**。打开后应看到「内核验证」和「插件与会话」。1913 战役由[原版仓库](https://github.com/jcw690290/WangGuoShiShi-Legacy)维护。浏览器战役不能导入这里的存档。
 
+第一次启动请先按[手机与 Windows 启动指南](launch.md)选择版本。Windows 用户可以用 PowerShell 直接运行桌面客户端。下文的 `sh` 构建命令适用于已配齐 SDK 工具的 POSIX 环境，已有成品包可跳过。
+
 ## 安装和启用
 
 准备好作者提供的 `.wgss-plugin` 文件及其依赖包。只使用可信来源的包。文件校验可以发现内容变化，不能确认发布者身份。

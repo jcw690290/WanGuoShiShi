@@ -18,6 +18,8 @@
 
 ## 在原生验证页运行
 
+[Windows 桌面启动与 Android 调试](../docs/launch.md) · [玩家安装说明](../docs/plugins.md)
+
 1. 启动新版 WGSS Kernel Lab。开发者可在仓库根目录运行 `npm ci` 和 `npm run lab`，先安装 Tauri 2 系统依赖。
 2. 在“导入本地插件包”依次选择 **counter-rust.wgss-plugin 或 counter-c.wgss-plugin 之一** 和 observer.wgss-plugin。计数器两个实现故意使用相同 ID 与版本，不可在同一安装目录互相覆盖。
 3. 勾选 fixture.counter、example.counter、example.observer。保留空配置，点击“新建会话”。观察者同时订阅内置计数器与外部计数器。下方内建计数器有自己的数值。
