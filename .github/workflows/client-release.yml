@@ -1,0 +1,147 @@
+name: Kernel Lab packages
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/client-release.yml'
+      - 'Cargo.*'
+      - 'rust-toolchain.toml'
+      - 'crates/**'
+      - 'tools/kernel-lab/**'
+      - 'package*.json'
+      - 'tsconfig.json'
+      - 'src/**'
+      - 'src-tauri/**'
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows x64 installer
+    runs-on: windows-2022
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+      - run: rustup show
+      - run: npm ci
+      - run: npm run tauri -- build --ci --bundles nsis -- --locked
+      - name: Stage EXE
+        run: |
+          $installers = @(Get-ChildItem src-tauri/target/release/bundle/nsis -Filter *.exe -File)
+          if ($installers.Count -ne 1) { throw 'Expected one NSIS installer' }
+          New-Item -ItemType Directory -Path packages | Out-Null
+          Copy-Item $installers[0].FullName packages/WGSS-Kernel-Lab-Setup-x64.exe
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: windows-installer
+          path: packages/*.exe
+          if-no-files-found: error
+
+  android:
+    name: Android 8+ ARM APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      NDK_VERSION: '28.2.13676358'
+      BUILD_TOOLS_VERSION: '36.0.0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+      - name: Prepare Android build tools
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          sdkmanager --install "platforms;android-36" "build-tools;$BUILD_TOOLS_VERSION" "ndk;$NDK_VERSION"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+          echo "$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION" >> "$GITHUB_PATH"
+          rustup target add aarch64-linux-android armv7-linux-androideabi
+      - run: npm ci
+      - run: npm run tauri -- android init --ci
+      - run: npm run tauri -- android build --ci --apk --target aarch64 armv7 -- --locked
+      - name: Sign and verify APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.ANDROID_KEYSTORE_BASE64 || '' }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+          ANDROID_KEY_ALIAS: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.ANDROID_KEY_ALIAS || '' }}
+          ANDROID_KEY_PASSWORD: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.ANDROID_KEY_PASSWORD || '' }}
+        run: |
+          keystore="$RUNNER_TEMP/wgss-signing.p12"
+          umask 077
+          trap 'rm -f "$keystore"' EXIT
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            : "${ANDROID_KEYSTORE_BASE64:?Missing Android signing keystore}"
+            : "${ANDROID_KEYSTORE_PASSWORD:?Missing Android keystore password}"
+            : "${ANDROID_KEY_ALIAS:?Missing Android signing alias}"
+            : "${ANDROID_KEY_PASSWORD:?Missing Android key password}"
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+            filename=WGSS-Kernel-Lab-android-arm.apk
+          else
+            # CI packages have a disposable key and cannot upgrade a public installation.
+            export ANDROID_KEYSTORE_PASSWORD="$(openssl rand -hex 24)"
+            export ANDROID_KEY_PASSWORD="$ANDROID_KEYSTORE_PASSWORD"
+            export ANDROID_KEY_ALIAS=build-check
+            keytool -genkeypair -noprompt -storetype PKCS12 -keystore "$keystore" \
+              -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" \
+              -keyalg RSA -keysize 2048 -validity 30 -dname 'CN=WGSS CI'
+            filename=WGSS-Kernel-Lab-android-arm-test.apk
+          fi
+
+          mapfile -t apks < <(find src-tauri/gen/android/app/build/outputs/apk -name '*-release-unsigned.apk' -type f)
+          [[ ${#apks[@]} -eq 1 ]]
+          mkdir -p packages
+          apk="packages/$filename"
+          apksigner sign --ks "$keystore" --ks-type PKCS12 --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD \
+            --out "$apk" "${apks[0]}"
+          apksigner verify --verbose "$apk"
+          badging=$(aapt dump badging "$apk")
+          printf '%s\n' "$badging"
+          grep -Fxq "sdkVersion:'26'" <<< "$badging"
+          grep -q "^package: name='org.wgss.kernellab' " <<< "$badging"
+          entries=$(unzip -Z1 "$apk")
+          grep -Eq '^lib/arm64-v8a/.+\.so$' <<< "$entries"
+          grep -Eq '^lib/armeabi-v7a/.+\.so$' <<< "$entries"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: android-apk
+          path: packages/*.apk
+          if-no-files-found: error
+
+  publish:
+    name: Publish both packages to GitHub Releases
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, android]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          path: packages
+          merge-multiple: true
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version=$(jq -er .version src-tauri/tauri.conf.json)
+          [[ "$GITHUB_REF_NAME" == "v$version" ]]
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
+            packages/WGSS-Kernel-Lab-Setup-x64.exe packages/WGSS-Kernel-Lab-android-arm.apk

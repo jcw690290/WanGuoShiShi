@@ -26,7 +26,7 @@ type Selection = Record<string,string>
 const fixtures = { [counter]: '0.1.0', [observer]: '0.1.0' }
 function create(versions: Selection, config: Record<string,unknown> = {}, updateOrder = [counter], providers: Record<string,string> = {}) {
   return invoke('create_session', { versions, updateOrder, providers, config: Object.fromEntries(
-    Object.keys(versions).map(id => [id, Object.hasOwn(config,id) ? config[id] : {}])) })
+    Object.keys(versions).map(id => [id, Object.prototype.hasOwnProperty.call(config, id) ? config[id] : {}])) })
 }
 const install = (bytes: Uint8Array) => invoke('install_plugin',bytes)
 const start = (enabled: boolean) => create(enabled ? fixtures : { [counter]: '0.1.0' })
@@ -193,10 +193,11 @@ function Lab() {
       <strong>{live ? live.fault ? '故障停止' : '运行中' : '未创建'}　·　步数 {live?.completed_step ?? '—'}</strong>
     </header>
     <section><h2>插件与会话</h2>
-      <fieldset disabled={busy}><label>导入本地插件包　<input type="file" accept=".wgss-plugin" onChange={e => {
+      <fieldset disabled={busy}><label>导入本地插件包（.wgss-plugin）　<input type="file" onChange={e => {
         const file = e.currentTarget.files?.[0]
         e.currentTarget.value = ''
         if (file) void run('已校验并安装', async () => {
+          if (!file.name.toLowerCase().endsWith('.wgss-plugin')) throw Error('请选择 .wgss-plugin 文件')
           if (file.size > 2200000) throw Error('插件包超过 2,200,000 字节')
           await install(new Uint8Array(await file.arrayBuffer()))
         })

@@ -1,12 +1,16 @@
 # 王国史诗 · 新版
 
-[Windows 桌面启动](docs/launch.md#windows-桌面客户端) · [Android 原生调试](docs/launch.md#android-原生客户端) · [手机玩原版](docs/launch.md#手机和电脑玩原版) · [各端启动与排错](docs/launch.md)
+[下载安装包](https://github.com/jcw690290/WangGuoShiShi/releases) · [Windows 桌面启动](docs/launch.md#windows-桌面客户端) · [Android 客户端](docs/launch.md#android-原生客户端) · [各端启动与排错](docs/launch.md)
 
 这里开发《王国史诗》的 Rust 模拟内核、Wasm 玩法插件、SDK 和 Tauri 桌面客户端。当前可用的是 **WGSS Kernel Lab**，可组合插件、推进模拟、操作决策面板和保存会话。新版还没有完整的 1913 战役。
 
 **想玩原版？** 前往 [WangGuoShiShi-Legacy](https://github.com/jcw690290/WangGuoShiShi-Legacy) 获取浏览器单机版、剧本、地图和存档说明。两个版本独立运行，存档不通用。
 
 ## 启动桌面客户端
+
+有发布版时，从 [GitHub Releases](https://github.com/jcw690290/WangGuoShiShi/releases) 下载 Windows x64 安装包或 Android 8.0 及以上的 ARM APK。打开客户端后按[玩家指南](docs/plugins.md)导入插件。
+
+### 从源码运行
 
 安装 Node.js 22.18 或更高版本、rustup 和 [Tauri 2 系统依赖](https://v2.tauri.app/start/prerequisites/)。项目的 [Rust 工具链](rust-toolchain.toml) 由 rustup 选择。在仓库根目录运行以下命令。
 
