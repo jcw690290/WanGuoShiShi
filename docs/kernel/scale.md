@@ -1,6 +1,6 @@
 # 阶段 5 · 规模与迁移演练
 
-**决定：暂缓整体迁移。** 20 个 Wasm 模块的简化负载在 Linux 参考机达标，原版状态直接搬入同样分区会超限。下文续验已通过紧凑分区静态存取和阶段 3 无界面恢复，持续更新成本与设备验收仍待验证。保留原浏览器入口和 IndexedDB。
+**决定：暂缓整体迁移。** 20 个 Wasm 模块的简化负载在 Linux 参考机达标，原版状态直接搬入同样分区会超限。下文续验已通过紧凑分区静态存取和阶段 3 无界面恢复，持续更新成本与设备验收仍待验证。原浏览器入口和 IndexedDB 保留在 [Legacy](https://github.com/jcw690290/WangGuoShiShi-Legacy)。
 
 ## 复现
 
@@ -11,7 +11,6 @@ cargo build --release --locked --bin wgss-plugin
 sh sdk/build.sh
 sh sdk/education/external.sh
 cargo test --locked -p wgss-wasm --test education -- --ignored
-node tools/kernel-lab/claim.mjs --check
 for workload in year burst century; do
   python3 sdk/scale/run.py target/release/wgss-plugin "$workload"
 done
@@ -35,9 +34,9 @@ Debian 13 x86-64，Xeon Platinum 8573C，配额 4 核、16 GiB，Rust 1.93.1 rel
 
 ## 容量与试迁移样本
 
-[提取脚本](../../tools/kernel-lab/claim.mjs) 用 1913 剧本和种子 1913 生成原始状态。开局 JSON 为 2,864,738 字节，简化年度快照只有 22,306 字节。将州 ID 排序后分成 17 组，每组只取 ID、社会和州经济，已有 155,166–166,637 字节。17 组全部超过单模块 131,072 字节限制。当前表示无法原样装配。优先分离不可变模板、按 ID 索引并对热数据做列式或增量表示，再测映射后的分区大小和编解码成本。还需验证整数编码和跨模块结算频率。
+[提取脚本](https://github.com/jcw690290/WangGuoShiShi-Legacy/blob/4b2200f36381f3d79f04ec3333f2a541c0b19700/tools/kernel-lab/claim.mjs) 用 1913 剧本和种子 1913 生成原始状态。开局 JSON 为 2,864,738 字节，简化年度快照只有 22,306 字节。将州 ID 排序后分成 17 组，每组只取 ID、社会和州经济，已有 155,166–166,637 字节。17 组全部超过单模块 131,072 字节限制。当前表示无法原样装配。优先分离不可变模板、按 ID 索引并对热数据做列式或增量表示，再测映射后的分区大小和编解码成本。还需验证整数编码和跨模块结算频率。
 
-[领土项目启动样本](../../tools/kernel-lab/claim.json) 通过原 TypeScript 引擎提取 country_01 对 Tonga 的申请。按内部单位计，49,999 拒绝且余额不变，50,000 和 50,001 分别余 0 和 1。成功只启动项目，州仍无主。持续集成对照三组结果。
+[领土项目启动样本](https://github.com/jcw690290/WangGuoShiShi-Legacy/blob/4b2200f36381f3d79f04ec3333f2a541c0b19700/tools/kernel-lab/claim.json) 通过原 TypeScript 引擎提取 country_01 对 Tonga 的申请。按内部单位计，49,999 拒绝且余额不变，50,000 和 50,001 分别余 0 和 1。成功只启动项目，州仍无主。在 Legacy 仓库运行 `node tools/kernel-lab/claim.mjs --check` 对照三组结果。
 
 首个试迁移模块应读取世界归属与行政支点、法律、项目状态，向唯一财政所有者请求预留经费，再由项目模块按获批回执启动，失败释放预留。玩家与 AI 共用命令。先用相同输入对照余额、拒绝原因、项目和归属，再测重复投递与中断恢复。未通过时关闭试验组合，继续用原版和原档。当前只提取对照样本，没有切换任何原版业务路径。
 
@@ -53,9 +52,9 @@ Debian 13 x86-64，Xeon Platinum 8573C，配额 4 核、16 GiB，Rust 1.93.1 rel
 | 宿主 | Linux x86-64，Rust 1.93.1 release。probe.r00 至 probe.r16，各 1.1.0。单次写盘约 8.7 ms，读取并恢复约 123.6 ms |
 | 预算 | 重新装配并查询 17 个模块合计 68 次回调，单操作峰值 51 次、52,874,193 fuel。快照相等，所有分区的州数和人口总数与输入一致 |
 
-[转换器](../../tools/kernel-lab/regions.mjs) 在每个分区内共享对象字段表和字面量表。行保存州 ID、人口及可按行解析的剩余数据。行内数组首项为 -1 表示普通数组，-2 减字段表序号表示对象，非负序号指向字面量表。字符串与非整数分别按原 JSON 字面量保存，避免浮点舍入和字符串混淆。人口保留为直接可读的安全整数。分区可独立还原。
+[转换器](https://github.com/jcw690290/WangGuoShiShi-Legacy/blob/4b2200f36381f3d79f04ec3333f2a541c0b19700/tools/kernel-lab/regions.mjs) 在每个分区内共享对象字段表和字面量表。行保存州 ID、人口及可按行解析的剩余数据。行内数组首项为 -1 表示普通数组，-2 减字段表序号表示对象，非负序号指向字面量表。字符串与非整数分别按原 JSON 字面量保存，避免浮点舍入和字符串混淆。人口保留为直接可读的安全整数。分区可独立还原。
 
-[验收](../../tools/kernel-lab/tests/regions.rs) 先由 Node 对照原始数据，再把同一批数据放入真实包身份下恢复、保存和重读，逐一执行 Wasm 查询。探针检查行结构和人口，不解析内部业务字段。此处单次耗时仅供定位，不作为性能门槛。上下两组数据分别解决不同问题，不能把旧简化模型的年度速度套用到真实开局状态。
+[验收](../../tools/kernel-lab/tests/regions.rs) 由 Node 验证[冻结输入](../../tools/kernel-lab/fixtures/README.md)的摘要、行数和容量，再把同一批数据放入真实包身份下恢复、保存和重读，逐一执行 Wasm 查询。探针检查行结构和人口，不解析内部业务字段。此处单次耗时仅供定位，不作为性能门槛。上下两组数据分别解决不同问题，不能把旧简化模型的年度速度套用到真实开局状态。
 
 在按基线准备 SDK 后执行以下命令。
 
@@ -80,5 +79,5 @@ cargo test --release --locked -p wgss-kernel-lab --test regions -- --ignored --n
 ### 恢复入口与迁移决定
 
 - 上轮 [00c7c91 的 CI](https://github.com/jcw690290/WangGuoShiShi/actions/runs/49138677879) 只覆盖原桌面存读档、教育扩展与简化负载。[7e7a120 的 CI](https://github.com/jcw690290/WangGuoShiShi/actions/runs/49308394501) 通过 Linux 桌面与[恢复迁移](recovery.md)相关测试。两次记录都早于共享预算回归。
-- 继续时先核对本地分支 feature/kernel-extensions 与 git log。已有示例包在 sdk/dist 时可直接跑 recovery.md 的两条测试和上面的 regions 测试。桌面环境需有 WebKitGTK 4.1，按 kernel-ci.yml 的 Tauri 两项 IPC 用例复验新检查点。
-- 分离组通过合成负载回归，完整分区逐步回写仍超预算。尚未验证冷字段的游戏内计算、全量开局、目标设备、产品最高倍速及真人独立作者。继续保留浏览器原版与存档，暂不启动正式玩法迁移。
+- 继续时先核对本地版本与 git log。已有示例包在 sdk/dist 时可直接跑 recovery.md 的两条测试和上面的 regions 测试。桌面环境需有 WebKitGTK 4.1，按 kernel-ci.yml 的 Tauri 两项 IPC 用例复验新检查点。
+- 分离组通过合成负载回归，完整分区逐步回写仍超预算。尚未验证冷字段的游戏内计算、全量开局、目标设备、产品最高倍速及真人独立作者。原版和存档由 Legacy 维护，暂不启动正式玩法迁移。

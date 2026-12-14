@@ -254,4 +254,8 @@ function Lab() {
     </section>
   </main>
 }
-createRoot(document.getElementById('root')!).render(isTauri() ? <Lab/> : <main>请在 Tauri 中运行 npm run lab。浏览器无法连接原生会话。</main>)
+createRoot(document.getElementById('root')!).render(isTauri() ? <Lab/> : <main>
+  <h1>王国史诗 · Kernel Lab</h1>
+  <p>插件会话需要桌面客户端。请按<a href="https://github.com/jcw690290/WangGuoShiShi#启动桌面客户端">启动指南</a>运行 <code>npm run lab</code>。</p>
+  <p><a href="https://github.com/jcw690290/WangGuoShiShi-Legacy">查找浏览器原版和战役存档说明</a></p>
+</main>)

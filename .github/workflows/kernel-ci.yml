@@ -2,7 +2,7 @@ name: Kernel CI
 
 on:
   pull_request:
-    branches: [main, feature/kernel-settlement]
+    branches: [main]
   push:
     branches: [main]
 
@@ -24,7 +24,7 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
   web:
-    name: Legacy browser
+    name: Kernel Lab frontend
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -37,8 +37,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - run: node tools/kernel-lab/baseline.mjs
-      - run: node tools/kernel-lab/claim.mjs --check
+      - run: node tools/kernel-lab/regions.mjs
 
   tauri:
     name: Linux Tauri host and IPC
