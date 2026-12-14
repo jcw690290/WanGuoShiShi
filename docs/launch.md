@@ -107,6 +107,16 @@ npm.cmd run tauri -- android dev
 
 首次正式发布前，在 GitHub 仓库的 **Settings → Secrets and variables → Actions** 配置 `ANDROID_KEYSTORE_BASE64`（PKCS#12 密钥库的 Base64）、`ANDROID_KEYSTORE_PASSWORD`（密钥库密码）、`ANDROID_KEY_ALIAS`（密钥别名）和 `ANDROID_KEY_PASSWORD`（密钥密码）。妥善离线备份密钥库，后续版本沿用同一签名。将 `src-tauri/tauri.conf.json` 的应用版本设为本次版本，并推送对应标签，例如 `v0.1.0`。两边构建都成功且 Android 包通过签名、最低版本和架构检查后，工作流会把两个文件发布到同一条 Release。
 
+如果还没有发布密钥，可在仓库目录外用 JDK 自带的 `keytool` 生成。下例适用于 Windows PowerShell，使用已登录且能管理该仓库 Secrets 的 GitHub CLI。生成时设置一个密码，最后两次提示都填这个密码。
+
+```powershell
+keytool -genkeypair -storetype PKCS12 -keystore wgss-android-release.p12 -alias wgss-release -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=WGSS Kernel Lab"
+[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path wgss-android-release.p12).Path)) | gh secret set ANDROID_KEYSTORE_BASE64 --repo jcw690290/WangGuoShiShi
+gh secret set ANDROID_KEY_ALIAS --body wgss-release --repo jcw690290/WangGuoShiShi
+gh secret set ANDROID_KEYSTORE_PASSWORD --repo jcw690290/WangGuoShiShi
+gh secret set ANDROID_KEY_PASSWORD --repo jcw690290/WangGuoShiShi
+```
+
 ## 验证范围
 
 Linux 上已验证桌面 IPC。Windows 仅有历史 GNU 交叉构建记录，以上 MSVC 本机启动和 Android 构建、设备交互仍需实测。见[平台记录](kernel/README.md)。

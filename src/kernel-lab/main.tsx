@@ -28,7 +28,13 @@ function create(versions: Selection, config: Record<string,unknown> = {}, update
   return invoke('create_session', { versions, updateOrder, providers, config: Object.fromEntries(
     Object.keys(versions).map(id => [id, Object.prototype.hasOwnProperty.call(config, id) ? config[id] : {}])) })
 }
-const install = (bytes: Uint8Array) => invoke('install_plugin',bytes)
+function install(bytes: Uint8Array) {
+  let binary = ''
+  for (let offset = 0; offset < bytes.length; offset += 16384) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 16384))
+  }
+  return invoke('install_plugin', { zipBase64: btoa(binary) })
+}
 const start = (enabled: boolean) => create(enabled ? fixtures : { [counter]: '0.1.0' })
 const save = () => invoke('save_session')
 const load = () => invoke('load_session')
