@@ -1,0 +1,49 @@
+{
+  "package_format": 1,
+  "id": "official.calendar",
+  "name": "公历",
+  "version": "2.0.0",
+  "kernel_api": 1,
+  "wasm_abi": 1,
+  "profile": "wgss-core32-v1",
+  "state_schema": 2,
+  "entry": "plugin.wasm",
+  "requires": [],
+  "commands": [],
+  "queries": [
+    {
+      "name": "report",
+      "schema": 1
+    }
+  ],
+  "publishes": [
+    {
+      "name": "month",
+      "schema": 1
+    }
+  ],
+  "subscribes": [],
+  "updates": true,
+  "capabilities": [
+    "panel"
+  ],
+  "services": {
+    "provides": {
+      "official.calendar": 2
+    }
+  },
+  "panel": {
+    "slot": "decision",
+    "title": {
+      "zh": "公历",
+      "en": "Calendar"
+    },
+    "query": "report",
+    "metrics": {
+      "date": {
+        "zh": "年月日",
+        "en": "Date"
+      }
+    }
+  }
+}

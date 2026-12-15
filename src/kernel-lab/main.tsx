@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { invoke, isTauri } from '@tauri-apps/api/core'
@@ -12,6 +12,7 @@ type Summary = {
   available: { id: string, version: string, updates: boolean, missing?: [string,string][] }[]
   session: { panels: Panels, bindings: Record<string,{provider:string,version:number}>, unavailable: Record<string,Record<string,number>>, versions: Record<string,string>, enabled: string[], completed_step: string, fault: unknown } | null
 }
+const Atlas = lazy(() => import('./map/Atlas.tsx'))
 const counter = 'fixture.counter'
 const observer = 'fixture.observer'
 const list = () => invoke<Summary>('list_modules')
@@ -27,6 +28,10 @@ type Selection = Record<string,string>
 const official = ['calendar', 'world', 'ai', 'population', 'ui'].map(key => 'official.' + key)
 const fixtures = { [counter]: '0.1.0', [observer]: '0.1.0' }
 function create(versions: Selection, config: Record<string,unknown> = {}, updateOrder = [counter], providers: Record<string,string> = {}) {
+  const years = ['official.world','official.population','official.calendar']
+    .filter(id => versions[id]==='2.0.0')
+    .map(id => (config[id] as {year?:unknown} | undefined)?.year ?? 1913)
+  if (new Set(years).size>1) throw Error('世界、人口与历法的开局年份必须一致')
   return invoke('create_session', { versions, updateOrder, providers, config: Object.fromEntries(
     Object.keys(versions).map(id => [id, Object.prototype.hasOwnProperty.call(config, id) ? config[id] : {}])) })
 }
@@ -158,6 +163,7 @@ async function smoke() {
 function Lab() {
   const [info, setInfo] = useState<Summary>()
   const [busy, setBusy] = useState(true)
+  const [showMap,setShowMap]=useState(true)
   const [selection, select] = useState<Selection>(fixtures)
   const [providers, setProviders] = useState('{}')
   const [config, setConfig] = useState('{}')
@@ -196,6 +202,8 @@ function Lab() {
   }
   useEffect(() => { refresh().catch(e => setError(describe(e))).finally(() => setBusy(false)) }, [])
   const live = info?.session
+  const world = live?.bindings['official.world']
+  const population = live?.bindings['official.population']
   return <main>
     <header><div><small>王国史诗　/　KERNEL LAB　0.2 DRAFT</small><h1>内核验证</h1></div>
       <strong>{live ? live.fault ? '故障停止' : '运行中' : '未创建'}　·　步数 {live?.completed_step ?? '—'}</strong>
@@ -213,12 +221,13 @@ function Lab() {
       {info?.bundleError && <p role="alert">官方插件安装失败 · {info.bundleError}</p>}
       {info && !info.bundleError && !info.smoke && <fieldset disabled={busy}>
         <button onClick={() => {
-          select(Object.fromEntries(official.map(id => [id, '1.0.0'])))
-          setOrder(['official.calendar', 'official.world'])
+          select(Object.fromEntries(official.map(id => [id, '2.0.0'])))
+          setOrder(['official.calendar'])
           setProviders('{}')
           setConfig('{}')
+          setShowMap(true)
         }}>选用官方插件（5 项）</button>
-        <small>两国三州 · 一步一天。选用后点击「新建会话」，推进 3 天查看首份人口报告。</small>
+        <small>660 州 · 一步一天。选用后点击「新建会话」，默认从 1913 年开始。</small>
       </fieldset>}
       <p>勾选新会话的模块和版本。安装不会替换当前会话。</p>
       {info?.available.map(m => <div className="module" key={m.id+'@'+m.version}>
@@ -251,6 +260,18 @@ function Lab() {
         <button disabled={!live} onClick={() => run('已关闭', close)}>关闭</button>
       </fieldset>
     </section>
+    {live && !live.fault && world?.version===2 && live.panels[world.provider] && <>
+      <fieldset><label><input type="checkbox" checked={showMap} onChange={e=>setShowMap(e.target.checked)}/>显示地图</label></fieldset>
+      {showMap && <Suspense fallback={<p>正在载入地图服务…</p>}>
+        <Atlas values={values} worldId={world.provider}
+          populationId={population?.version===2 ? population.provider : undefined} busy={busy} transfer={(region,owner)=>void run('归属已更新',async()=>{
+          const result=await invoke<Record<string, unknown>>('dispatch',{message:{
+            module_id:world.provider,name:'transfer',schema:1,payload:{region,owner}
+          }})
+          if(!('Applied' in result)) throw result
+        })}/>
+      </Suspense>}
+    </>}
     {live && !live.fault && Object.keys(live.panels).length>0 && <Decisions panels={live.panels} values={values} busy={busy} run={run}/>}
     <section><h2>命令与查询</h2>
       <fieldset disabled={busy || !live || !!live.fault}>
