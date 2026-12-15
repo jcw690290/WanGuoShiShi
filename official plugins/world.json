@@ -1,0 +1,83 @@
+{
+  "package_format": 1,
+  "id": "official.world",
+  "name": "两国三州",
+  "version": "1.0.0",
+  "kernel_api": 1,
+  "wasm_abi": 1,
+  "profile": "wgss-core32-v1",
+  "state_schema": 1,
+  "entry": "plugin.wasm",
+  "requires": [],
+  "commands": [
+    {
+      "name": "transfer",
+      "schema": 1
+    }
+  ],
+  "queries": [
+    {
+      "name": "report",
+      "schema": 1
+    }
+  ],
+  "publishes": [
+    {
+      "name": "valley_owner",
+      "schema": 1
+    }
+  ],
+  "subscribes": [],
+  "updates": true,
+  "capabilities": [
+    "panel"
+  ],
+  "services": {
+    "provides": {
+      "official.world": 1
+    }
+  },
+  "panel": {
+    "slot": "decision",
+    "title": {
+      "zh": "两国三州",
+      "en": "Two countries"
+    },
+    "query": "report",
+    "metrics": {
+      "north": {
+        "zh": "北原州",
+        "en": "North"
+      },
+      "valley": {
+        "zh": "河谷州",
+        "en": "Valley"
+      },
+      "south": {
+        "zh": "南岸州",
+        "en": "South"
+      }
+    },
+    "action": {
+      "command": "transfer",
+      "label": {
+        "zh": "调整归属",
+        "en": "Transfer"
+      },
+      "field": {
+        "zh": "河谷州归属（1 或 2）",
+        "en": "Valley owner (1 or 2)"
+      },
+      "success": {
+        "zh": "已更新",
+        "en": "Updated"
+      },
+      "errors": {
+        "invalid_owner": {
+          "zh": "请输入范围内的整数",
+          "en": "Enter an integer in range"
+        }
+      }
+    }
+  }
+}

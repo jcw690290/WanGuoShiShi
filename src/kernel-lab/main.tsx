@@ -7,6 +7,7 @@ import { readPanels, refreshPanels, type PanelValues } from './panelState'
 import './style.css'
 
 type Summary = {
+  bundleError?: string | null
   smoke: boolean
   available: { id: string, version: string, updates: boolean, missing?: [string,string][] }[]
   session: { panels: Panels, bindings: Record<string,{provider:string,version:number}>, unavailable: Record<string,Record<string,number>>, versions: Record<string,string>, enabled: string[], completed_step: string, fault: unknown } | null
@@ -23,6 +24,7 @@ async function message(module_id: string, name: string, amount?: number) {
 }
 const advance = () => invoke('step', { count: 1 })
 type Selection = Record<string,string>
+const official = ['calendar', 'world', 'ai', 'population', 'ui'].map(key => 'official.' + key)
 const fixtures = { [counter]: '0.1.0', [observer]: '0.1.0' }
 function create(versions: Selection, config: Record<string,unknown> = {}, updateOrder = [counter], providers: Record<string,string> = {}) {
   return invoke('create_session', { versions, updateOrder, providers, config: Object.fromEntries(
@@ -208,6 +210,16 @@ function Lab() {
           await install(new Uint8Array(await file.arrayBuffer()))
         })
       }}/></label></fieldset>
+      {info?.bundleError && <p role="alert">官方插件安装失败 · {info.bundleError}</p>}
+      {info && !info.bundleError && !info.smoke && <fieldset disabled={busy}>
+        <button onClick={() => {
+          select(Object.fromEntries(official.map(id => [id, '1.0.0'])))
+          setOrder(['official.calendar', 'official.world'])
+          setProviders('{}')
+          setConfig('{}')
+        }}>选用官方插件（5 项）</button>
+        <small>两国三州 · 一步一天。选用后点击「新建会话」，推进 3 天查看首份人口报告。</small>
+      </fieldset>}
       <p>勾选新会话的模块和版本。安装不会替换当前会话。</p>
       {info?.available.map(m => <div className="module" key={m.id+'@'+m.version}>
         <input type="checkbox" disabled={busy} aria-label={m.id+' '+m.version}
@@ -243,6 +255,10 @@ function Lab() {
     <section><h2>命令与查询</h2>
       <fieldset disabled={busy || !live || !!live.fault}>
         <button onClick={() => run('已推进一步', advance)}>推进一步</button>
+        {live?.enabled.includes('official.calendar') && [3, 30].map(count =>
+          <button key={count} onClick={() => run('已推进 ' + count + ' 天', () => invoke('step', { count }))}>
+            推进 {count} 天
+          </button>)}
         <textarea aria-label="消息 JSON" value={envelope} onChange={e=>setEnvelope(e.target.value)}/>
         <button onClick={()=>run('已收到命令结果',()=>send('dispatch'))}>发送命令</button>
         <button onClick={()=>run('已收到查询结果',()=>send('query'))}>发送查询</button>

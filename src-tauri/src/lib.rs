@@ -67,9 +67,21 @@ async fn create_session(
 #[tauri::command]
 async fn list_modules(app: tauri::AppHandle, slot: State<'_, Slot>) -> Reply {
     let live = slot.lock().await;
-    let modules = catalog(&app)?.list();
+    let mut installed = catalog(&app)?;
+    // First inventory request runs under the session lock. Keep existing saves
+    // accessible even if the local catalog is full or has a version conflict.
+    static BUNDLE: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    let bundle_error = BUNDLE.get_or_init(|| {
+        if smoke() {
+            return None;
+        }
+        wgss_kernel_lab::official::install(&mut installed)
+            .err()
+            .map(|e| e.to_string())
+    });
+    let modules = installed.list();
     Ok(
-        json!({"smoke":smoke(),"available":modules,"session":live.as_ref().map(|s|json!({
+        json!({"bundleError":bundle_error,"smoke":smoke(),"available":modules,"session":live.as_ref().map(|s|json!({
         "panels":s.panels(), "bindings":s.bindings(), "unavailable":s.unavailable(),
         "versions":s.versions(),"enabled":s.enabled(),"completed_step":s.completed().to_string(),"fault":s.fault()
         }))}),

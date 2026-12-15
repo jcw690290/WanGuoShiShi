@@ -1,0 +1,59 @@
+{
+  "package_format": 1,
+  "id": "official.ai",
+  "name": "基础 AI",
+  "version": "1.0.0",
+  "kernel_api": 1,
+  "wasm_abi": 1,
+  "profile": "wgss-core32-v1",
+  "state_schema": 1,
+  "entry": "plugin.wasm",
+  "requires": [],
+  "commands": [],
+  "queries": [
+    {
+      "name": "report",
+      "schema": 1
+    }
+  ],
+  "publishes": [
+    {
+      "name": "train",
+      "schema": 1
+    }
+  ],
+  "subscribes": [],
+  "updates": false,
+  "capabilities": [
+    "panel"
+  ],
+  "services": {
+    "provides": {
+      "official.ai": 1
+    },
+    "requires": {
+      "official.world": 1
+    },
+    "subscribes": [
+      {
+        "service": "official.world",
+        "name": "valley_owner",
+        "schema": 1
+      }
+    ]
+  },
+  "panel": {
+    "slot": "decision",
+    "title": {
+      "zh": "基础 AI",
+      "en": "Basic AI"
+    },
+    "query": "report",
+    "metrics": {
+      "target": {
+        "zh": "乙国每月培训名额",
+        "en": "Country B training target"
+      }
+    }
+  }
+}

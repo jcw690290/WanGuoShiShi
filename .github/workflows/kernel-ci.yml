@@ -63,6 +63,9 @@ jobs:
         run: |
           cargo build --locked --bin wgss-plugin
           rustup target add wasm32v1-none
+          sh "official plugins/build.sh"
+          git diff --exit-code -- "official plugins/packages"
+          python3 "official plugins/verify.py" target/debug/wgss-plugin
           sh sdk/build.sh
           sh sdk/education/external.sh
           cargo test --locked -p wgss-wasm --test education -- --ignored

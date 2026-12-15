@@ -1,0 +1,107 @@
+{
+  "package_format": 1,
+  "id": "official.population",
+  "name": "人口与培训",
+  "version": "1.0.0",
+  "kernel_api": 1,
+  "wasm_abi": 1,
+  "profile": "wgss-core32-v1",
+  "state_schema": 1,
+  "entry": "plugin.wasm",
+  "requires": [],
+  "commands": [
+    {
+      "name": "train",
+      "schema": 1
+    }
+  ],
+  "queries": [
+    {
+      "name": "report",
+      "schema": 1
+    }
+  ],
+  "publishes": [
+    {
+      "name": "census",
+      "schema": 1
+    }
+  ],
+  "subscribes": [],
+  "updates": false,
+  "capabilities": [
+    "panel"
+  ],
+  "services": {
+    "provides": {
+      "official.population": 1
+    },
+    "requires": {
+      "official.calendar": 1,
+      "official.world": 1
+    },
+    "subscribes": [
+      {
+        "service": "official.calendar",
+        "name": "day",
+        "schema": 1
+      },
+      {
+        "service": "official.world",
+        "name": "valley_owner",
+        "schema": 1
+      },
+      {
+        "service": "official.ai",
+        "name": "train",
+        "schema": 1
+      }
+    ],
+    "optional": {
+      "official.ai": 1
+    }
+  },
+  "panel": {
+    "slot": "decision",
+    "title": {
+      "zh": "人口与培训",
+      "en": "Population"
+    },
+    "query": "report",
+    "metrics": {
+      "months": {
+        "zh": "已结算月数",
+        "en": "Months settled"
+      },
+      "player_quota": {
+        "zh": "甲国每月名额",
+        "en": "A seats per month"
+      },
+      "ai_quota": {
+        "zh": "乙国每月名额",
+        "en": "B seats per month"
+      }
+    },
+    "action": {
+      "command": "train",
+      "label": {
+        "zh": "设置培训名额",
+        "en": "Set seats"
+      },
+      "field": {
+        "zh": "甲国名额（1–100）",
+        "en": "A seats (1–100)"
+      },
+      "success": {
+        "zh": "已更新",
+        "en": "Updated"
+      },
+      "errors": {
+        "invalid_quota": {
+          "zh": "请输入范围内的整数",
+          "en": "Enter an integer in range"
+        }
+      }
+    }
+  }
+}

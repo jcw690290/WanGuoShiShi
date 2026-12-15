@@ -127,3 +127,6 @@ pub fn canonical_hash(value: impl serde::Serialize) -> anyhow::Result<String> {
     Ok(format!("{:x}", Sha256::digest(serde_json::to_vec(&v)?)))
 }
 pub mod checkpoint;
+
+#[path = "../../../official plugins/bundle.rs"]
+pub mod official;
