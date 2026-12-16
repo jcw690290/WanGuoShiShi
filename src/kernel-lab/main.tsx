@@ -82,7 +82,7 @@ async function smoke() {
       for (const bytes of packages) await install(new Uint8Array(bytes))
       const available = (await list()).available
       if (available.some(m => m.id === 'official.scenario.1913')) {
-        await create(Object.fromEntries(official.map(id => [id, '3.0.0'])), {}, ['official.calendar'])
+        await create(Object.fromEntries(official.map(id => [id, '3.0.1'])), {}, ['official.calendar'])
         const earth = {package:'official.map.earth', path:'data/earth.polygons'}
         const regions = Object.keys(decodeJson(await readDisplay(earth))).length
         const denied = await readDisplay({package:'official.population', path:'data/rates.json'})
@@ -238,7 +238,7 @@ function Lab() {
       {info?.bundleError && <p role="alert">官方插件安装失败 · {info.bundleError}</p>}
       {info && !info.bundleError && !info.smoke && <fieldset disabled={busy}>
         <button onClick={() => {
-          select(Object.fromEntries(official.map(id => [id, '3.0.0'])))
+          select(Object.fromEntries(official.map(id => [id, '3.0.1'])))
           setOrder(['official.calendar'])
           setProviders('{}')
           setConfig('{}')

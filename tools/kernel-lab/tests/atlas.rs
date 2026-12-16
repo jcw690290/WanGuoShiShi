@@ -34,7 +34,7 @@ fn historical_atlas() {
             "scenario.1913",
         ]
         .iter()
-        .map(|id| (format!("official.{id}"), "3.0.0".into()))
+        .map(|id| (format!("official.{id}"), "3.0.1".into()))
         .collect();
         p.update_order = vec!["official.calendar".into()];
         p.config = versions.keys().map(|id| (id.clone(), json!({}))).collect();
@@ -150,7 +150,7 @@ fn atlas_load() {
         "scenario.1913",
     ]
     .iter()
-    .map(|id| (format!("official.{id}"), "3.0.0".into()))
+    .map(|id| (format!("official.{id}"), "3.0.1".into()))
     .collect();
     p.update_order = vec!["official.calendar".into()];
     p.config = versions.keys().map(|id| (id.clone(), json!({}))).collect();

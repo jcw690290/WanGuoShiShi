@@ -36,7 +36,7 @@ cargo run --locked --bin wgss-plugin -- check earth.wgss-plugin
 
 ```json
 {
-  "requires": [{"id":"official.scenario.1913","version":"3.0.0"}],
+  "requires": [{"id":"official.scenario.1913","version":"3.0.1"}],
   "reads": {
     "year": {"package":"official.scenario.1913","path":"data/year.json","on":["init"]}
   }

@@ -1,0 +1,11 @@
+# Keep the package ID workspace-relative while sharing the SDK implementation.
+[package]
+name="wgss-guest"
+version="0.2.0"
+edition="2024"
+
+[dependencies]
+serde_json = {version="1",default-features=false,features=["alloc"]}
+
+[lib]
+path = "../../../sdk/rust/src/lib.rs"
