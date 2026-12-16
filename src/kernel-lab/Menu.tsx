@@ -75,7 +75,7 @@ export function Menu({page,go,busy,error,notice,info,selection,change,reset,star
           <path d="M105 19l4 9-4 6-4-6z" fill="#7a532a"/>
           <circle cx="105" cy="5" r="3"/><circle cx="81" cy="13" r="2.5"/><circle cx="129" cy="13" r="2.5"/>
         </svg>
-        <h1>王国史诗</h1><div>KINGDOM EPIC</div>
+        <h1>万国史诗</h1><div lang="en">Epic of the World</div>
       </div>
       <nav aria-label="主菜单">
         {live&&<button onClick={()=>go('game')}><Icon id="resume"/>返回游戏</button>}
@@ -119,7 +119,7 @@ export function Menu({page,go,busy,error,notice,info,selection,change,reset,star
             <button className="primary" onClick={()=>choose(confirm)}>确认{page==='save'?'覆盖':'读取'}存档 {confirm+1}</button>
             <button onClick={()=>setConfirm(undefined)}>取消</button></>}
         </>}
-        {page==='exit'&&<><p>{live?'未保存的游戏进度会丢失。':'确定退出王国史诗？'}</p>
+        {page==='exit'&&<><p>{live?'未保存的游戏进度会丢失。':'确定退出万国史诗？'}</p>
           <button className="primary" onClick={()=>invoke('exit_game')}>确认退出</button></>}
       </fieldset>
       {standalone&&page!=='settings'&&<p>请在桌面或手机客户端中使用此功能。</p>}

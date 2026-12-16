@@ -1,8 +1,8 @@
-# 王国史诗 · 新版
+# 万国史诗 · Epic of the World
 
 [下载安装包](https://github.com/jcw690290/WangGuoShiShi/releases) · [Windows 桌面启动](docs/launch.md#windows-桌面客户端) · [Android 客户端](docs/launch.md#android-原生客户端) · [各端启动与排错](docs/launch.md)
 
-这里开发《王国史诗》的 Rust 模拟内核、Wasm 玩法插件、SDK 和 Tauri 桌面客户端。主菜单提供新游戏、插件、设置和存档。开发者可在「设置」中打开 Kernel Lab。新版还没有完整的 1913 战役。
+这里开发《万国史诗》的 Rust 模拟内核、Wasm 玩法插件、SDK 和 Tauri 桌面客户端。主菜单提供新游戏、插件、设置和存档。开发者可在「设置」中打开 Kernel Lab。新版还没有完整的 1913 战役。
 
 **想玩原版？** 前往 [WangGuoShiShi-Legacy](https://github.com/jcw690290/WangGuoShiShi-Legacy) 获取浏览器单机版、剧本、地图和存档说明。两个版本独立运行，存档不通用。
 

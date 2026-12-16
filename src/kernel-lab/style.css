@@ -1,5 +1,28 @@
+@font-face {
+  font-family:"Zhuque Fangsong";
+  src:url('/fonts/Zhuque.woff2') format('woff2');
+  font-display:swap;
+}
+@font-face {
+  font-family:"LXGW WenKai";
+  src:url('/fonts/WenKai-UI.woff2') format('woff2');
+  font-display:swap;
+}
+@font-face {
+  font-family:"WenKai Extended";
+  src:url('/fonts/WenKai.woff2') format('woff2');
+  unicode-range:U+00A0-FFFF;
+  font-display:swap;
+}
+:root { --text-font: Georgia,"Times New Roman","Noto Serif","LXGW WenKai","WenKai Extended","Kaiti SC",serif }
+input,select,textarea,button,pre,code { font-family:var(--text-font) }
+.rotate-notice { display:none }
+@media (orientation:portrait) {
+  #root { display:none }
+  .rotate-notice { display:grid;place-items:center;min-height:100vh;min-height:100dvh;background:#101f31;color:#f6daa6;font-size:22px }
+}
 * { box-sizing: border-box }
-body { margin: 0; color: #163833; background: #f3f4ee; font: 15px/1.55 system-ui,sans-serif }
+body { margin: 0; color: #163833; background: #f3f4ee; font: 15px/1.55 var(--text-font) }
 main { max-width: 900px; margin: auto; padding: clamp(14px,4vw,36px) }
 header,fieldset { display:flex; align-items:center; flex-wrap:wrap; gap:10px }
 header { justify-content:space-between }
@@ -21,7 +44,7 @@ pre { overflow-wrap:anywhere; white-space:pre-wrap; max-height:260px; overflow:a
 [role=alert] { color:#a33216 }
 .module { display:flex; align-items:baseline; gap:8px }
 .module details { min-width:0 }
-textarea { display:block; min-height:64px; padding:8px; font:14px monospace; color:inherit; width:100%; border-radius:6px; border:1px solid #92b0a9 }
+textarea { display:block; min-height:64px; padding:8px; font:14px var(--text-font); color:inherit; width:100%; border-radius:6px; border:1px solid #92b0a9 }
 fieldset label { flex:1; min-width:min(100%,240px) }
 input[type=file] { max-width:100% }
 .decisions header button { background:white; color:#155747; padding:4px 10px }

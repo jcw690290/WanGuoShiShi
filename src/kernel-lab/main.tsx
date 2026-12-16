@@ -300,7 +300,7 @@ function Client() {
   </main>
   return <main>
     <button onClick={()=>go('home')} disabled={busy}>‹ 主菜单</button>
-    <header><div><small>王国史诗　/　KERNEL LAB　0.2 DRAFT</small><h1>内核验证</h1></div>
+    <header><div><small>万国史诗　/　KERNEL LAB　0.2 DRAFT</small><h1>内核验证</h1></div>
       <strong>{live ? live.fault ? '故障停止' : '运行中' : '未创建'}　·　步数 {live?.completed_step ?? '—'}</strong>
     </header>
     <section><h2>插件与会话</h2>

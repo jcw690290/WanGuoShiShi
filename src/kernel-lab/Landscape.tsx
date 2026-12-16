@@ -1,6 +1,9 @@
-import {useEffect, useRef} from 'react'
+import {useEffect, useRef, useState, type CSSProperties} from 'react'
 
-// A static illustration, redrawn only when the viewport changes.
+// The terrain stays cached while CSS moves the sky behind it.
+const cycleStart=performance.now()
+const cycle=720
+
 export function Landscape(){
   const ref=useRef<HTMLCanvasElement>(null)
   useEffect(()=>{
@@ -9,10 +12,17 @@ export function Landscape(){
     observer.observe(canvas)
     return ()=>observer.disconnect()
   },[])
-  return <canvas className="landscape" ref={ref} aria-hidden="true"/>
+  const [delay]=useState(()=>-(((performance.now()-cycleStart)/1000+cycle/10)%cycle))
+  return <div className="landscape" aria-hidden="true" style={{'--cycle':cycle+'s','--phase':delay+'s'} as CSSProperties}>
+    <div className="dusk"/>
+    <div className="sun-track"><div className="sun"/></div>
+    <canvas ref={ref}/>
+    <div className="night"/>
+  </div>
 }
 
 function paint(canvas:HTMLCanvasElement){
+  if(!canvas.clientWidth||!canvas.clientHeight)return
   const d=Math.min(devicePixelRatio,2,2400/canvas.clientWidth,2200/canvas.clientHeight)
   canvas.width=Math.round(canvas.clientWidth*d)
   canvas.height=Math.round(canvas.clientHeight*d)
@@ -44,15 +54,7 @@ function paint(canvas:HTMLCanvasElement){
     ctx.fillStyle=color
     ctx.fill()
   }
-  rect(gradient(0,697,['#081928','#193854','#495876','#aa7873','#ffc17f','#f8cc93']),0,0,w,h)
-  const sx=aspect>1.8?189:285,sy=aspect>1.8?373:491
-  const glow=ctx.createRadialGradient(sx,sy,8,sx,sy,442)
-  glow.addColorStop(0,'#fff4ac')
-  glow.addColorStop(.33,'#ffa95880')
-  glow.addColorStop(1,'#ff823000')
-  rect(glow,0,0,w,900)
-  for(let i=0;i<190;i++)disc('#ffeabb8c',rand()*w,rand()*321,rand()*1.3)
-  disc('#fff3c6',sx,sy,aspect>1.8?36:55)
+  for(let i=0;i<190;i++)disc('#ffeabb60',rand()*w,rand()*321,rand()*1.3)
   for(let i=0;i<57;i++){
     const x=rand()*w,y=180+rand()*355,a=50+rand()*300
     for(let k=0;k<9;k++){
@@ -77,10 +79,10 @@ function paint(canvas:HTMLCanvasElement){
     rect('#65536a',x,y,a,711-y)
     poly('#65536a',x-2,y,x+a*.5,y-rand()*16,x+a+2,y)
   }
-  rect(gradient(694,1000,['#e49670','#856371','#39465e','#0c2235']),0,694,w,306)
+  rect(gradient(694,1000,['#bb836e','#856371','#39465e','#0c2235']),0,694,w,306)
   for(let i=0;i<1200;i++){
     const y=rand()*302,x=rand()*w
-    rect(Math.abs(x-sx)<rand()*140+y/2?'#ffcf868f':'#151d3b40',x,695+y,rand()*(22+y/4),rand()*2+.4)
+    rect(rand()<.24?'#ffc99c46':'#151d3b40',x,695+y,rand()*(22+y/4),rand()*2+.4)
   }
   function pine(x:number,y:number,size:number,color:string){
     poly(color,x-size*.014,y,x,y-size,x+size*.014,y)

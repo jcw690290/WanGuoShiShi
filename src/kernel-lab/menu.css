@@ -1,6 +1,6 @@
 .menu {
   --gold:#ebc482;
-  --serif:"Songti SC","STSong","Noto Serif CJK SC","SimSun",serif;
+  --serif:var(--text-font);
   position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;
   flex-direction:column;max-width:none;min-height:100vh;min-height:100dvh;
   padding:56px 26px 74px;background:#101f31;color:#fff0c9;
@@ -14,12 +14,12 @@
 .frame i:nth-child(2){left:auto;right:-1px;transform:rotate(90deg)}
 .frame i:nth-child(3){inset:auto -1px -1px auto;transform:rotate(180deg)}
 .frame i:nth-child(4){inset:auto auto -1px -1px;transform:rotate(270deg)}
-.brand{text-align:center;margin-bottom:clamp(36px,7vh,84px);color:var(--gold);filter:drop-shadow(0 3px 4px #05101ffc)}
+.brand{text-align:center;margin-bottom:clamp(36px,7vh,84px);color:var(--gold);}
 .brand h1{
-  color:#fff1c8;font:bold clamp(39px,min(7.2vw,11vh),98px)/1.25 var(--serif);letter-spacing:.16em;padding-left:.16em;
-  text-shadow:0 2px #bc9257,0 4px #725039,0 6px 17px #050d1f;margin:0 0 12px;
+  color:#fff1c8;font:normal clamp(39px,min(8.2vw,12.5vh),108px)/1.25 "Zhuque Fangsong",var(--serif);letter-spacing:.16em;padding-left:.16em;
+  margin:0 0 12px;
 }
-.brand div{font:600 clamp(11px,1.3vw,17px) Georgia,serif;letter-spacing:.52em;padding-left:.52em;color:#ffe3ab}
+.brand div{font:normal clamp(15px,1.8vw,23px) Georgia,serif;letter-spacing:.18em;padding-left:.18em;color:#ffebc1}
 .menu nav{width:min(328px,75vw);display:grid;gap:12px}
 .menu button,.menu .actions label{font:inherit;border:1px solid #c19c66;border-radius:2px;background:#122437;color:#f9e9c5;cursor:pointer}
 .menu button:hover:not(:disabled),.menu .actions label:hover{background:#315064;border-color:#fff0ca}
@@ -34,7 +34,7 @@
 .menu nav button:first-child:hover,.menu button.primary:hover:not(:disabled){background:linear-gradient(#bd5840,#963725)}
 .menu nav svg{position:absolute;left:10%;top:50%;transform:translateY(-50%);color:var(--gold)}
 .menu nav button:after{content:"";position:absolute;top:50%;right:10%;width:5px;height:5px;transform:translateY(-50%) rotate(45deg);border:1px solid #eac58a99}
-.menu footer{position:absolute;bottom:30px;left:42px;right:42px;display:flex;justify-content:space-between;align-items:center;color:#e4cc9d;font:15px Georgia,var(--serif)}
+.menu footer{position:absolute;bottom:30px;left:42px;right:42px;display:flex;justify-content:space-between;align-items:center;color:#e4cc9d;font:15px var(--serif)}
 .menu footer button{background:transparent;display:flex;align-items:center;gap:8px;border:none;padding:6px 9px}
 .menu footer svg{width:17px}
 .menu.large{font-size:19px}
@@ -48,7 +48,7 @@
 .parchment .row{padding:10px;border:1px solid #e6bc7040;background:#223a4c77;cursor:pointer;min-width:0}
 .parchment label.row{justify-content:flex-start}
 .parchment label.row span{flex:1;min-width:0}
-.parchment small{display:block;font:12px/1.6 system-ui;color:#b6c6d1}
+.parchment small{display:block;font:13px/1.6 var(--serif);color:#b6c6d1}
 .parchment input{accent-color:#efb86d;width:19px;height:19px;flex-shrink:0}
 .parchment em{font-size:.83em;color:var(--gold);font-style:normal}
 .parchment .actions label{position:relative;padding:8px;min-width:0;flex:none}
@@ -70,9 +70,55 @@
   .parchment h1{font-size:1.24em}
   .play{padding:10px}.play>header strong{order:-1;width:100%;text-align:center}
 }
-@media(max-height:560px) and (min-width:600px){
+@media(max-height:560px){
   .menu{padding:34px 28px 56px}
-  .menu nav{grid-template-columns:1fr 1fr;width:min(508px,82vw)}
-  .brand{margin-bottom:20px}.brand svg{height:32px}
+  .menu nav{grid-template-columns:1fr 1fr;width:min(508px,82vw);gap:8px}.menu nav button{height:43px;font-size:1.06em}.menu nav button:nth-child(5){grid-column:1/-1}
+  .brand{margin-bottom:16px}.brand svg{height:28px}.brand h1{margin-bottom:4px}
   .menu footer{bottom:18px}
+}
+
+/* Sky, sun and night tint share a clock. The cached terrain masks the horizon. */
+.landscape{
+  overflow:hidden;
+  background:linear-gradient(#132d4b,#2b526a 29%,#ae9484 56%,#c6a07f 70%);
+}
+.landscape canvas,.landscape .dusk,.sun-track,.night{position:absolute;inset:0;width:100%;height:100%}
+.landscape .dusk,.sun-track,.sun,.night{
+  animation:var(--cycle) linear var(--phase) infinite;
+}
+.landscape .dusk{
+  background:linear-gradient(#081928,#193654 14%,#555676 31%,#956a69 43%,#cc8c65 54%,#dca478 67%);
+  animation-name:dusk;
+}
+.sun-track{animation-name:cross-sky}
+.sun{
+  position:absolute;inset:0;
+  animation-name:rise-and-set;
+}
+.sun:before{
+  content:"";position:absolute;transform:translate(-50%,-50%);width:9vmin;height:9vmin;border-radius:50%;
+  background:linear-gradient(#f4c689,#eaa06d);
+  box-shadow:0 0 5vmin 1vmin #f4995745,0 0 15vmin 7vmin #eb814332;
+}
+.night{background:#021125;animation-name:nightfall}
+@keyframes cross-sky {
+  0%{transform:translateX(5%)}
+  70%,100%{transform:translateX(95%)}
+}
+@keyframes rise-and-set {
+  0%{transform:translateY(69%);animation-timing-function:cubic-bezier(.333,.667,.667,1)}
+  35%{transform:translateY(7%);animation-timing-function:cubic-bezier(.333,0,.667,.333)}
+  70%,100%{transform:translateY(69%)}
+}
+@keyframes dusk {
+  0%,10%,60%,100%{opacity:1}
+  25%,45%{opacity:0}
+}
+@keyframes nightfall {
+  0%,70%,100%{opacity:.34}
+  10%,60%{opacity:0}
+  76%,94%{opacity:.69}
+}
+@media(prefers-reduced-motion:reduce){
+  .landscape .dusk,.sun-track,.sun,.night{animation-play-state:paused;animation-delay:-72s}
 }

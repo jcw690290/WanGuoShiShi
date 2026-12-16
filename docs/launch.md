@@ -3,8 +3,8 @@
 | 你想做什么 | 使用哪个版本 | 从哪里开始 |
 | --- | --- | --- |
 | 在 Android 手机、iPhone 或 Windows 上玩 1913 战役 | 浏览器原版 | [在线游玩](https://wgss.vercel.app/) · [存档与本地启动](#手机和电脑玩原版) |
-| 在 Windows 上安装和试用玩法插件 | 新版 WGSS Kernel Lab | [Windows 安装和启动](#windows-桌面客户端) |
-| 在 Android 8.0 及以上的 ARM 手机上试用玩法插件 | 新版 WGSS Kernel Lab | [Android 安装和调试](#android-原生客户端) |
+| 在 Windows 上安装和试用玩法插件 | 新版《万国史诗》 | [Windows 安装和启动](#windows-桌面客户端) |
+| 在 Android 8.0 及以上的 ARM 手机上试用玩法插件 | 新版《万国史诗》 | [Android 安装和调试](#android-原生客户端) |
 
 Windows 安装包和 Android APK 通过 [GitHub Releases](https://github.com/jcw690290/WangGuoShiShi/releases) 提供，具体资产以发布页为准。iOS 暂无原生应用。浏览器战役和插件会话分别存档，不能互相导入。
 
@@ -29,7 +29,7 @@ npm.cmd run dev
 
 用这条路径运行插件和内核验证。示例适用于 Windows 10/11 x64。若只想玩 1913 战役，直接使用上方网页。
 
-在发布页下载 `WGSS-Kernel-Lab-Setup-x64.exe`，双击安装，再从开始菜单打开 **WGSS Kernel Lab**。缺少 WebView2 时，安装器会联网下载。客户端打开后即可[导入插件](plugins.md)。
+在发布页下载 `WGSS-Kernel-Lab-Setup-x64.exe`，双击安装，再从开始菜单打开 **万国史诗**。缺少 WebView2 时，安装器会联网下载。客户端打开后即可[导入插件](plugins.md)。
 
 ### 从源码运行的准备工作
 
@@ -46,7 +46,7 @@ npm.cmd ci
 npm.cmd run lab
 ```
 
-首次启动会按 [rust-toolchain.toml](../rust-toolchain.toml) 下载 Rust 工具链、构建前端并编译宿主。等待「王国史诗」窗口出现。以后在同一目录执行 `npm.cmd run lab` 即可。拉取代码后若依赖锁文件变化，先重新执行 `npm.cmd ci`。
+首次启动会按 [rust-toolchain.toml](../rust-toolchain.toml) 下载 Rust 工具链、构建前端并编译宿主。等待「万国史诗」窗口出现。以后在同一目录执行 `npm.cmd run lab` 即可。拉取代码后若依赖锁文件变化，先重新执行 `npm.cmd ci`。
 
 **检查启动是否成功**　点击「新游戏」「开始游戏」，检查 1913 年地图，推进一天。返回主菜单后可继续[导入插件](plugins.md)。不需要先安装示例包。
 
@@ -64,6 +64,10 @@ cargo build --release --locked --manifest-path src-tauri/Cargo.toml
 | 找不到 link.exe、缺少 Windows SDK | 在 Visual Studio Installer 补齐 C++ 工作负载并重开终端。用 `rustup show` 核对主机为 `x86_64-pc-windows-msvc` |
 | 提示缺少 dist-lab | 先在仓库根目录运行 `npm.cmd run lab:build`，再构建 Rust 宿主 |
 | 只有网页或看不到「插件与会话」 | 检查是否下载了新版仓库，使用 `npm.cmd run lab`。单独打开 HTML 无法调用原生接口 |
+
+## 客户端显示
+
+《万国史诗》（Epic of the World）仅提供横屏界面。竖向窗口中只显示旋转提示，切回横屏后继续当前会话。主菜单按实际经过的时间播放 12 分钟的昼夜循环，系统开启减少动态效果时停留在清晨。主标题用朱雀仿宋，其余中文用霞鹜文楷。英文优先使用本机 Georgia，未安装时使用系统衬线字体。[字体来源和许可](../src/kernel-lab/public/fonts/README.md)。
 
 ## Android 原生客户端
 
@@ -84,7 +88,7 @@ $env:NDK_HOME = "$env:ANDROID_HOME\ndk\替换为上面列出的版本号"
 $env:Path = "$env:JAVA_HOME\bin;$env:ANDROID_HOME\platform-tools;$env:Path"
 ```
 
-3. 在新版仓库根目录执行以下命令。首次生成工程后可跳过 `android init`。前端发生变化时重新运行 `lab:build`。
+3. 在新版仓库根目录执行以下命令。首次生成工程后可跳过 `android init`。通过 `npm run tauri` 运行 Android 开发或构建命令前，脚本会将生成工程的 MainActivity 设为双向横屏。如直接使用 Gradle，请先运行 `node scripts/android-landscape.mjs`。前端发生变化时重新运行 `lab:build`。
 
 ```powershell
 npm.cmd ci
