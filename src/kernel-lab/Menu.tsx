@@ -70,12 +70,13 @@ export function Menu({page,go,busy,error,notice,info,selection,change,reset,star
     <div className="frame" aria-hidden><i/><i/><i/><i/></div>
     {page==='home'?<>
       <div className="brand">
-        <svg width="210" height="53" viewBox="0 0 210 53" aria-hidden fill="currentColor">
-          <path d="M0 35l69-1 7-4 6 5-6 4-7-3zm210 0-69-1-7-4-6 5 6 4 7-3zM82 14l14 10 9-18 9 18 14-10-6 23H88zm7 26h32v3H89z"/>
-          <path d="M105 19l4 9-4 6-4-6z" fill="#7a532a"/>
-          <circle cx="105" cy="5" r="3"/><circle cx="81" cy="13" r="2.5"/><circle cx="129" cy="13" r="2.5"/>
-        </svg>
         <h1>万国史诗</h1><div lang="en">Epic of the World</div>
+        <svg className="crown-divider" viewBox="0 0 420 32" aria-hidden fill="currentColor">
+          <path d="M0 17l178-1 5-3 5 4-5 4-5-3zM420 17l-178-1-5-3-5 4 5 4 5-3z"/>
+          <path d="M195 10l9 6 6-12 6 12 9-6-4 15h-22zm5 17h20v2h-20z"/>
+          <path d="M210 13l3 6-3 4-3-4z" fill="#7a532a"/>
+          <circle cx="210" cy="3" r="2"/><circle cx="194" cy="9" r="1.6"/><circle cx="226" cy="9" r="1.6"/>
+        </svg>
       </div>
       <nav aria-label="主菜单">
         {live&&<button onClick={()=>go('game')}><Icon id="resume"/>返回游戏</button>}
