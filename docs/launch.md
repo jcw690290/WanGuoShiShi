@@ -6,7 +6,7 @@
 | 在 Windows 上安装和试用玩法插件 | 新版 WGSS Kernel Lab | [Windows 安装和启动](#windows-桌面客户端) |
 | 在 Android 8.0 及以上的 ARM 手机上试用玩法插件 | 新版 WGSS Kernel Lab | [Android 安装和调试](#android-原生客户端) |
 
-Windows 安装包和 Android APK 通过 [GitHub Releases](https://github.com/jcw690290/WangGuoShiShi/releases) 提供，具体资产以发布页为准。iOS 暂无原生应用。浏览器战役和插件会话分别存档，不能互相导入。
+Windows 安装包和 Android APK 通过 [GitHub Releases](https://github.com/jcw690290/WanGuoShiShi/releases) 提供，具体资产以发布页为准。iOS 暂无原生应用。浏览器战役和插件会话分别存档，不能互相导入。
 
 ## 手机和电脑玩原版
 
@@ -35,7 +35,7 @@ npm.cmd run dev
 
 1. 安装 [Node.js 24 LTS](https://nodejs.org/) 和 [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)。在安装器中勾选「使用 C++ 的桌面开发」，确保包含 MSVC x64/x86 工具和 Windows SDK。
 2. 确认已安装 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。系统已有时可跳过。安装 [rustup](https://rustup.rs/)，选择默认 MSVC 工具链。更多说明见 [Tauri Windows 前置条件](https://v2.tauri.app/start/prerequisites/#windows)。
-3. [下载新版源码](https://github.com/jcw690290/WangGuoShiShi/archive/refs/heads/main.zip) 并解压。打开同时包含 `package.json`、`Cargo.toml`、`src-tauri` 的文件夹，在地址栏输入 `powershell` 并回车。安装工具后请重新开终端。
+3. [下载新版源码](https://github.com/jcw690290/WanGuoShiShi/archive/refs/heads/main.zip) 并解压。打开同时包含 `package.json`、`Cargo.toml`、`src-tauri` 的文件夹，在地址栏输入 `powershell` 并回车。安装工具后请重新开终端。
 
 ### 启动与复用
 
@@ -111,10 +111,10 @@ npm.cmd run tauri -- android dev
 
 ```powershell
 keytool -genkeypair -storetype PKCS12 -keystore wgss-android-release.p12 -alias wgss-release -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=WGSS Kernel Lab"
-[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path wgss-android-release.p12).Path)) | gh secret set ANDROID_KEYSTORE_BASE64 --repo jcw690290/WangGuoShiShi
-gh secret set ANDROID_KEY_ALIAS --body wgss-release --repo jcw690290/WangGuoShiShi
-gh secret set ANDROID_KEYSTORE_PASSWORD --repo jcw690290/WangGuoShiShi
-gh secret set ANDROID_KEY_PASSWORD --repo jcw690290/WangGuoShiShi
+[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path wgss-android-release.p12).Path)) | gh secret set ANDROID_KEYSTORE_BASE64 --repo jcw690290/WanGuoShiShi
+gh secret set ANDROID_KEY_ALIAS --body wgss-release --repo jcw690290/WanGuoShiShi
+gh secret set ANDROID_KEYSTORE_PASSWORD --repo jcw690290/WanGuoShiShi
+gh secret set ANDROID_KEY_PASSWORD --repo jcw690290/WanGuoShiShi
 ```
 
 ## 验证范围

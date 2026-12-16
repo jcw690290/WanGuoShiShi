@@ -1,6 +1,6 @@
 # 阶段 0 · 可复现基线
 
-2026-12-13 以 [051153e](https://github.com/jcw690290/WangGuoShiShi/commit/051153e) 固定运行代码。该提交仅在 f5f4bb6 上增加路线图和导航。原有 Linux Tauri IPC 的证据见 [主分支 CI](https://github.com/jcw690290/WangGuoShiShi/actions/runs/49135474466)。新增服务链路以当前 PR 的 CI 为准。
+2026-12-13 以 [051153e](https://github.com/jcw690290/WanGuoShiShi/commit/051153e) 固定运行代码。该提交仅在 f5f4bb6 上增加路线图和导航。原有 Linux Tauri IPC 的证据见 [主分支 CI](https://github.com/jcw690290/WanGuoShiShi/actions/runs/49135474466)。新增服务链路以当前 PR 的 CI 为准。
 
 ## 复现
 

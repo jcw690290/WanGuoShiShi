@@ -2,7 +2,7 @@
 
 **决策目标**　何时可以开始分批迁移现有游戏？当两个独立作者只靠公开 SDK 就能组合、替换玩法，且这套组合能在目标设备上持续运行、存读档和复现，才开始迁移。在独立仓库保留可玩的浏览器版，用小型独立模拟验证内核。迁移时先核对行为，再单独改进玩法。
 
-**基线**　2026-12-13，按 [PR #115 的 fa27f3e](https://github.com/jcw690290/WangGuoShiShi/tree/fa27f3e3442d79bafb1bd47177351db20e845400) 编写。该提交已有 Rust 内核、Tauri 验证页、本地 Wasm 包、Rust/C 示例和快照恢复。协议仍在试验期。原游戏继续使用 TypeScript 和 IndexedDB。阶段号不代表已发布版本。进度证据见[阶段 0 基线](baseline.md)、[阶段 1 服务示例](../../sdk/README.md)和[阶段 2 结算实验](settlement.md)。
+**基线**　2026-12-13，按 [PR #115 的 fa27f3e](https://github.com/jcw690290/WanGuoShiShi/tree/fa27f3e3442d79bafb1bd47177351db20e845400) 编写。该提交已有 Rust 内核、Tauri 验证页、本地 Wasm 包、Rust/C 示例和快照恢复。协议仍在试验期。原游戏继续使用 TypeScript 和 IndexedDB。阶段号不代表已发布版本。进度证据见[阶段 0 基线](baseline.md)、[阶段 1 服务示例](../../sdk/README.md)和[阶段 2 结算实验](settlement.md)。
 
 ## 当前阶段 · 内核维护与玩法验证
 
