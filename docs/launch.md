@@ -46,9 +46,9 @@ npm.cmd ci
 npm.cmd run lab
 ```
 
-首次启动会按 [rust-toolchain.toml](../rust-toolchain.toml) 下载 Rust 工具链、构建前端并编译宿主。等待「王国史诗 · 内核验证」窗口出现。以后在同一目录执行 `npm.cmd run lab` 即可。拉取代码后若依赖锁文件变化，先重新执行 `npm.cmd ci`。
+首次启动会按 [rust-toolchain.toml](../rust-toolchain.toml) 下载 Rust 工具链、构建前端并编译宿主。等待「王国史诗」窗口出现。以后在同一目录执行 `npm.cmd run lab` 即可。拉取代码后若依赖锁文件变化，先重新执行 `npm.cmd ci`。
 
-**检查启动是否成功**　保留内置计数器和观察者，点击「新建会话」，增加 7，再「推进一步」。观察记录出现 7 即可继续[导入插件](plugins.md)。不需要先安装示例包。
+**检查启动是否成功**　点击「新游戏」「开始游戏」，检查 1913 年地图，推进一天。返回主菜单后可继续[导入插件](plugins.md)。不需要先安装示例包。
 
 要生成可重复启动的本机优化版，先完成上述依赖安装，再执行以下命令。默认目标目录下可双击 `wgss-host.exe`，保留同目录的运行库。
 
@@ -67,7 +67,7 @@ cargo build --release --locked --manifest-path src-tauri/Cargo.toml
 
 ## Android 原生客户端
 
-在发布页下载 `WGSS-Kernel-Lab-android-arm.apk`。同一份 APK 支持 32 位和 64 位 ARM 手机，最低为 Android 8.0（API 26）。系统如提示授权，允许下载 APK 的浏览器或文件管理器安装应用。若界面无法显示，请更新手机上的 Android System WebView 或提供 WebView 的 Chrome，再重新打开应用。把 `.wgss-plugin` 文件存到手机，在应用里点「导入本地插件包」，勾选玩法并新建会话。
+在发布页下载 `WGSS-Kernel-Lab-android-arm.apk`。同一份 APK 支持 32 位和 64 位 ARM 手机，最低为 Android 8.0（API 26）。系统如提示授权，允许下载 APK 的浏览器或文件管理器安装应用。若界面无法显示，请更新手机上的 Android System WebView 或提供 WebView 的 Chrome，再重新打开应用。把 `.wgss-plugin` 文件存到手机，在应用里点「插件」「导入插件」，勾选玩法并开始新游戏。
 
 ### 从源码调试
 

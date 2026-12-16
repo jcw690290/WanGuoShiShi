@@ -21,9 +21,16 @@ fn current(slot: &mut Option<Session>) -> Result<&mut Session, Value> {
 // and candidate replacement. Never hold a guard over an await point.
 fn catalog(app: &tauri::AppHandle) -> Result<Catalog, Value> {
     let root = app.path().app_data_dir().map_err(error)?;
+    open_catalog(&root, smoke())
+}
+fn open_catalog(root: &std::path::Path, test_mode: bool) -> Result<Catalog, Value> {
     Catalog::open(
-        &root.join(if smoke() { "smoke-plugins" } else { "plugins" }),
-        builtins(),
+        &root.join(if test_mode {
+            "smoke-plugins"
+        } else {
+            "plugins"
+        }),
+        if test_mode { builtins() } else { vec![] },
     )
     .map_err(error)
 }
@@ -138,25 +145,56 @@ async fn step(slot: State<'_, Slot>, count: u32) -> Reply {
     }
     Ok(json!({"completed_step":s.completed().to_string(),"notes":s.notes()}))
 }
-fn path(app: &tauri::AppHandle) -> Result<std::path::PathBuf, Value> {
-    Ok(app.path().app_data_dir().map_err(error)?.join(if smoke() {
-        "smoke.json"
-    } else {
-        "session.json"
-    }))
+fn save_path(app: &tauri::AppHandle, index: usize) -> Result<std::path::PathBuf, Value> {
+    let prefix = if smoke() { "smoke" } else { "session" };
+    let file = match index {
+        1 => format!("{prefix}.json"),
+        2..=3 => format!("{prefix}-{index}.json"),
+        _ => return Err(error("invalid save slot")),
+    };
+    Ok(app.path().app_data_dir().map_err(error)?.join(file))
 }
+
 #[tauri::command]
-async fn save_session(app: tauri::AppHandle, slot: State<'_, Slot>) -> Reply {
+async fn list_saves(app: tauri::AppHandle, slot: State<'_, Slot>) -> Reply {
+    let _guard = slot.lock().await;
+    let mut dates = vec![];
+    for index in 1..=3 {
+        let file = save_path(&app, index)?;
+        dates.push(match std::fs::metadata(file) {
+            Ok(meta) => json!(
+                meta.modified()
+                    .map_err(error)?
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_err(error)?
+                    .as_millis()
+            ),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Value::Null,
+            Err(e) => return Err(error(e)),
+        });
+    }
+    Ok(json!(dates))
+}
+
+#[tauri::command]
+async fn save_session(app: tauri::AppHandle, slot: State<'_, Slot>, index: Option<usize>) -> Reply {
     let mut live = slot.lock().await;
-    checkpoint::save(current(&mut live)?, &path(&app)?).map_err(|e| error(format!("{e:#}")))?;
+    checkpoint::save(current(&mut live)?, &save_path(&app, index.unwrap_or(1))?)
+        .map_err(|e| error(format!("{e:#}")))?;
     Ok(json!("saved"))
 }
 #[tauri::command]
-async fn load_session(app: tauri::AppHandle, slot: State<'_, Slot>) -> Reply {
+async fn load_session(app: tauri::AppHandle, slot: State<'_, Slot>, index: Option<usize>) -> Reply {
     let mut live = slot.lock().await;
-    *live =
-        Some(checkpoint::load(&catalog(&app)?, &path(&app)?).map_err(|e| error(format!("{e:#}")))?);
+    *live = Some(
+        checkpoint::load(&catalog(&app)?, &save_path(&app, index.unwrap_or(1))?)
+            .map_err(|e| error(format!("{e:#}")))?,
+    );
     Ok(json!("loaded"))
+}
+#[tauri::command]
+fn exit_game(app: tauri::AppHandle) {
+    app.exit(0);
 }
 #[tauri::command]
 async fn close_session(slot: State<'_, Slot>) -> Reply {
@@ -218,6 +256,8 @@ pub fn run() {
             dispatch,
             query,
             step,
+            exit_game,
+            list_saves,
             save_session,
             load_session,
             close_session,
@@ -227,4 +267,25 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("Tauri host failed");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn player_catalog_contains_only_official_packages_on_first_launch() {
+        let root = tempfile::tempdir().unwrap();
+        let mut catalog = open_catalog(root.path(), false).unwrap();
+        assert!(catalog.list().is_empty());
+        wgss_kernel_lab::official::install(&mut catalog).unwrap();
+        let packages = open_catalog(root.path(), false).unwrap().list();
+        assert_eq!(packages.len(), 7);
+        assert!(
+            packages
+                .iter()
+                .all(|m| m["id"].as_str().unwrap().starts_with("official."))
+        );
+        assert_eq!(open_catalog(root.path(), true).unwrap().list().len(), 2);
+    }
 }
