@@ -45,7 +45,7 @@ with TemporaryDirectory() as tmp:
         identity = call('check', package)['identity']
         with ZipFile(package) as src:
             m = json.loads(src.read('manifest.json'))
-            assert m['package_format'] == 2 and m['version'] == '3.0.0'
+            assert m['package_format'] == 2 and m['version'] == '3.0.1'
             assert m['id'].startswith('official.')
             assert identity['kind'] == expected.pop(m['id'][9:])
             for key, decl in m.get('resources', {}).items():
@@ -76,7 +76,7 @@ with TemporaryDirectory() as tmp:
         if year:
             profile['config']['official.calendar']['year'] = year
         spec = dict(format=1, profile=profile, frames=[[]], queries=[],
-                    versions=dict.fromkeys(ids, '3.0.0'))
+                    versions=dict.fromkeys(ids, '3.0.1'))
         path = root / 'run.json'
         path.write_text(json.dumps(spec))
         call('replay', folder, path, ok=ok)

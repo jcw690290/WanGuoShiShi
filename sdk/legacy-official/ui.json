@@ -2,7 +2,7 @@
   "package_format": 1,
   "id": "official.ui",
   "name": "世界概览 · 上报数据",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "kernel_api": 1,
   "wasm_abi": 1,
   "profile": "wgss-core32-v1",

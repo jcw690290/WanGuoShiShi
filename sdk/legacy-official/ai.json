@@ -2,7 +2,7 @@
   "package_format": 1,
   "id": "official.ai",
   "name": "基础 AI",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "kernel_api": 1,
   "wasm_abi": 1,
   "profile": "wgss-core32-v1",

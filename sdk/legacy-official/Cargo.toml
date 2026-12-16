@@ -2,11 +2,11 @@
 
 [package]
 name = "official-plugins"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2024"
 
 [dependencies]
-wgss-guest = { path = "../rust" }
+wgss-guest = { path = "guest" }
 serde = {version="1", default-features=false, features=["derive"]}
 serde_json = {version="1", default-features=false, features=["alloc"]}
 
