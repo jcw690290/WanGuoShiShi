@@ -1,0 +1,13 @@
+.atlas {display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.atlas h2 {margin:0 auto 0 0}
+.atlas select {background:white;font:inherit;padding:7px;border:1px solid #90aca3;border-radius:6px;color:inherit;min-width:0;max-width:100%}
+.atlas-screen {position:relative;overflow:hidden;height:clamp(285px,45vw,470px);background:#dcebed;border-radius:8px}
+.atlas-canvas {position:absolute;inset:0}
+.atlas-canvas canvas {display:block;touch-action:none;cursor:grab}
+.atlas-canvas canvas:active {cursor:grabbing}
+.atlas-camera {position:absolute;bottom:10px;right:10px;display:flex;gap:5px}
+.atlas-camera button {min-height:38px;min-width:38px;padding:4px 10px}
+.atlas-hover,.atlas-screen p {position:absolute;top:10px;left:10px;pointer-events:none;border-radius:5px;background:#fffffff0;padding:4px 10px}
+.atlas i {display:inline-block;width:24px;height:10px;margin-right:2px}
+.atlas form {display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.atlas input[type=file] {max-width:100%}

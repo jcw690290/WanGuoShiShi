@@ -1,0 +1,97 @@
+{
+  "package_format": 2,
+  "id": "official.population",
+  "name": "人口与劳动力",
+  "version": "3.0.0",
+  "kernel_api": 1,
+  "wasm_abi": 1,
+  "profile": "wgss-core32-v1",
+  "state_schema": 2,
+  "entry": "plugin.wasm",
+  "requires": [
+    {
+      "id": "official.scenario.1913",
+      "version": "3.0.0"
+    }
+  ],
+  "commands": [],
+  "queries": [
+    {
+      "name": "report",
+      "schema": 1
+    }
+  ],
+  "publishes": [
+    {
+      "name": "census",
+      "schema": 1
+    }
+  ],
+  "subscribes": [],
+  "updates": false,
+  "capabilities": [
+    "panel"
+  ],
+  "services": {
+    "provides": {
+      "official.population": 2
+    },
+    "requires": {
+      "official.calendar": 2
+    },
+    "subscribes": [
+      {
+        "service": "official.calendar",
+        "name": "month",
+        "schema": 1
+      }
+    ]
+  },
+  "panel": {
+    "slot": "decision",
+    "title": {
+      "zh": "人口与劳动力",
+      "en": "Population"
+    },
+    "query": "report",
+    "metrics": {
+      "total": {
+        "zh": "总人口",
+        "en": "Residents"
+      },
+      "workforce": {
+        "zh": "劳动力",
+        "en": "Workforce"
+      },
+      "months": {
+        "zh": "已结算月数",
+        "en": "Months"
+      }
+    }
+  },
+  "reads": {
+    "people": {
+      "package": "official.scenario.1913",
+      "path": "data/residents.json",
+      "on": [
+        "init",
+        "query",
+        "on_event"
+      ]
+    },
+    "rates": {
+      "package": "official.population",
+      "path": "data/rates.json",
+      "on": [
+        "init",
+        "query",
+        "on_event"
+      ]
+    }
+  },
+  "resources": {
+    "data/rates.json": {
+      "access": "private"
+    }
+  }
+}

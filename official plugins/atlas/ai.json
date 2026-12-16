@@ -1,0 +1,54 @@
+{
+  "package_format": 2,
+  "id": "official.ai",
+  "name": "基础 AI · 劳动力观察",
+  "version": "3.0.0",
+  "kernel_api": 1,
+  "wasm_abi": 1,
+  "profile": "wgss-core32-v1",
+  "state_schema": 2,
+  "entry": "plugin.wasm",
+  "requires": [],
+  "commands": [],
+  "queries": [
+    {
+      "name": "report",
+      "schema": 1
+    }
+  ],
+  "publishes": [],
+  "subscribes": [],
+  "updates": false,
+  "capabilities": [
+    "panel"
+  ],
+  "services": {
+    "provides": {
+      "official.ai": 2
+    },
+    "requires": {
+      "official.population": 2
+    },
+    "subscribes": [
+      {
+        "service": "official.population",
+        "name": "census",
+        "schema": 1
+      }
+    ]
+  },
+  "panel": {
+    "slot": "decision",
+    "title": {
+      "zh": "基础 AI · 劳动力观察",
+      "en": "Workforce advisor"
+    },
+    "query": "report",
+    "metrics": {
+      "decline": {
+        "zh": "劳动力减少预警（1 为是）",
+        "en": "Decline (1 = yes)"
+      }
+    }
+  }
+}

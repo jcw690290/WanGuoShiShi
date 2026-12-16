@@ -1,16 +1,19 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { invoke, isTauri } from '@tauri-apps/api/core'
+import { readDisplay, decodeJson } from './resources'
 import { Decisions, panelCall, queryPanel, type Panels } from './Panels'
 import { readPanels, refreshPanels, type PanelValues } from './panelState'
 import './style.css'
 
 type Summary = {
+  bundleError?: string | null
   smoke: boolean
-  available: { id: string, version: string, updates: boolean, missing?: [string,string][] }[]
+  available: { id: string, version: string, updates: boolean, display?: string[], identity?: {kind?:string}, missing?: [string,string][] }[]
   session: { panels: Panels, bindings: Record<string,{provider:string,version:number}>, unavailable: Record<string,Record<string,number>>, versions: Record<string,string>, enabled: string[], completed_step: string, fault: unknown } | null
 }
+const Atlas = lazy(() => import('./map/Atlas.tsx'))
 const counter = 'fixture.counter'
 const observer = 'fixture.observer'
 const list = () => invoke<Summary>('list_modules')
@@ -23,6 +26,7 @@ async function message(module_id: string, name: string, amount?: number) {
 }
 const advance = () => invoke('step', { count: 1 })
 type Selection = Record<string,string>
+const official = ['map.earth','scenario.1913','calendar', 'world', 'ai', 'population', 'ui'].map(key => 'official.' + key)
 const fixtures = { [counter]: '0.1.0', [observer]: '0.1.0' }
 function create(versions: Selection, config: Record<string,unknown> = {}, updateOrder = [counter], providers: Record<string,string> = {}) {
   return invoke('create_session', { versions, updateOrder, providers, config: Object.fromEntries(
@@ -76,7 +80,25 @@ async function smoke() {
     let wasm: unknown = null
     if (packages.length) {
       for (const bytes of packages) await install(new Uint8Array(bytes))
-      if ((await list()).available.some(m=>m.id==='load.r00')) {
+      const available = (await list()).available
+      if (available.some(m => m.id === 'official.scenario.1913')) {
+        await create(Object.fromEntries(official.map(id => [id, '3.0.0'])), {}, ['official.calendar'])
+        const earth = {package:'official.map.earth', path:'data/earth.polygons'}
+        const regions = Object.keys(decodeJson(await readDisplay(earth))).length
+        const denied = await readDisplay({package:'official.population', path:'data/rates.json'})
+          .then(() => false, () => true)
+        await save()
+        await close()
+        await load()
+        await advance()
+        const year = decodeJson(await readDisplay({package:'official.scenario.1913', path:'data/countries.json'})).year
+        await invoke('smoke_result', {
+          passed: passed && regions === 660 && year === 1913 && denied,
+          report: JSON.stringify({regions, year, denied})
+        })
+        return
+      }
+      if (available.some(m=>m.id==='load.r00')) {
         const years=await (await import('./scale')).measureScale()
         await invoke('smoke_result',{passed,report:JSON.stringify({years})})
         return
@@ -156,6 +178,7 @@ async function smoke() {
 function Lab() {
   const [info, setInfo] = useState<Summary>()
   const [busy, setBusy] = useState(true)
+  const [showMap,setShowMap]=useState(true)
   const [selection, select] = useState<Selection>(fixtures)
   const [providers, setProviders] = useState('{}')
   const [config, setConfig] = useState('{}')
@@ -194,6 +217,10 @@ function Lab() {
   }
   useEffect(() => { refresh().catch(e => setError(describe(e))).finally(() => setBusy(false)) }, [])
   const live = info?.session
+  const layers=info?.available.filter(m=>live?.versions[m.id]===m.version)
+    .flatMap(m=>(m.display??[]).filter(path=>path.endsWith('.layer.json')).map(path=>({package:m.id,path})))??[]
+  const world = live?.bindings['official.world']
+  const population = live?.bindings['official.population']
   return <main>
     <header><div><small>王国史诗　/　KERNEL LAB　0.2 DRAFT</small><h1>内核验证</h1></div>
       <strong>{live ? live.fault ? '故障停止' : '运行中' : '未创建'}　·　步数 {live?.completed_step ?? '—'}</strong>
@@ -208,6 +235,17 @@ function Lab() {
           await install(new Uint8Array(await file.arrayBuffer()))
         })
       }}/></label></fieldset>
+      {info?.bundleError && <p role="alert">官方插件安装失败 · {info.bundleError}</p>}
+      {info && !info.bundleError && !info.smoke && <fieldset disabled={busy}>
+        <button onClick={() => {
+          select(Object.fromEntries(official.map(id => [id, '3.0.0'])))
+          setOrder(['official.calendar'])
+          setProviders('{}')
+          setConfig('{}')
+          setShowMap(true)
+        }}>选用官方插件（7 项）</button>
+        <small>1913 年 · 660 州 · 5 个玩法与界面插件、2 个数据包。选用后点击「新建会话」。</small>
+      </fieldset>}
       <p>勾选新会话的模块和版本。安装不会替换当前会话。</p>
       {info?.available.map(m => <div className="module" key={m.id+'@'+m.version}>
         <input type="checkbox" disabled={busy} aria-label={m.id+' '+m.version}
@@ -220,7 +258,7 @@ function Lab() {
             if(e.target.checked && m.updates) ids.push(m.id)
             setOrder(ids)
           }}/>
-        <details><summary>{m.id}　v{m.version}　{live?.versions[m.id]===m.version ? '运行中' : ''}
+        <details><summary>{m.id}　v{m.version} {m.identity?.kind && ({code:'代码',mixed:'混合',data:'数据'} as Record<string,string>)[m.identity.kind]} 　{live?.versions[m.id]===m.version ? '运行中' : ''}
           {m.missing?.length ? '缺少依赖 '+m.missing.map(pair=>pair.join('@')).join('、') : ''}</summary>
           <pre>{describe(m)}</pre></details></div>)}
       <fieldset disabled={busy}>
@@ -239,10 +277,26 @@ function Lab() {
         <button disabled={!live} onClick={() => run('已关闭', close)}>关闭</button>
       </fieldset>
     </section>
+    {live && !live.fault && world?.version===2 && live.panels[world.provider] && live.versions['official.map.earth'] && live.versions['official.scenario.1913'] && <>
+      <fieldset><label><input type="checkbox" checked={showMap} onChange={e=>setShowMap(e.target.checked)}/>显示地图</label></fieldset>
+      {showMap && <Suspense fallback={<p>正在载入地图服务…</p>}>
+        <Atlas key={JSON.stringify(live.versions)} layers={layers} values={values} worldId={world.provider}
+          populationId={population?.version===2 ? population.provider : undefined} busy={busy} transfer={(region,owner)=>void run('归属已更新',async()=>{
+          const result=await invoke<Record<string, unknown>>('dispatch',{message:{
+            module_id:world.provider,name:'transfer',schema:1,payload:{region,owner}
+          }})
+          if(!('Applied' in result)) throw result
+        })}/>
+      </Suspense>}
+    </>}
     {live && !live.fault && Object.keys(live.panels).length>0 && <Decisions panels={live.panels} values={values} busy={busy} run={run}/>}
     <section><h2>命令与查询</h2>
       <fieldset disabled={busy || !live || !!live.fault}>
         <button onClick={() => run('已推进一步', advance)}>推进一步</button>
+        {live?.enabled.includes('official.calendar') && [3, 30].map(count =>
+          <button key={count} onClick={() => run('已推进 ' + count + ' 天', () => invoke('step', { count }))}>
+            推进 {count} 天
+          </button>)}
         <textarea aria-label="消息 JSON" value={envelope} onChange={e=>setEnvelope(e.target.value)}/>
         <button onClick={()=>run('已收到命令结果',()=>send('dispatch'))}>发送命令</button>
         <button onClick={()=>run('已收到查询结果',()=>send('query'))}>发送查询</button>

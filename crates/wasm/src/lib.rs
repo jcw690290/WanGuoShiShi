@@ -82,7 +82,19 @@ impl Catalog {
         );
         Ok(p)
     }
+    fn capacity(&self, p: &Package) -> Result<()> {
+        let total = self
+            .packages
+            .values()
+            .chain([p])
+            .flat_map(|p| p.resources.values())
+            .map(|f| f.bytes.len())
+            .sum::<usize>();
+        ensure!(total <= CATALOG_BYTES, "catalog resource capacity");
+        Ok(())
+    }
     fn register(&mut self, p: Package) -> Result<()> {
+        self.capacity(&p)?;
         ensure!(self.packages.len() < INSTALLED, "installation count limit");
         self.packages
             .insert((p.meta.id.clone(), p.meta.version.clone()), p);
@@ -101,6 +113,7 @@ impl Catalog {
             return Ok(identity);
         }
         ensure!(self.packages.len() < INSTALLED, "installation count limit");
+        self.capacity(&p)?;
         let mut file = tempfile::NamedTempFile::new_in(&self.dir)?;
         file.write_all(bytes)?;
         file.as_file().sync_all()?;
@@ -115,6 +128,13 @@ impl Catalog {
             item["name"] = json!(p.name);
             item["panel"] = json!(p.panel);
             item["identity"] = p.identity.clone();
+            item["display"] = json!(
+                p.resources
+                    .iter()
+                    .filter(|(_, f)| f.access == package::Access::Display)
+                    .map(|(path, _)| path)
+                    .collect::<Vec<_>>()
+            );
             item["missing"] = json!(
                 p.meta
                     .requires
@@ -129,6 +149,44 @@ impl Catalog {
             result.push(item);
         }
         result
+    }
+    fn bind_resources(&self, p: &Package, versions: &Versions) -> Result<BTreeMap<String, Value>> {
+        let mut bound = BTreeMap::new();
+        let mut bytes = 0;
+        for (alias, r) in &p.reads {
+            let version = versions
+                .get(&r.package)
+                .context("missing resource provider")?;
+            let f = self
+                .packages
+                .get(&(r.package.clone(), version.clone()))
+                .and_then(|m| m.resources.get(&r.path))
+                .with_context(|| format!("missing resource {}/{}", r.package, r.path))?;
+            ensure!(
+                f.access == package::Access::Simulation
+                    || (r.package == p.meta.id && f.access == package::Access::Private),
+                "resource access denied"
+            );
+            bytes += f.bytes.len() * r.on.len();
+            ensure!(bytes <= WIRE, "resource binding limit");
+            let value = json::parse(&f.bytes)?;
+            for op in &r.on {
+                bound.entry(op.clone()).or_insert_with(|| json!({}))[alias] = value.clone();
+            }
+        }
+        for (op, v) in &bound {
+            let mut combined = v.clone();
+            if op.starts_with("query:")
+                && let Some(common) = bound.get("query")
+            {
+                combined
+                    .as_object_mut()
+                    .unwrap()
+                    .extend(common.as_object().unwrap().clone());
+            }
+            json::encode(&combined, STATE)?;
+        }
+        Ok(bound)
     }
     pub fn create(&self, profile: Profile, versions: &Versions) -> Result<Runtime> {
         self.resolve(profile, versions, None)
@@ -206,17 +264,34 @@ impl Catalog {
         validate_profile(manifests, &profile).map_err(|e| anyhow::anyhow!("{e:?}"))?;
         let budget = Budget::default();
         let mut modules = Modules::new();
+        let mut display = BTreeMap::new();
         for source in sources {
             modules.push(match source {
                 Source::Native((_, make)) => make(),
-                Source::External(p) => Box::new(adapter::Guest {
-                    meta: p.meta.clone(),
-                    code: p.compile()?,
-                    budget: budget.clone(),
-                    identity: p.identity.clone(),
-                    config: Value::Null,
-                    state: Value::Null,
-                }),
+                Source::External(p) => {
+                    for (path, file) in &p.resources {
+                        if file.access == package::Access::Display {
+                            display.insert((p.meta.id.clone(), path.clone()), file.bytes.clone());
+                        }
+                    }
+                    if let Some(code) = p.compile()? {
+                        Box::new(adapter::Guest {
+                            resources: self.bind_resources(p, versions)?,
+
+                            meta: p.meta.clone(),
+                            code,
+                            budget: budget.clone(),
+                            identity: p.identity.clone(),
+                            config: Value::Null,
+                            state: Value::Null,
+                        })
+                    } else {
+                        Box::new(adapter::Data {
+                            meta: p.meta.clone(),
+                            identity: p.identity.clone(),
+                        })
+                    }
+                }
             })
         }
         let session = budget
@@ -226,6 +301,7 @@ impl Catalog {
             })
             .map_err(|e| anyhow::anyhow!("{e:?}"))?;
         Ok(Runtime {
+            display,
             panels,
             session,
             budget,
@@ -235,12 +311,19 @@ impl Catalog {
 }
 
 pub struct Runtime {
+    display: BTreeMap<(String, String), std::sync::Arc<[u8]>>,
     panels: BTreeMap<String, Panel>,
     session: Session,
     budget: Budget,
     versions: Versions,
 }
 impl Runtime {
+    pub fn display_resource(&self, package: &str, path: &str) -> Result<&[u8]> {
+        self.display
+            .get(&(package.to_owned(), path.to_owned()))
+            .map(AsRef::as_ref)
+            .context("inactive or unauthorized display resource")
+    }
     pub fn panels(&self) -> &BTreeMap<String, Panel> {
         &self.panels
     }

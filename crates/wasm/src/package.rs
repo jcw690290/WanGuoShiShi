@@ -9,24 +9,37 @@ use std::{
 };
 use wgss_kernel_api::{API, Manifest, Services};
 
-// ZIP32, two contiguous root files. No extraction to attacker-named paths.
-// Cross-check the central directory against both local headers before use.
+// ZIP32, contiguous regular files. No extraction to attacker-named paths.
+// Cross-check the central directory against local headers before use.
 fn u16_at(b: &[u8], at: usize) -> usize {
     u16::from_le_bytes(b[at..at + 2].try_into().unwrap()) as usize
 }
 fn u32_at(b: &[u8], at: usize) -> usize {
     u32::from_le_bytes(b[at..at + 4].try_into().unwrap()) as usize
 }
-fn entries(b: &[u8]) -> Result<(Vec<u8>, Vec<u8>)> {
+fn resource_path(name: &str) -> bool {
+    name.len() <= 192
+        && matches!(name.split('/').next(), Some("assets" | "data" | "locales"))
+        && name.contains('/')
+        && name.split('/').all(|part| {
+            !part.is_empty()
+                && !part.starts_with('.')
+                && part
+                    .bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || b"_.-".contains(&c))
+        })
+}
+fn entries(b: &[u8]) -> Result<BTreeMap<String, Vec<u8>>> {
     ensure!((22..=ZIP).contains(&b.len()), "ZIP size");
     let (body, end) = b.split_at(b.len() - 22);
+    let count = u16_at(end, 10);
     ensure!(
         &end[..4] == b"PK\x05\x06"
             && u32_at(end, 4) == 0
-            && u16_at(end, 8) == 2
-            && u16_at(end, 10) == 2
+            && u16_at(end, 8) == count
+            && (2..=66).contains(&count)
             && u16_at(end, 20) == 0,
-        "expected two ZIP32 entries"
+        "invalid ZIP32 directory"
     );
     let offset = u32_at(end, 16);
     ensure!(
@@ -36,7 +49,8 @@ fn entries(b: &[u8]) -> Result<(Vec<u8>, Vec<u8>)> {
     let (files, mut dir) = body.split_at(offset);
     let mut out = BTreeMap::new();
     let mut ranges = vec![];
-    for _ in 0..2 {
+    let mut total = 0usize;
+    for _ in 0..count {
         ensure!(
             dir.len() >= 46 && &dir[..4] == b"PK\x01\x02",
             "directory header"
@@ -53,15 +67,22 @@ fn entries(b: &[u8]) -> Result<(Vec<u8>, Vec<u8>)> {
             "not regular file"
         );
         let name = dir.get(46..46 + u16_at(dir, 28)).context("entry name")?;
+        let key = std::str::from_utf8(name)?;
         let limit = match name {
             b"manifest.json" => MANIFEST,
             b"plugin.wasm" => CODE,
+            _ if resource_path(key) => RESOURCE_BYTES,
             _ => bail!("unexpected ZIP path"),
         };
         let size = u32_at(dir, 24);
         ensure!(
-            size <= limit && !out.contains_key(name),
+            size <= limit && !out.contains_key(key),
             "duplicate or oversized entry"
+        );
+        total += size;
+        ensure!(
+            total <= RESOURCE_BYTES + CODE + MANIFEST,
+            "expanded package limit"
         );
         let start = u32_at(dir, 42);
         let local = files.get(start..).context("local offset")?;
@@ -97,20 +118,45 @@ fn entries(b: &[u8]) -> Result<(Vec<u8>, Vec<u8>)> {
             bytes.len() == size && crc32fast::hash(&bytes) as usize == u32_at(dir, 16),
             "invalid size or CRC"
         );
-        out.insert(name, bytes);
+        out.insert(key.to_owned(), bytes);
         dir = dir
             .get(46 + name.len() + u16_at(dir, 30) + u16_at(dir, 32)..)
             .context("directory length")?;
     }
     ranges.sort();
     ensure!(
-        dir.is_empty() && ranges[0].0 == 0 && ranges[0].1 == ranges[1].0 && ranges[1].1 == offset,
+        dir.is_empty()
+            && ranges[0].0 == 0
+            && ranges.windows(2).all(|pair| pair[0].1 == pair[1].0)
+            && ranges[count - 1].1 == offset,
         "overlap or hidden entries"
     );
-    Ok((
-        out.remove(b"manifest.json".as_slice()).unwrap(),
-        out.remove(b"plugin.wasm".as_slice()).unwrap(),
-    ))
+    Ok(out)
+}
+
+#[derive(Deserialize, Clone, Copy, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum Access {
+    Display,
+    Simulation,
+    Private,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DeclarationFile {
+    access: Access,
+    sha256: String,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ResourceRead {
+    pub package: String,
+    pub path: String,
+    pub on: Vec<String>,
+}
+pub struct Resource {
+    pub access: Access,
+    pub bytes: std::sync::Arc<[u8]>,
 }
 
 #[derive(Deserialize)]
@@ -125,7 +171,11 @@ struct Header {
     wasm_abi: u32,
     profile: String,
     state_schema: u32,
-    entry: String,
+    entry: Option<String>,
+    #[serde(default)]
+    resources: BTreeMap<String, DeclarationFile>,
+    #[serde(default)]
+    reads: BTreeMap<String, ResourceRead>,
     requires: Vec<Dependency>,
     commands: Vec<Declaration>,
     queries: Vec<Declaration>,
@@ -180,11 +230,12 @@ fn declarations(list: Vec<Declaration>) -> Result<Vec<(String, u32)>> {
 impl Header {
     fn manifest(self) -> Result<Manifest> {
         ensure!(
-            self.package_format == 1
+            matches!(self.package_format, 1 | 2)
                 && self.kernel_api == API
                 && self.wasm_abi == 1
                 && self.profile == PROFILE
-                && self.entry == "plugin.wasm",
+                && (self.entry.as_deref() == Some("plugin.wasm")
+                    || (self.package_format == 2 && self.entry.is_none())),
             "unsupported package, API, ABI, profile or entry"
         );
         ensure!(
@@ -270,12 +321,16 @@ pub struct Package {
     pub meta: Manifest,
     pub name: String,
     pub identity: Value,
-    code: Vec<u8>,
+    code: Option<Vec<u8>>,
+    pub resources: BTreeMap<String, Resource>,
+    pub reads: BTreeMap<String, ResourceRead>,
     rng: bool,
 }
 impl Package {
     pub fn parse(bytes: &[u8]) -> Result<Self> {
-        let (raw, code) = entries(bytes)?;
+        let mut files = entries(bytes)?;
+        let raw = files.remove("manifest.json").context("missing manifest")?;
+        let code = files.remove("plugin.wasm");
         let v = json::parse(&raw)?;
         ensure!(v.is_object(), "expected manifest object");
         for key in ["requires", "commands", "queries", "publishes", "subscribes"] {
@@ -296,7 +351,92 @@ impl Package {
                 );
             }
         }
-        let h: Header = serde_json::from_value(v)?;
+        if v["package_format"] == 1 {
+            ensure!(
+                v.get("resources").is_none() && v.get("reads").is_none(),
+                "format 1 does not support resources"
+            )
+        }
+        let mut h: Header = serde_json::from_value(v)?;
+        ensure!(code.is_some() == h.entry.is_some(), "entry mismatch");
+        ensure!(
+            files.len() == h.resources.len() && files.len() <= 64 && h.reads.len() <= 64,
+            "resource declaration mismatch"
+        );
+        ensure!(
+            files.values().map(Vec::len).sum::<usize>() <= RESOURCE_BYTES,
+            "resource capacity"
+        );
+        if code.is_none() {
+            ensure!(
+                !files.is_empty()
+                    && !h.updates
+                    && h.commands.is_empty()
+                    && h.queries.is_empty()
+                    && h.publishes.is_empty()
+                    && h.subscribes.is_empty()
+                    && h.capabilities.is_empty()
+                    && h.services == Services::default()
+                    && h.reads.is_empty(),
+                "data packages cannot execute code"
+            )
+        }
+        let mut resources = BTreeMap::new();
+        for (path, bytes) in files {
+            let decl = h.resources.get(&path).context("undeclared resource")?;
+            ensure!(
+                digest(&bytes) == decl.sha256,
+                "resource digest mismatch: {path}"
+            );
+            if decl.access != Access::Display {
+                json::parse(&bytes)?;
+            }
+            resources.insert(
+                path,
+                Resource {
+                    access: decl.access,
+                    bytes: bytes.into(),
+                },
+            );
+        }
+        let reads = std::mem::take(&mut h.reads);
+        for (alias, r) in &reads {
+            ensure!(
+                id(alias)
+                    && resource_path(&r.path)
+                    && !r.on.is_empty()
+                    && r.on.len() <= 7
+                    && r.on.iter().collect::<BTreeSet<_>>().len() == r.on.len()
+                    && r.on.iter().all(|op| op
+                        .strip_prefix("query:")
+                        .is_some_and(|name| h.queries.iter().any(|q| q.name == name))
+                        || matches!(
+                            op.as_str(),
+                            "init"
+                                | "query"
+                                | "command"
+                                | "on_step"
+                                | "on_event"
+                                | "validate_state"
+                                | "validate_event"
+                        )),
+                "invalid resource binding"
+            );
+            if r.package == h.id {
+                ensure!(
+                    resources
+                        .get(&r.path)
+                        .is_some_and(|f| f.access != Access::Display),
+                    "missing local simulation resource"
+                )
+            } else {
+                ensure!(
+                    h.requires.iter().any(|d| d.id == r.package),
+                    "resource provider must be a pinned dependency"
+                )
+            }
+        }
+        let format = h.package_format;
         let rng = h.capabilities.iter().any(|c| c == "random");
         let panel = h.panel.clone();
         let name = h.name.clone();
@@ -304,18 +444,31 @@ impl Package {
         if let Some(ui) = &panel {
             ui.validate(&meta)?;
         }
-        let identity = json!({"adapter":"wgss.wasm","adapter_api":1,"wasm_abi":1,"profile":PROFILE,"execution_policy":POLICY,"manifest_sha256":digest(&raw),"wasm_sha256":digest(&code)});
+        let mut identity = json!({"adapter":"wgss.wasm","adapter_api":1,"wasm_abi":1,"profile":PROFILE,"execution_policy":POLICY,"manifest_sha256":digest(&raw),"wasm_sha256":code.as_deref().map(digest)});
+        if format == 2 {
+            identity["package_format"] = serde_json::json!(format);
+            identity["kind"] = serde_json::json!(match (code.is_some(), resources.is_empty()) {
+                (false, _) => "data",
+                (true, true) => "code",
+                _ => "mixed",
+            });
+        }
         Ok(Self {
             meta,
             panel,
             name,
             identity,
             code,
+            resources,
+            reads,
             rng,
         })
     }
-    pub fn compile(&self) -> Result<wasmi::Module> {
-        engine::compile(&self.code, self.rng)
+    pub fn compile(&self) -> Result<Option<wasmi::Module>> {
+        self.code
+            .as_deref()
+            .map(|c| engine::compile(c, self.rng))
+            .transpose()
     }
 }
 

@@ -8,7 +8,7 @@
   },
   "app": {
     "windows": [{ "title": "王国史诗 · 内核验证", "width": 880, "height": 690 }],
-    "security": { "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'" }
+    "security": { "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'" }
   },
   "bundle": {
     "active": false,

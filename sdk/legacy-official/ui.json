@@ -1,0 +1,82 @@
+{
+  "package_format": 1,
+  "id": "official.ui",
+  "name": "世界概览 · 上报数据",
+  "version": "1.0.0",
+  "kernel_api": 1,
+  "wasm_abi": 1,
+  "profile": "wgss-core32-v1",
+  "state_schema": 1,
+  "entry": "plugin.wasm",
+  "requires": [],
+  "commands": [],
+  "queries": [
+    {
+      "name": "report",
+      "schema": 1
+    }
+  ],
+  "publishes": [],
+  "subscribes": [],
+  "updates": false,
+  "capabilities": [
+    "panel"
+  ],
+  "services": {
+    "provides": {
+      "official.ui": 1
+    },
+    "requires": {
+      "official.calendar": 1,
+      "official.world": 1,
+      "official.population": 1
+    },
+    "subscribes": [
+      {
+        "service": "official.calendar",
+        "name": "day",
+        "schema": 1
+      },
+      {
+        "service": "official.world",
+        "name": "valley_owner",
+        "schema": 1
+      },
+      {
+        "service": "official.population",
+        "name": "census",
+        "schema": 1
+      }
+    ]
+  },
+  "panel": {
+    "slot": "decision",
+    "title": {
+      "zh": "世界概览 · 上报数据",
+      "en": "World reports"
+    },
+    "query": "report",
+    "metrics": {
+      "date": {
+        "zh": "报告日期",
+        "en": "Date (YYYYMMDD)"
+      },
+      "valley": {
+        "zh": "河谷州归属",
+        "en": "Valley owner"
+      },
+      "total": {
+        "zh": "总人口",
+        "en": "Population"
+      },
+      "home": {
+        "zh": "甲国人口",
+        "en": "Population of A"
+      },
+      "trained": {
+        "zh": "受训劳动力",
+        "en": "Trained workers"
+      }
+    }
+  }
+}

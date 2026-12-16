@@ -1,5 +1,7 @@
 # Wasm 插件快速入门 · 0.2 试验版
 
+新插件可使用[包格式 2 和资源接口](../docs/plugin-resources.md)，支持纯数据、代码和带资源的代码包。
+
 [独立教育插件与面板开发](education/README.md)
 
 [阶段 2 微型世界示例](../docs/kernel/settlement.md)演示排队订单、库存争用和逐步回放。
@@ -57,7 +59,7 @@ demo 只用于提供的对照样例，使用固定种子 42。要运行自定义
 
 复制 counter-rust 或 counter-c 及 counter.json，修改 ID、版本、消息和状态声明。Rust 模板通过 wgss_guest::plugin! 导出入口，使用 applied、read、reject、fault 和 random。C 模板包含 c/wgss.h，通过 WGSS_PLUGIN 封装四个导出，使用 FIELD、unsigned_field、PUT 和 number 读取字段、写入固定 JSON 和整数。C 头文件针对宿主已经检查的紧凑 JSON 与 ASCII 键，未封装任意业务字符串转义。Rust 的分配器与 C 的输入输出缓冲仅在单次调用中有效。
 
-参考 build.sh 的编译参数，使用以下方式将清单与产物打包，再执行 check。pack.py 只打包原始字节，不替代校验。相同版本的清单或代码只要任一字节改变，就需要更换版本。
+参考 build.sh 的编译参数，使用以下方式将清单与产物打包，再执行 check。格式 1 的 pack.py 只打包原始字节，不替代校验。相同版本的清单或代码只要任一字节改变，就需要更换版本。
 
 ```sh
 python3 sdk/pack.py my-manifest.json my-code.wasm my.wgss-plugin

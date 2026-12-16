@@ -8,6 +8,7 @@ use wgss_kernel_lab::{builtins, profile};
 use wgss_wasm::{Catalog, Runtime as Session, Versions};
 
 type Slot = Mutex<Option<Session>>;
+type Inventory = std::sync::Mutex<Option<Vec<Value>>>;
 type Reply = Result<Value, Value>;
 fn error(e: impl std::fmt::Display) -> Value {
     json!({"reason":e.to_string()})
@@ -30,6 +31,7 @@ fn catalog(app: &tauri::AppHandle) -> Result<Catalog, Value> {
 async fn install_plugin(
     app: tauri::AppHandle,
     slot: State<'_, Slot>,
+    inventory: State<'_, Inventory>,
     request: tauri::ipc::Request<'_>,
 ) -> Reply {
     let decoded;
@@ -45,7 +47,10 @@ async fn install_plugin(
         }
     };
     let _guard = slot.lock().await;
-    catalog(&app)?.install(bytes).map_err(error)
+    let mut installed = catalog(&app)?;
+    let identity = installed.install(bytes).map_err(error)?;
+    *inventory.lock().map_err(error)? = Some(installed.list());
+    Ok(identity)
 }
 #[tauri::command]
 async fn create_session(
@@ -65,15 +70,45 @@ async fn create_session(
     Ok(json!("created"))
 }
 #[tauri::command]
-async fn list_modules(app: tauri::AppHandle, slot: State<'_, Slot>) -> Reply {
+async fn list_modules(
+    app: tauri::AppHandle,
+    slot: State<'_, Slot>,
+    inventory: State<'_, Inventory>,
+) -> Reply {
     let live = slot.lock().await;
-    let modules = catalog(&app)?.list();
+    // Avoid reopening all archives on each frontend refresh. New and restored
+    // sessions still verify the packages on disk before replacing the live slot.
+    let mut cached = inventory.lock().map_err(error)?;
+    static BUNDLE: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    if cached.is_none() || BUNDLE.get().is_none() {
+        let mut installed = catalog(&app)?;
+        BUNDLE.get_or_init(|| {
+            if smoke() {
+                return None;
+            }
+            wgss_kernel_lab::official::install(&mut installed)
+                .err()
+                .map(|e| e.to_string())
+        });
+        *cached = Some(installed.list());
+    }
+    let bundle_error = BUNDLE.get().unwrap();
+    let modules = cached.as_ref().unwrap();
     Ok(
-        json!({"smoke":smoke(),"available":modules,"session":live.as_ref().map(|s|json!({
+        json!({"bundleError":bundle_error,"smoke":smoke(),"available":modules,"session":live.as_ref().map(|s|json!({
         "panels":s.panels(), "bindings":s.bindings(), "unavailable":s.unavailable(),
         "versions":s.versions(),"enabled":s.enabled(),"completed_step":s.completed().to_string(),"fault":s.fault()
         }))}),
     )
+}
+#[tauri::command]
+async fn read_display_resource(slot: State<'_, Slot>, package: String, path: String) -> Reply {
+    let mut live = slot.lock().await;
+    let bytes = current(&mut live)?
+        .display_resource(&package, &path)
+        .map_err(error)?;
+    // JSON also works on Android WebView.
+    Ok(Value::String(STANDARD.encode(bytes)))
 }
 #[tauri::command]
 async fn panel_call(slot: State<'_, Slot>, id: String, amount: Option<u32>) -> Reply {
@@ -173,8 +208,10 @@ fn smoke_result(app: tauri::AppHandle, passed: bool, report: String) {
 pub fn run() {
     tauri::Builder::default()
         .manage(Slot::default())
+        .manage(Inventory::default())
         .invoke_handler(tauri::generate_handler![
             install_plugin,
+            read_display_resource,
             create_session,
             list_modules,
             panel_call,

@@ -174,6 +174,7 @@ fn fixed(reply: Value) -> adapter::Guest {
             ),
         );
     adapter::Guest {
+        resources: Default::default(),
         code: compile(&wasm(&code), true).unwrap(),
         budget: Budget::default(),
         identity: json!({}),

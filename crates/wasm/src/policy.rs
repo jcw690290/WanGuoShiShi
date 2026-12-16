@@ -31,3 +31,7 @@ pub const REASON: usize = 1024;
 pub const INSTALLED: usize = 64;
 pub const BODY: usize = 128 * 1024;
 pub const LOCALS: u64 = 65536;
+
+// Format 2 only. Format 1 limits and execution identity remain unchanged.
+pub const RESOURCE_BYTES: usize = 8 * 1024 * 1024;
+pub const CATALOG_BYTES: usize = 64 * 1024 * 1024;

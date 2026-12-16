@@ -1,0 +1,100 @@
+{
+  "package_format": 2,
+  "id": "official.world",
+  "name": "世界",
+  "version": "3.0.0",
+  "kernel_api": 1,
+  "wasm_abi": 1,
+  "profile": "wgss-core32-v1",
+  "state_schema": 2,
+  "entry": "plugin.wasm",
+  "requires": [
+    {
+      "id": "official.map.earth",
+      "version": "3.0.0"
+    },
+    {
+      "id": "official.scenario.1913",
+      "version": "3.0.0"
+    }
+  ],
+  "commands": [
+    {
+      "name": "transfer",
+      "schema": 1
+    }
+  ],
+  "queries": [
+    {
+      "name": "report",
+      "schema": 1
+    },
+    {
+      "name": "neighbors",
+      "schema": 1
+    }
+  ],
+  "publishes": [
+    {
+      "name": "transferred",
+      "schema": 1
+    }
+  ],
+  "subscribes": [],
+  "updates": false,
+  "capabilities": [
+    "panel"
+  ],
+  "services": {
+    "provides": {
+      "official.world": 2
+    }
+  },
+  "panel": {
+    "slot": "decision",
+    "title": {
+      "zh": "世界",
+      "en": "World"
+    },
+    "query": "report",
+    "metrics": {
+      "year": {
+        "zh": "开局年份",
+        "en": "Opening year"
+      },
+      "revision": {
+        "zh": "归属变更次数",
+        "en": "Transfers"
+      }
+    }
+  },
+  "reads": {
+    "geo": {
+      "package": "official.map.earth",
+      "path": "data/geography.json",
+      "on": [
+        "init",
+        "command",
+        "query:neighbors",
+        "validate_event"
+      ]
+    },
+    "links": {
+      "package": "official.map.earth",
+      "path": "data/links.json",
+      "on": [
+        "query:neighbors"
+      ]
+    },
+    "opening": {
+      "package": "official.scenario.1913",
+      "path": "data/ownership.json",
+      "on": [
+        "init",
+        "command",
+        "validate_event",
+        "validate_state"
+      ]
+    }
+  }
+}
