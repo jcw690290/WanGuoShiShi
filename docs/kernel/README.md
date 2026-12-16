@@ -1,4 +1,4 @@
-# 王国史诗 · Rust 内核 v0.1
+# 万国史诗 · Rust 内核 v0.1
 
 [教育与奖学金作者模板](../../sdk/education/README.md) · [规模与迁移演练](scale.md)
 

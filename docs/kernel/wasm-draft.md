@@ -1,4 +1,4 @@
-# 王国史诗 Wasm 插件开发规范
+# 万国史诗 Wasm 插件开发规范
 
 版本：v0.2-draft.1
 日期：2026-12-13
@@ -7,7 +7,7 @@
 
 ## 1. 结论与当前状态
 
-王国史诗应同时交付 Wasm 插件运行时、公开开发规范、语言 SDK、示例和一致性测试。不同语言可以参与开发；兼容性由编译产物是否符合本规范决定。
+万国史诗应同时交付 Wasm 插件运行时、公开开发规范、语言 SDK、示例和一致性测试。不同语言可以参与开发；兼容性由编译产物是否符合本规范决定。
 
 本草案以 PR #115 的 `c9182db1dadcdcca0a686761e0d679a333a0acb8` 为核查基线。该版本已有 Rust `Module`、`Context`、消息、步骤、随机流与快照契约，但尚未实现本文的外部 Wasm 插件安装、ABI、SDK 或验收工具。[P1][P2]
 
@@ -478,7 +478,7 @@ guest fuel 不等于毫秒，也不自动覆盖模块验证、编译、JSON 解�
 
 ## 参考资料
 
-检索日期：2026-12-13。外部资料用于验证技术事实；本文的包格式、ABI、权限、状态和支持计划是王国史诗的拟定设计，不是 WebAssembly 标准自动提供的功能。
+检索日期：2026-12-13。外部资料用于验证技术事实；本文的包格式、ABI、权限、状态和支持计划是万国史诗的拟定设计，不是 WebAssembly 标准自动提供的功能。
 
 - [P1] 当前 kernel-api：[固定提交源码](https://github.com/jcw690290/WangGuoShiShi/blob/c9182db1dadcdcca0a686761e0d679a333a0acb8/crates/kernel-api/src/lib.rs)。
 - [P2] 当前执行与失败语义：[固定提交源码](https://github.com/jcw690290/WangGuoShiShi/blob/c9182db1dadcdcca0a686761e0d679a333a0acb8/crates/kernel/src/lib.rs)。

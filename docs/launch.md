@@ -46,7 +46,7 @@ npm.cmd ci
 npm.cmd run lab
 ```
 
-首次启动会按 [rust-toolchain.toml](../rust-toolchain.toml) 下载 Rust 工具链、构建前端并编译宿主。等待「王国史诗 · 内核验证」窗口出现。以后在同一目录执行 `npm.cmd run lab` 即可。拉取代码后若依赖锁文件变化，先重新执行 `npm.cmd ci`。
+首次启动会按 [rust-toolchain.toml](../rust-toolchain.toml) 下载 Rust 工具链、构建前端并编译宿主。等待「万国史诗 · 内核验证」窗口出现。以后在同一目录执行 `npm.cmd run lab` 即可。拉取代码后若依赖锁文件变化，先重新执行 `npm.cmd ci`。
 
 **检查启动是否成功**　保留内置计数器和观察者，点击「新建会话」，增加 7，再「推进一步」。观察记录出现 7 即可继续[导入插件](plugins.md)。不需要先安装示例包。
 

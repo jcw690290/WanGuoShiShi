@@ -2,7 +2,7 @@
 
 体验 1913 开局时，点击「选用官方插件（7 项）」再点击「新建会话」。随附的两个数据包也要保持勾选。关闭地图可继续推进模拟。详见[官方插件](../official%20plugins/README.md)。
 
-[返回王国史诗](../README.md) · [插件开发指南](../sdk/README.md)
+[返回万国史诗](../README.md) · [插件开发指南](../sdk/README.md)
 
 插件目前运行在桌面程序 **WGSS Kernel Lab**。打开后应看到「内核验证」和「插件与会话」。1913 战役由[原版仓库](https://github.com/jcw690290/WangGuoShiShi-Legacy)维护。浏览器战役不能导入这里的存档。
 
