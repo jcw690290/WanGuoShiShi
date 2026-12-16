@@ -4,22 +4,19 @@ import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import {camera,local,pick,parseRegions,layer,overviewRing} from '../src/kernel-lab/map/geometry.ts'
 import earth from '../official plugins/atlas/data/earth.json' with {type:'json'}
-import early from '../official plugins/atlas/data/1820.json' with {type:'json'}
 import late from '../official plugins/atlas/data/1913.json' with {type:'json'}
 
 const ids=Object.keys(earth.regions)
 const bytes=readFileSync(new URL('../official plugins/atlas/data/earth.polygons',import.meta.url))
 const regions=parseRegions(JSON.parse(bytes.toString()),ids)
 
-test('两代归属共用一份几何与邻接图，地理单元不重不漏',()=>{
+test('1913 年归属与邻接图，地理单元不重不漏',()=>{
   assert.equal(createHash('sha256').update(bytes).digest('hex'),earth.sha256)
   assert.equal(ids.length,660)
   assert.deepEqual(Object.values(earth.districts).flat().sort(),ids.slice().sort())
-  assert.equal(Object.keys(early.countries).length,29)
   assert.equal(Object.keys(late.countries).length,47)
-  assert.equal(Object.keys(early.owners).length,544)
   assert.equal(Object.keys(late.owners).length,650)
-  for(const pack of [early,late]){
+  { const pack=late
     assert.equal(pack.map,earth.id)
     for(const [id,owner] of Object.entries(pack.owners)){
       assert.ok(Object.hasOwn(earth.districts,id))

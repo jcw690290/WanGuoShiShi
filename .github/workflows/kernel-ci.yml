@@ -64,10 +64,11 @@ jobs:
           cargo build --locked --bin wgss-plugin
           rustup target add wasm32v1-none
           sh "official plugins/atlas/build.sh"
-          git diff --exit-code -- "official plugins/atlas/packages"
-          sh "official plugins/build.sh"
-          git diff --exit-code -- "official plugins/packages"
-          python3 "official plugins/verify.py" target/debug/wgss-plugin
+          git diff --exit-code -- "official plugins/atlas/packages" "official plugins/atlas/data"
+          python3 "official plugins/atlas/verify.py" target/debug/wgss-plugin
+          sh "sdk/legacy-official/build.sh"
+          git diff --exit-code -- "sdk/legacy-official/packages"
+          python3 "sdk/legacy-official/verify.py" target/debug/wgss-plugin
           sh sdk/build.sh
           sh sdk/education/external.sh
           cargo test --locked -p wgss-wasm --test education -- --ignored
@@ -83,6 +84,11 @@ jobs:
           WEBKIT_DISABLE_DMABUF_RENDERER: '1'
         run: |
           set -o pipefail
+          export XDG_DATA_HOME="$RUNNER_TEMP/wgss-qa/official"
+          printf -v archives ':%s' "$PWD"/"official plugins"/atlas/packages/*.wgss-plugin
+          export WGSS_SMOKE_PACKAGES="${archives#:}"
+          timeout 180s xvfb-run -a dbus-run-session -- src-tauri/target/release/wgss-host | tee "$RUNNER_TEMP/wgss-official.log"
+          grep -q '^IPC smoke true: .*"regions":660.*"year":1913.*"denied":true' "$RUNNER_TEMP/wgss-official.log"
           for guest in rust c; do
             export XDG_DATA_HOME="$RUNNER_TEMP/wgss-qa/$guest"
             export WGSS_SMOKE_PACKAGES="$PWD/sdk/dist/counter-$guest.wgss-plugin:$PWD/sdk/dist/observer.wgss-plugin:$PWD/sdk/dist/stock-a.wgss-plugin:$PWD/sdk/dist/stock-b.wgss-plugin:$PWD/sdk/dist/consumer.wgss-plugin"

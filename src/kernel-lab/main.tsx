@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { invoke, isTauri } from '@tauri-apps/api/core'
+import { readDisplay, decodeJson } from './resources'
 import { Decisions, panelCall, queryPanel, type Panels } from './Panels'
 import { readPanels, refreshPanels, type PanelValues } from './panelState'
 import './style.css'
@@ -9,7 +10,7 @@ import './style.css'
 type Summary = {
   bundleError?: string | null
   smoke: boolean
-  available: { id: string, version: string, updates: boolean, missing?: [string,string][] }[]
+  available: { id: string, version: string, updates: boolean, display?: string[], identity?: {kind?:string}, missing?: [string,string][] }[]
   session: { panels: Panels, bindings: Record<string,{provider:string,version:number}>, unavailable: Record<string,Record<string,number>>, versions: Record<string,string>, enabled: string[], completed_step: string, fault: unknown } | null
 }
 const Atlas = lazy(() => import('./map/Atlas.tsx'))
@@ -25,13 +26,9 @@ async function message(module_id: string, name: string, amount?: number) {
 }
 const advance = () => invoke('step', { count: 1 })
 type Selection = Record<string,string>
-const official = ['calendar', 'world', 'ai', 'population', 'ui'].map(key => 'official.' + key)
+const official = ['map.earth','scenario.1913','calendar', 'world', 'ai', 'population', 'ui'].map(key => 'official.' + key)
 const fixtures = { [counter]: '0.1.0', [observer]: '0.1.0' }
 function create(versions: Selection, config: Record<string,unknown> = {}, updateOrder = [counter], providers: Record<string,string> = {}) {
-  const years = ['official.world','official.population','official.calendar']
-    .filter(id => versions[id]==='2.0.0')
-    .map(id => (config[id] as {year?:unknown} | undefined)?.year ?? 1913)
-  if (new Set(years).size>1) throw Error('世界、人口与历法的开局年份必须一致')
   return invoke('create_session', { versions, updateOrder, providers, config: Object.fromEntries(
     Object.keys(versions).map(id => [id, Object.prototype.hasOwnProperty.call(config, id) ? config[id] : {}])) })
 }
@@ -83,7 +80,25 @@ async function smoke() {
     let wasm: unknown = null
     if (packages.length) {
       for (const bytes of packages) await install(new Uint8Array(bytes))
-      if ((await list()).available.some(m=>m.id==='load.r00')) {
+      const available = (await list()).available
+      if (available.some(m => m.id === 'official.scenario.1913')) {
+        await create(Object.fromEntries(official.map(id => [id, '3.0.0'])), {}, ['official.calendar'])
+        const earth = {package:'official.map.earth', path:'data/earth.polygons'}
+        const regions = Object.keys(decodeJson(await readDisplay(earth))).length
+        const denied = await readDisplay({package:'official.population', path:'data/rates.json'})
+          .then(() => false, () => true)
+        await save()
+        await close()
+        await load()
+        await advance()
+        const year = decodeJson(await readDisplay({package:'official.scenario.1913', path:'data/countries.json'})).year
+        await invoke('smoke_result', {
+          passed: passed && regions === 660 && year === 1913 && denied,
+          report: JSON.stringify({regions, year, denied})
+        })
+        return
+      }
+      if (available.some(m=>m.id==='load.r00')) {
         const years=await (await import('./scale')).measureScale()
         await invoke('smoke_result',{passed,report:JSON.stringify({years})})
         return
@@ -202,6 +217,8 @@ function Lab() {
   }
   useEffect(() => { refresh().catch(e => setError(describe(e))).finally(() => setBusy(false)) }, [])
   const live = info?.session
+  const layers=info?.available.filter(m=>live?.versions[m.id]===m.version)
+    .flatMap(m=>(m.display??[]).filter(path=>path.endsWith('.layer.json')).map(path=>({package:m.id,path})))??[]
   const world = live?.bindings['official.world']
   const population = live?.bindings['official.population']
   return <main>
@@ -221,13 +238,13 @@ function Lab() {
       {info?.bundleError && <p role="alert">官方插件安装失败 · {info.bundleError}</p>}
       {info && !info.bundleError && !info.smoke && <fieldset disabled={busy}>
         <button onClick={() => {
-          select(Object.fromEntries(official.map(id => [id, '2.0.0'])))
+          select(Object.fromEntries(official.map(id => [id, '3.0.0'])))
           setOrder(['official.calendar'])
           setProviders('{}')
           setConfig('{}')
           setShowMap(true)
-        }}>选用官方插件（5 项）</button>
-        <small>660 州 · 一步一天。选用后点击「新建会话」，默认从 1913 年开始。</small>
+        }}>选用官方插件（7 项）</button>
+        <small>1913 年 · 660 州 · 5 个玩法与界面插件、2 个数据包。选用后点击「新建会话」。</small>
       </fieldset>}
       <p>勾选新会话的模块和版本。安装不会替换当前会话。</p>
       {info?.available.map(m => <div className="module" key={m.id+'@'+m.version}>
@@ -241,7 +258,7 @@ function Lab() {
             if(e.target.checked && m.updates) ids.push(m.id)
             setOrder(ids)
           }}/>
-        <details><summary>{m.id}　v{m.version}　{live?.versions[m.id]===m.version ? '运行中' : ''}
+        <details><summary>{m.id}　v{m.version} {m.identity?.kind && ({code:'代码',mixed:'混合',data:'数据'} as Record<string,string>)[m.identity.kind]} 　{live?.versions[m.id]===m.version ? '运行中' : ''}
           {m.missing?.length ? '缺少依赖 '+m.missing.map(pair=>pair.join('@')).join('、') : ''}</summary>
           <pre>{describe(m)}</pre></details></div>)}
       <fieldset disabled={busy}>
@@ -260,10 +277,10 @@ function Lab() {
         <button disabled={!live} onClick={() => run('已关闭', close)}>关闭</button>
       </fieldset>
     </section>
-    {live && !live.fault && world?.version===2 && live.panels[world.provider] && <>
+    {live && !live.fault && world?.version===2 && live.panels[world.provider] && live.versions['official.map.earth'] && live.versions['official.scenario.1913'] && <>
       <fieldset><label><input type="checkbox" checked={showMap} onChange={e=>setShowMap(e.target.checked)}/>显示地图</label></fieldset>
       {showMap && <Suspense fallback={<p>正在载入地图服务…</p>}>
-        <Atlas values={values} worldId={world.provider}
+        <Atlas key={JSON.stringify(live.versions)} layers={layers} values={values} worldId={world.provider}
           populationId={population?.version===2 ? population.provider : undefined} busy={busy} transfer={(region,owner)=>void run('归属已更新',async()=>{
           const result=await invoke<Record<string, unknown>>('dispatch',{message:{
             module_id:world.provider,name:'transfer',schema:1,payload:{region,owner}

@@ -1,14 +1,19 @@
 {
-  "package_format": 1,
+  "package_format": 2,
   "id": "official.population",
   "name": "人口与劳动力",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "kernel_api": 1,
   "wasm_abi": 1,
   "profile": "wgss-core32-v1",
   "state_schema": 2,
   "entry": "plugin.wasm",
-  "requires": [],
+  "requires": [
+    {
+      "id": "official.scenario.1913",
+      "version": "3.0.0"
+    }
+  ],
   "commands": [],
   "queries": [
     {
@@ -62,6 +67,31 @@
         "zh": "已结算月数",
         "en": "Months"
       }
+    }
+  },
+  "reads": {
+    "people": {
+      "package": "official.scenario.1913",
+      "path": "data/residents.json",
+      "on": [
+        "init",
+        "query",
+        "on_event"
+      ]
+    },
+    "rates": {
+      "package": "official.population",
+      "path": "data/rates.json",
+      "on": [
+        "init",
+        "query",
+        "on_event"
+      ]
+    }
+  },
+  "resources": {
+    "data/rates.json": {
+      "access": "private"
     }
   }
 }

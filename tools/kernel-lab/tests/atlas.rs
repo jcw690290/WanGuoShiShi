@@ -21,18 +21,57 @@ fn historical_atlas() {
     let dir = tempfile::tempdir().unwrap();
     let mut c = Catalog::open(dir.path(), builtins()).unwrap();
     official::install(&mut c).unwrap();
-    for (year, count) in [(1913, 650), (1820, 544)] {
+    {
+        let (year, count) = (1913, 650);
         let mut p = profile(false);
-        let versions: Versions = ["world", "population", "calendar", "ai", "ui"]
-            .iter()
-            .map(|id| (format!("official.{id}"), "2.0.0".into()))
-            .collect();
+        let versions: Versions = [
+            "world",
+            "population",
+            "calendar",
+            "ai",
+            "ui",
+            "map.earth",
+            "scenario.1913",
+        ]
+        .iter()
+        .map(|id| (format!("official.{id}"), "3.0.0".into()))
+        .collect();
         p.update_order = vec!["official.calendar".into()];
-        p.config = versions
-            .keys()
-            .map(|id| (id.clone(), json!({"year":year})))
-            .collect();
+        p.config = versions.keys().map(|id| (id.clone(), json!({}))).collect();
         let mut s = c.create(p.clone(), &versions).unwrap();
+        assert!(
+            s.display_resource("official.map.earth", "data/earth.polygons")
+                .unwrap()
+                .len()
+                > 1_000_000
+        );
+        assert!(
+            s.display_resource("official.map.earth", "data/geography.json")
+                .is_err()
+        );
+        assert!(
+            s.display_resource("official.population", "data/rates.json")
+                .is_err()
+        );
+        assert!(
+            s.display_resource("official.ui", "data/coast.layer.json")
+                .is_ok()
+        );
+        let mut tampered = s.snapshot().unwrap();
+        let data = &mut tampered
+            .modules
+            .get_mut("official.map.earth")
+            .unwrap()
+            .state;
+        assert_eq!(data["kind"], "data");
+        assert!(data["state"].is_null());
+        data["manifest_sha256"] = json!("changed");
+        assert!(c.restore(tampered).is_err());
+        let mut missing = versions.clone();
+        let mut incomplete = p.clone();
+        missing.remove("official.scenario.1913");
+        incomplete.config.remove("official.scenario.1913");
+        assert!(c.create(incomplete, &missing).is_err());
         let world = report(&mut s, "world");
         let pop = report(&mut s, "population");
         assert_eq!(pop["total"], 14096000);
@@ -85,6 +124,11 @@ fn historical_atlas() {
             minimal.remove(id);
         }
         let mut headless = c.create(p, &minimal).unwrap();
+        assert!(
+            headless
+                .display_resource("official.ui", "data/coast.layer.json")
+                .is_err()
+        );
         assert_eq!(report(&mut headless, "world"), world);
     }
 }
@@ -96,10 +140,18 @@ fn atlas_load() {
     let mut c = Catalog::open(dir.path(), builtins()).unwrap();
     official::install(&mut c).unwrap();
     let mut p = profile(false);
-    let versions: Versions = ["world", "population", "calendar", "ai", "ui"]
-        .iter()
-        .map(|id| (format!("official.{id}"), "2.0.0".into()))
-        .collect();
+    let versions: Versions = [
+        "world",
+        "population",
+        "calendar",
+        "ai",
+        "ui",
+        "map.earth",
+        "scenario.1913",
+    ]
+    .iter()
+    .map(|id| (format!("official.{id}"), "3.0.0".into()))
+    .collect();
     p.update_order = vec!["official.calendar".into()];
     p.config = versions.keys().map(|id| (id.clone(), json!({}))).collect();
     let mut s = c.create(p, &versions).unwrap();

@@ -2,7 +2,6 @@
 extern crate alloc;
 pub use alloc::vec::Vec;
 use wgss_guest::*;
-include!("../target/data.rs");
 
 pub fn update(s: Value, events: Value) -> Value {
     applied(s, Value::Null, events)
@@ -10,15 +9,8 @@ pub fn update(s: Value, events: Value) -> Value {
 pub fn event(name: &str, payload: Value) -> Value {
     json!([{"name":name,"schema":1,"payload":payload}])
 }
-pub fn year(r: &Value) -> Option<u64> {
-    let c = &r["config"];
-    if *c == json!({}) || *c == json!({"year":1913}) {
-        Some(1913)
-    } else if *c == json!({"year":1820}) {
-        Some(1820)
-    } else {
-        None
-    }
+pub fn opening(r: &Value, year: &Value) -> bool {
+    year == 1913 && (r["config"] == json!({}) || r["config"] == json!({"year":year}))
 }
 pub fn valid() -> Value {
     read(Value::Null)
@@ -26,8 +18,8 @@ pub fn valid() -> Value {
 pub fn query(r: &Value) -> bool {
     r["op"] == "query" && r["message"]["payload"] == json!({})
 }
-pub fn region(v: &Value) -> Option<usize> {
-    IDS.iter().position(|id| v == *id)
+pub fn region(ids: &Value, v: &Value) -> Option<usize> {
+    ids.as_array()?.iter().position(|id| v == id)
 }
 pub fn days(y: u64, m: u64) -> u64 {
     match m {
@@ -40,5 +32,5 @@ pub fn days(y: u64, m: u64) -> u64 {
 }
 pub fn month(v: &Value) -> bool {
     v.as_u64()
-        .is_some_and(|n| (1820..=9999).contains(&(n / 100)) && (1..=12).contains(&(n % 100)))
+        .is_some_and(|n| (1913..=9999).contains(&(n / 100)) && (1..=12).contains(&(n % 100)))
 }

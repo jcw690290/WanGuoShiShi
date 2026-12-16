@@ -1,0 +1,35 @@
+{
+  "package_format": 2,
+  "id": "official.map.earth",
+  "name": "地球 · 地区与几何",
+  "version": "3.0.0",
+  "kernel_api": 1,
+  "wasm_abi": 1,
+  "profile": "wgss-core32-v1",
+  "state_schema": 1,
+  "entry": null,
+  "requires": [],
+  "commands": [],
+  "queries": [],
+  "publishes": [],
+  "subscribes": [],
+  "updates": false,
+  "capabilities": [],
+  "resources": {
+    "data/earth.polygons": {
+      "access": "display"
+    },
+    "data/earth.json": {
+      "access": "display"
+    },
+    "data/geography.json": {
+      "access": "simulation"
+    },
+    "data/links.json": {
+      "access": "simulation"
+    },
+    "data/LICENSE.md": {
+      "access": "display"
+    }
+  }
+}

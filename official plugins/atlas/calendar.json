@@ -1,14 +1,19 @@
 {
-  "package_format": 1,
+  "package_format": 2,
   "id": "official.calendar",
   "name": "公历",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "kernel_api": 1,
   "wasm_abi": 1,
   "profile": "wgss-core32-v1",
   "state_schema": 2,
   "entry": "plugin.wasm",
-  "requires": [],
+  "requires": [
+    {
+      "id": "official.scenario.1913",
+      "version": "3.0.0"
+    }
+  ],
   "commands": [],
   "queries": [
     {
@@ -44,6 +49,15 @@
         "zh": "年月日",
         "en": "Date"
       }
+    }
+  },
+  "reads": {
+    "year": {
+      "package": "official.scenario.1913",
+      "path": "data/year.json",
+      "on": [
+        "init"
+      ]
     }
   }
 }

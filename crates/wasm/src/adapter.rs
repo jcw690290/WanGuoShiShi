@@ -11,6 +11,7 @@ use wgss_kernel_api::*;
 pub struct Guest {
     pub meta: Manifest,
     pub code: wasmi::Module,
+    pub resources: std::collections::BTreeMap<String, Value>,
     pub budget: Budget,
     pub identity: Value,
     pub config: Value,
@@ -71,7 +72,17 @@ impl Guest {
         } else {
             &self.config
         };
-        let request = json!({"abi":1,"module_id":self.meta.id,"op":op,"config":config,"state":state,"message":msg,"step":step,"event":event});
+        let mut request = json!({"abi":1,"module_id":self.meta.id,"op":op,"config":config,"state":state,"message":msg,"step":step,"event":event});
+        if let Some(resources) = self.resources.get(op) {
+            request["resources"] = resources.clone();
+        }
+        if op == "query"
+            && let Some(extra) = self.resources.get(&format!("query:{}", msg.unwrap().name))
+        {
+            for (key, value) in extra.as_object().unwrap() {
+                request["resources"][key] = value.clone();
+            }
+        }
         let input = json::encode(&request, WIRE).map_err(fault)?;
         let bytes = engine::execute(&self.code, &self.budget, &input, ctx).map_err(fault)?;
         let reply = json::parse(&bytes).map_err(fault)?;
@@ -207,6 +218,35 @@ impl Module for Guest {
         let state = unpack(&self.identity, &v).map_err(|e| e.to_string())?;
         self.check_state(state)?;
         self.state = state.clone();
+        Ok(())
+    }
+}
+
+// A data-only dependency participates in version and snapshot locking without
+// a VM, callbacks, or mutable simulation state.
+pub struct Data {
+    pub meta: Manifest,
+    pub identity: Value,
+}
+impl Module for Data {
+    fn manifest(&self) -> Manifest {
+        self.meta.clone()
+    }
+    fn init(&mut self, config: &Value, _: &mut dyn Context) -> Result<(), String> {
+        if *config != serde_json::json!({}) {
+            return Err("data package expects empty configuration".into());
+        }
+        Ok(())
+    }
+    fn export(&self) -> Result<Value, String> {
+        let mut value = self.identity.clone();
+        value["state"] = Value::Null;
+        Ok(value)
+    }
+    fn restore(&mut self, value: Value) -> Result<(), String> {
+        if self.export()? != value {
+            return Err("invalid data package snapshot".into());
+        }
         Ok(())
     }
 }

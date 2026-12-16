@@ -1,4 +1,4 @@
-"""Freeze simulation inputs into the Wasm binaries, never into mutable snapshots."""
+"""Derive ordered simulation resources and a separate display projection."""
 from pathlib import Path
 from hashlib import sha256
 import json
@@ -21,24 +21,23 @@ for key, region in regions.items():
     links = region["neighbors"]
     assert len(links) == len(set(links)) and key not in links
     assert all(key in regions[n]["neighbors"] for n in links)
-    neighbors.append("&" + str([ids.index(n) for n in links]))
+    neighbors.append([ids.index(n) for n in links])
 
-out = [f'pub const MAP:&str={json.dumps(earth["id"])};',
-       f'pub const LAYOUT:u32={earth["version"]};',
-       f'pub const DISTRICTS:[&str;{len(districts)}]={json.dumps(districts)};',
-       f'pub const IDS:[&str;{len(ids)}]={json.dumps(ids)};',
-       f'pub const LINKS:[&[usize];{len(ids)}]=[' + ",".join(neighbors) + "];"]
-for year, count, assigned in [(1820, 29, 544), (1913, 47, 650)]:
-    pack = json.loads((data / f"{year}.json").read_bytes())
-    countries = list(pack["countries"])
-    assert pack["year"] == year and pack["map"] == earth["id"]
-    assert len(countries) == count and len(pack["owners"]) == assigned
-    assert set(pack["owners"]) <= set(districts) == set(pack["population"])
-    owners = [countries.index(pack["owners"][k])+1 if k in pack["owners"] else 0 for k in districts]
-    population = [pack["population"][k] for k in districts]
-    assert all(type(n) is int and 0 < n <= 100000000 for n in population)
-    out.extend([f'pub const OWNERS_{year}:[u8;{len(districts)}]={owners};',
-                f'pub const COUNTRIES_{year}:[&str;{count}]={json.dumps(countries)};',
-                f'pub const POP_{year}:[u32;{len(districts)}]={population};'])
-(base / "target").mkdir(exist_ok=True)
-(base / "target/data.rs").write_text("\n".join(out))
+def emit(name, obj):
+    (data / (name + ".json")).write_text(json.dumps(obj, separators=(",", ":"),ensure_ascii=False)+"\n", encoding="utf-8")
+
+pack = json.loads((data / "1913.json").read_bytes())
+countries = list(pack["countries"])
+assert pack["year"] == 1913 and pack["map"] == earth["id"]
+assert len(countries) == 47 and len(pack["owners"]) == 650
+assert set(pack["owners"]) <= set(districts) == set(pack["population"])
+owners = [countries.index(pack["owners"][k])+1 if k in pack["owners"] else 0 for k in districts]
+population = [pack["population"][k] for k in districts]
+assert all(type(n) is int and 0 < n <= 100000000 for n in population)
+layout = dict(map=earth["id"],layout=earth["version"])
+emit("geography",dict(**layout,ids=ids,districts=districts))
+emit("links",neighbors)
+emit("year",pack["year"])
+emit("ownership",dict(**layout,year=pack["year"],owners=owners,countries=countries))
+emit("residents",dict(**layout,year=pack["year"],base=population))
+emit("countries",dict(**layout,year=pack["year"],countries=pack["countries"]))

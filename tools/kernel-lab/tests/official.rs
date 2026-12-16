@@ -1,5 +1,5 @@
 use serde_json::{Value, json};
-use wgss_kernel_lab::{builtins, official, profile};
+use wgss_kernel_lab::{builtins, profile};
 use wgss_wasm::{Catalog, Runtime, Versions};
 
 fn view(s: &mut Runtime, id: &str, amount: Option<u32>) -> Value {
@@ -10,8 +10,8 @@ fn view(s: &mut Runtime, id: &str, amount: Option<u32>) -> Value {
 fn installed_world() {
     let dir = tempfile::tempdir().unwrap();
     let mut c = Catalog::open(dir.path(), builtins()).unwrap();
-    official::install(&mut c).unwrap();
-    official::install(&mut c).unwrap();
+    install_legacy(&mut c);
+    install_legacy(&mut c);
     let c = Catalog::open(dir.path(), builtins()).unwrap();
     let mut p = profile(false);
     let mut versions: Versions = ["calendar", "world", "ai", "population", "ui"]
@@ -79,7 +79,7 @@ fn installed_world() {
 fn long_run() {
     let dir = tempfile::tempdir().unwrap();
     let mut c = Catalog::open(dir.path(), builtins()).unwrap();
-    official::install(&mut c).unwrap();
+    install_legacy(&mut c);
     let mut p = profile(false);
     let versions: Versions = ["calendar", "world", "ai", "population", "ui"]
         .iter()
@@ -115,4 +115,13 @@ fn long_run() {
         json!(s.usage())
     );
     assert!(size < 32768);
+}
+
+fn install_legacy(c: &mut Catalog) {
+    for name in ["calendar", "world", "ai", "population", "ui"] {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../sdk/legacy-official/packages")
+            .join(format!("{name}.wgss-plugin"));
+        c.install(&std::fs::read(path).unwrap()).unwrap();
+    }
 }

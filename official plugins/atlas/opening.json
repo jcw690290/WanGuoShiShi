@@ -1,0 +1,37 @@
+{
+  "package_format": 2,
+  "id": "official.scenario.1913",
+  "name": "1913 年开局",
+  "version": "3.0.0",
+  "kernel_api": 1,
+  "wasm_abi": 1,
+  "profile": "wgss-core32-v1",
+  "state_schema": 1,
+  "entry": null,
+  "requires": [
+    {
+      "id": "official.map.earth",
+      "version": "3.0.0"
+    }
+  ],
+  "commands": [],
+  "queries": [],
+  "publishes": [],
+  "subscribes": [],
+  "updates": false,
+  "capabilities": [],
+  "resources": {
+    "data/countries.json": {
+      "access": "display"
+    },
+    "data/ownership.json": {
+      "access": "simulation"
+    },
+    "data/residents.json": {
+      "access": "simulation"
+    },
+    "data/year.json": {
+      "access": "simulation"
+    }
+  }
+}

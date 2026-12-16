@@ -9,7 +9,7 @@ fn handle(r: &Value) -> Value {
         "validate_state" if s["transfers"].is_u64() => valid(),
         "query" if query(r) => read(s.clone()),
         "query" => reject("expected {}"),
-        "on_event" if region(&r["event"]["message"]["payload"]["region"]).is_some() => update(
+        "on_event" if r["event"]["message"]["payload"]["region"].is_string() => update(
             json!({"transfers":s["transfers"].as_u64().unwrap()+1}),
             json!([]),
         ),

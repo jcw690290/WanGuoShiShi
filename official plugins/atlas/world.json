@@ -1,14 +1,23 @@
 {
-  "package_format": 1,
+  "package_format": 2,
   "id": "official.world",
   "name": "世界",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "kernel_api": 1,
   "wasm_abi": 1,
   "profile": "wgss-core32-v1",
   "state_schema": 2,
   "entry": "plugin.wasm",
-  "requires": [],
+  "requires": [
+    {
+      "id": "official.map.earth",
+      "version": "3.0.0"
+    },
+    {
+      "id": "official.scenario.1913",
+      "version": "3.0.0"
+    }
+  ],
   "commands": [
     {
       "name": "transfer",
@@ -57,6 +66,35 @@
         "zh": "归属变更次数",
         "en": "Transfers"
       }
+    }
+  },
+  "reads": {
+    "geo": {
+      "package": "official.map.earth",
+      "path": "data/geography.json",
+      "on": [
+        "init",
+        "command",
+        "query:neighbors",
+        "validate_event"
+      ]
+    },
+    "links": {
+      "package": "official.map.earth",
+      "path": "data/links.json",
+      "on": [
+        "query:neighbors"
+      ]
+    },
+    "opening": {
+      "package": "official.scenario.1913",
+      "path": "data/ownership.json",
+      "on": [
+        "init",
+        "command",
+        "validate_event",
+        "validate_state"
+      ]
     }
   }
 }

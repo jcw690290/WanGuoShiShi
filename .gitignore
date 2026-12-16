@@ -11,5 +11,6 @@ dist/
 /sdk/target/
 /sdk/dist/
 /sdk/education/target/
-/official plugins/target/
+/sdk/legacy-official/target/
 /official plugins/atlas/target/
+/official plugins/target/

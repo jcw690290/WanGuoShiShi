@@ -5,10 +5,10 @@ plugin!(handle);
 fn handle(r: &Value) -> Value {
     let s = &r["state"];
     match r["op"].as_str().unwrap() {
-        "init" => match year(r) {
-            Some(y) => update(json!({"date":y*10000+101}), json!([])),
-            None => fault("invalid opening year"),
-        },
+        "init" if opening(r, &r["resources"]["year"]) => update(
+            json!({"date":r["resources"]["year"].as_u64().unwrap()*10000+101}),
+            json!([]),
+        ),
         "validate_event" if month(&r["message"]["payload"]) => valid(),
         "validate_state"
             if s["date"].as_u64().is_some_and(|n| {

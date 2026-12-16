@@ -2,66 +2,64 @@
 use official_atlas::*;
 use wgss_guest::*;
 plugin!(handle);
-fn countries(y: u64) -> &'static [&'static str] {
-    if y == 1820 {
-        &COUNTRIES_1820
-    } else {
-        &COUNTRIES_1913
-    }
-}
-fn district(v: &Value) -> Option<usize> {
-    DISTRICTS.iter().position(|id| v == *id)
-}
 fn handle(r: &Value) -> Value {
     let p = &r["message"]["payload"];
     let s = &r["state"];
-    if r["op"] == "validate_event" {
-        return if district(&p["region"]).is_some()
-            && (p["owner"].is_null()
-                || COUNTRIES_1820
-                    .iter()
-                    .chain(COUNTRIES_1913.iter())
-                    .any(|id| p["owner"] == *id))
-        {
-            valid()
-        } else {
-            fault("invalid transfer")
-        };
-    }
-    let Some(y) = year(r) else {
-        return fault("invalid opening year");
-    };
-    let ids = countries(y);
+    let geo = &r["resources"]["geo"];
+    let districts = &geo["districts"];
+    let initial = &r["resources"]["opening"];
+    let countries = &initial["countries"];
+    let known = |id: &Value| id.is_null() || region(countries, id).is_some();
     match r["op"].as_str().unwrap() {
         "init" => {
-            let owners = if y == 1820 {
-                &OWNERS_1820
-            } else {
-                &OWNERS_1913
-            };
+            if !opening(r, &initial["year"])
+                || !initial["owners"].as_array().is_some_and(|a| a.len() == 660)
+                || initial["map"] != geo["map"]
+                || initial["layout"] != geo["layout"]
+                || !districts.as_array().is_some_and(|v| v.len() == 660)
+                || !countries.as_array().is_some_and(|v| v.len() == 47)
+            {
+                return fault("incompatible opening and geography");
+            }
             update(
-                json!({"map":MAP,"layout":LAYOUT,"year":y,"owners":&owners[..],"revision":0}),
+                json!({"map":geo["map"],"layout":geo["layout"],"year":initial["year"],"owners":initial["owners"],"revision":0}),
                 json!([]),
             )
         }
+        "validate_event"
+            if region(districts, &p["region"]).is_some() && p.get("owner").is_some_and(known) =>
+        {
+            valid()
+        }
         "validate_state"
-            if s["map"] == MAP
-                && s["layout"] == LAYOUT
-                && s["year"] == y
-                && s["revision"].is_u64()
+            if s["map"] == initial["map"]
+                && s["layout"] == initial["layout"]
+                && s["year"] == initial["year"]
+                && s["revision"].as_u64().is_some_and(|n| n < 1 << 53)
                 && s["owners"].as_array().is_some_and(|a| {
-                    a.len() == DISTRICTS.len()
-                        && a.iter()
-                            .all(|v| v.as_u64().is_some_and(|n| n <= ids.len() as u64))
+                    a.len() == initial["owners"].as_array().unwrap().len()
+                        && a.iter().all(|v| {
+                            v.as_u64()
+                                .is_some_and(|n| n <= countries.as_array().unwrap().len() as u64)
+                        })
                 }) =>
         {
             valid()
         }
         "query" if r["message"]["name"] == "neighbors" => {
-            let Some(i) = region(p) else {
+            let ids = &geo["ids"];
+            let Some(i) = region(ids, p) else {
                 return reject("unknown region");
             };
-            read(json!(LINKS[i].iter().map(|n| IDS[*n]).collect::<Vec<_>>()))
+            let Some(links) = r["resources"]["links"][i].as_array() else {
+                return fault("missing neighbors");
+            };
+            read(json!(
+                links
+                    .iter()
+                    .map(|n| &ids[n.as_u64().unwrap() as usize])
+                    .collect::<Vec<_>>()
+            ))
         }
         "query" if query(r) => read(s.clone()),
         "query" => reject("expected {}"),
@@ -69,12 +67,12 @@ fn handle(r: &Value) -> Value {
             if p.as_object().map(|o| o.len()) != Some(2) || p.get("owner").is_none() {
                 return reject("expected region and owner");
             }
-            let Some(i) = district(&p["region"]) else {
+            let Some(i) = region(districts, &p["region"]) else {
                 return reject("unknown region");
             };
             let owner = if p["owner"].is_null() {
                 0
-            } else if let Some(j) = ids.iter().position(|id| p["owner"] == *id) {
+            } else if let Some(j) = region(countries, &p["owner"]) {
                 j + 1
             } else {
                 return reject("unknown country");

@@ -1,24 +1,22 @@
 import {useEffect, useRef, useState} from 'react'
 import type {PanelValues} from '../panelState.ts'
-import atlas from '../../../official plugins/atlas/data/earth.json'
-import early from '../../../official plugins/atlas/data/1820.json'
-import late from '../../../official plugins/atlas/data/1913.json'
-import url from '../../../official plugins/atlas/data/earth.polygons?url&no-inline'
+import {readDisplay, decodeJson, type DisplayResource} from '../resources.ts'
 import {layer, parseRegions, type Layer, type Point} from './geometry.ts'
 import type {mount} from './renderer.ts'
 import './atlas.css'
 
-const regions: Record<string,{name:string;terrain:string;neighbors:string[];coastal:boolean}> = atlas.regions
-const ids=Object.keys(regions)
-const districts=Object.entries(atlas.districts)
-const districtIndex=new Map(districts.flatMap(([,members],i)=>members.map(id=>[id,i] as const)))
-const districtOptions=ids.map(id=><option key={id} value={id}>{regions[id].name} · {id}</option>)
+type MapData={
+  id:string;version:number;width:number;height:number;sha256:string
+  regions:Record<string,{name:string;terrain:string;neighbors:string[];coastal:boolean}>
+  districts:Record<string,string[]>
+}
 const palette=['#dceddc','#afd6bb','#6bad99','#388477','#15504e']
 const noSelection:string[]=[]
 const empty='#c4cdca'
 type Country={name:string;color:string;capital:Point}
 type Engine=Awaited<ReturnType<typeof mount>>
 type Props={
+  layers:DisplayResource[]
   worldId:string
   populationId?:string
   values:PanelValues
@@ -26,26 +24,54 @@ type Props={
   transfer:(region:string,owner:string|null)=>void
 }
 
-async function geometry(){
-  const response=await fetch(url)
-  if(!response.ok)throw Error('地图读取失败 '+response.status)
-  const bytes=await response.arrayBuffer()
-  if(bytes.byteLength>16*1024*1024)throw Error('地图资源超过上限')
+async function load(){
+  const earth=(path:string)=>readDisplay({package:'official.map.earth',path})
+  const [metadata,opening,bytes]=await Promise.all([
+    earth('data/earth.json'),readDisplay({package:'official.scenario.1913',path:'data/countries.json'}),
+    earth('data/earth.polygons')
+  ])
+  const atlas:MapData=decodeJson(metadata)
+  const {map,layout,year,countries}:{map:string;layout:number;year:number;countries:Record<string,Country>}=decodeJson(opening)
+  if(map!==atlas.id||layout!==atlas.version||year!==1913||![atlas.width,atlas.height].every(n=>Number.isFinite(n)&&n>0))
+    throw Error('开局与地图不匹配')
+  for(const c of Object.values(countries))
+    if(typeof c.name!=='string'||!/^#[0-9a-f]{6}$/i.test(c.color)||![c.capital.x,c.capital.y].every(Number.isFinite))
+      throw Error('国家资料无效')
+  const {regions}=atlas
+  const ids=Object.keys(regions)
+  const districts=Object.entries(atlas.districts)
+  const districtIndex=new Map(districts.flatMap(([,members],i)=>members.map(id=>[id,i] as const)))
+  const districtOptions=ids.map(id=><option key={id} value={id}>{regions[id].name} · {id}</option>)
+  if(!ids.length||districtIndex.size!==ids.length||districts.flatMap(([,members])=>members).length!==ids.length||
+    ids.some(id=>!districtIndex.has(id)||typeof regions[id].name!=='string'||typeof regions[id].terrain!=='string'||
+      !regions[id].neighbors.every(n=>districtIndex.has(n))))throw Error('地图地区索引无效')
   const digest=await crypto.subtle.digest('SHA-256',bytes)
   if(Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')!==atlas.sha256)
     throw Error('地图文件摘要不符')
-  return parseRegions(JSON.parse(new TextDecoder().decode(bytes)),ids)
+  return {atlas,regions,ids,districts,districtIndex,districtOptions,countries,year,shapes:parseRegions(decodeJson(bytes),ids)}
 }
 
 function report(values:PanelValues,id:string){
   const result=values[id]
   return result&&'Applied' in result?result.Applied:null
 }
-function column(v:unknown):v is number[]{
-  return Array.isArray(v)&&v.length===districts.length&&v.every(n=>Number.isSafeInteger(n)&&n>=0)
+type Loaded=Awaited<ReturnType<typeof load>>
+export default function Atlas(props:Props){
+  const [data,setData]=useState<Loaded>()
+  const [error,setError]=useState('')
+  useEffect(()=>{
+    let closed=false
+    void load().then(value=>{if(!closed)setData(value)}).catch(e=>{if(!closed)setError(String(e?.reason??e))})
+    return ()=>{closed=true}
+  },[])
+  return data?<Ready {...props} data={data}/>:<p role="status">{error||'正在读取地图资源…'}</p>
 }
 
-export default function Atlas({values,worldId,populationId,busy,transfer}:Props){
+function Ready({values,worldId,populationId,busy,transfer,layers,data}:Props & {data:Loaded}){
+  const {atlas,regions,ids,districts,districtIndex,districtOptions,countries,year,shapes}=data
+  function column(v:unknown):v is number[]{
+    return Array.isArray(v)&&v.length===districts.length&&v.every(n=>Number.isSafeInteger(n)&&n>=0)
+  }
   const host=useRef<HTMLDivElement>(null)
   const [engine,setEngine]=useState<Engine>()
   const [error,setError]=useState('')
@@ -58,7 +84,7 @@ export default function Atlas({values,worldId,populationId,busy,transfer}:Props)
   useEffect(()=>{
     let closed=false, instance:Engine|undefined
     const container=host.current!
-    void Promise.all([import('./renderer.ts'),geometry()]).then(async ([renderer,shapes])=>{
+    void import('./renderer.ts').then(async renderer=>{
       if(closed)return
       instance=await renderer.mount(container,atlas,shapes,select,setHover)
       if(closed)instance.destroy()
@@ -67,10 +93,9 @@ export default function Atlas({values,worldId,populationId,busy,transfer}:Props)
     return ()=>{closed=true;instance?.destroy()}
   },[])
   const world=report(values,worldId), pop=populationId?report(values,populationId):null
-  const countries:Record<string,Country>=world?.year===1820?early.countries:late.countries
   const codes=Object.keys(countries)
   const owners=world?.owners
-  const valid=world&&world.map===atlas.id&&world.layout===atlas.version&&(world.year===1913||world.year===1820)&&column(owners)&&owners.every(n=>n<=codes.length)
+  const valid=world&&world.map===atlas.id&&world.layout===atlas.version&&world.year===year&&column(owners)&&owners.every(n=>n<=codes.length)
   const owner=(i:number)=>valid?codes[owners[i]-1]:undefined
   const population=pop&&pop.map===atlas.id&&pop.layout===atlas.version&&pop.year===world?.year&&column(pop.residents)&&column(pop.workers)
     ? {residents:pop.residents,workers:pop.workers}:null
@@ -91,8 +116,9 @@ export default function Atlas({values,worldId,populationId,busy,transfer}:Props)
   const index=selection?districtIndex.get(selection)!:-1
   const current=owner(index)
   const visibleOwner=hover?owner(districtIndex.get(hover)!):undefined
-  async function addLayer(file:File){
+  async function addLayer(source:File|DisplayResource){
     try{
+      const file=source instanceof File?source:new Blob([await readDisplay(source)])
       if(file.size>256*1024)throw Error('图层不能超过 256 KiB')
       setExtra(layer(JSON.parse(await file.text()),atlas.id,new Set(ids)))
       setMode('custom')
@@ -142,6 +168,7 @@ export default function Atlas({values,worldId,populationId,busy,transfer}:Props)
       </form>
     </article>}
     <details><summary>加载纯数据图层 · 本次显示</summary>
+      {layers.map(ref=><button key={ref.package+'/'+ref.path} onClick={()=>void addLayer(ref)}>{ref.package} · {ref.path}</button>)}
       <input type="file" aria-label="图层文件" accept=".json" onChange={e=>{
         const file=e.target.files?.[0];if(file)void addLayer(file);e.target.value=''
       }}/>
