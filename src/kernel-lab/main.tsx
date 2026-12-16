@@ -6,6 +6,7 @@ import { readDisplay, decodeJson } from './resources'
 import { Decisions, panelCall, queryPanel, type Panels } from './Panels'
 import { readPanels, refreshPanels, type PanelValues } from './panelState'
 import { Menu, type Page } from './Menu'
+import {version as officialVersion} from '../../official plugins/atlas/calendar.json'
 import './style.css'
 import './menu.css'
 
@@ -84,7 +85,7 @@ async function smoke() {
       for (const bytes of packages) await install(new Uint8Array(bytes))
       const available = (await list()).available
       if (available.some(m => m.id === 'official.scenario.1913')) {
-        await create(Object.fromEntries(official.map(id => [id, '3.0.0'])), {}, ['official.calendar'])
+        await create(defaultSelection(), {}, ['official.calendar'])
         const earth = {package:'official.map.earth', path:'data/earth.polygons'}
         const regions = Object.keys(decodeJson(await readDisplay(earth))).length
         const denied = await readDisplay({package:'official.population', path:'data/rates.json'})
@@ -183,7 +184,7 @@ async function smoke() {
   }
 }
 
-const defaultSelection=()=>Object.fromEntries(official.map(id=>[id,'3.0.0']))
+const defaultSelection=()=>Object.fromEntries(official.map(id=>[id,officialVersion]))
 function Client() {
   const [page,setPage]=useState<Page>('home')
   function go(next:Page){

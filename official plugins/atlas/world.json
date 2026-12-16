@@ -2,7 +2,7 @@
   "package_format": 2,
   "id": "official.world",
   "name": "世界",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "kernel_api": 1,
   "wasm_abi": 1,
   "profile": "wgss-core32-v1",
@@ -11,11 +11,11 @@
   "requires": [
     {
       "id": "official.map.earth",
-      "version": "3.0.0"
+      "version": "3.0.1"
     },
     {
       "id": "official.scenario.1913",
-      "version": "3.0.0"
+      "version": "3.0.1"
     }
   ],
   "commands": [

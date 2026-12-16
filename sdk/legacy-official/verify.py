@@ -22,7 +22,7 @@ def run(root, world):
     frames = [[], [dict(module_id=world, name="transfer", schema=1, payload={"amount": 2})], [], []]
     queries = [dict(module_id=key, name="report", schema=1, payload={}) for key in ids[1:]]
     spec = dict(format=1, profile=profile, frames=frames, queries=queries,
-                versions=dict.fromkeys(ids, "1.0.0"))
+                versions=dict.fromkeys(ids, "1.0.1"))
     path = root / "run.json"
     path.write_text(json.dumps(spec))
     trace = call("replay", root / "plugins", path)["trace"]

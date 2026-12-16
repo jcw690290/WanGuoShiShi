@@ -16,7 +16,7 @@ fn installed_world() {
     let mut p = profile(false);
     let mut versions: Versions = ["calendar", "world", "ai", "population", "ui"]
         .iter()
-        .map(|k| (format!("official.{k}"), "1.0.0".into()))
+        .map(|k| (format!("official.{k}"), "1.0.1".into()))
         .collect();
     p.config = versions.keys().map(|k| (k.clone(), json!({}))).collect();
     p.update_order = vec!["official.calendar".into(), "official.world".into()];
@@ -83,7 +83,7 @@ fn long_run() {
     let mut p = profile(false);
     let versions: Versions = ["calendar", "world", "ai", "population", "ui"]
         .iter()
-        .map(|k| (format!("official.{k}"), "1.0.0".into()))
+        .map(|k| (format!("official.{k}"), "1.0.1".into()))
         .collect();
     p.config = versions.keys().map(|k| (k.clone(), json!({}))).collect();
     p.update_order = vec!["official.calendar".into(), "official.world".into()];

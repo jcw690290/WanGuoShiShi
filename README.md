@@ -1,6 +1,6 @@
 # 万国史诗 · Epic of the World
 
-[下载安装包](https://github.com/jcw690290/WangGuoShiShi/releases) · [Windows 桌面启动](docs/launch.md#windows-桌面客户端) · [Android 客户端](docs/launch.md#android-原生客户端) · [各端启动与排错](docs/launch.md)
+[下载安装包](https://github.com/jcw690290/WanGuoShiShi/releases) · [Windows 桌面启动](docs/launch.md#windows-桌面客户端) · [Android 客户端](docs/launch.md#android-原生客户端) · [各端启动与排错](docs/launch.md)
 
 这里开发《万国史诗》的 Rust 模拟内核、Wasm 玩法插件、SDK 和 Tauri 桌面客户端。主菜单提供新游戏、插件、设置和存档。开发者可在「设置」中打开 Kernel Lab。新版还没有完整的 1913 战役。
 
@@ -8,7 +8,7 @@
 
 ## 启动桌面客户端
 
-有发布版时，从 [GitHub Releases](https://github.com/jcw690290/WangGuoShiShi/releases) 下载 Windows x64 安装包或 Android 8.0 及以上的 ARM APK。打开客户端后按[玩家指南](docs/plugins.md)导入插件。
+有发布版时，从 [GitHub Releases](https://github.com/jcw690290/WanGuoShiShi/releases) 下载 Windows x64 安装包或 Android 8.0 及以上的 ARM APK。打开客户端后按[玩家指南](docs/plugins.md)导入插件。
 
 ### 从源码运行
 

@@ -69,6 +69,7 @@ jobs:
           sh "sdk/legacy-official/build.sh"
           git diff --exit-code -- "sdk/legacy-official/packages"
           python3 "sdk/legacy-official/verify.py" target/debug/wgss-plugin
+          python3 sdk/verify_rebuild.py
           sh sdk/build.sh
           sh sdk/education/external.sh
           cargo test --locked -p wgss-wasm --test education -- --ignored

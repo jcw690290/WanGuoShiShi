@@ -78,6 +78,6 @@ cargo test --release --locked -p wgss-kernel-lab --test regions -- --ignored --n
 
 ### 恢复入口与迁移决定
 
-- 上轮 [00c7c91 的 CI](https://github.com/jcw690290/WangGuoShiShi/actions/runs/49138677879) 只覆盖原桌面存读档、教育扩展与简化负载。[7e7a120 的 CI](https://github.com/jcw690290/WangGuoShiShi/actions/runs/49308394501) 通过 Linux 桌面与[恢复迁移](recovery.md)相关测试。两次记录都早于共享预算回归。
+- 上轮 [00c7c91 的 CI](https://github.com/jcw690290/WanGuoShiShi/actions/runs/49138677879) 只覆盖原桌面存读档、教育扩展与简化负载。[7e7a120 的 CI](https://github.com/jcw690290/WanGuoShiShi/actions/runs/49308394501) 通过 Linux 桌面与[恢复迁移](recovery.md)相关测试。两次记录都早于共享预算回归。
 - 继续时先核对本地版本与 git log。已有示例包在 sdk/dist 时可直接跑 recovery.md 的两条测试和上面的 regions 测试。桌面环境需有 WebKitGTK 4.1，按 kernel-ci.yml 的 Tauri 两项 IPC 用例复验新检查点。
 - 分离组通过合成负载回归，完整分区逐步回写仍超预算。尚未验证冷字段的游戏内计算、全量开局、目标设备、产品最高倍速及真人独立作者。原版和存档由 Legacy 维护，暂不启动正式玩法迁移。

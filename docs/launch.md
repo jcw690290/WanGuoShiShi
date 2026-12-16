@@ -6,7 +6,7 @@
 | 在 Windows 上安装和试用玩法插件 | 新版《万国史诗》 | [Windows 安装和启动](#windows-桌面客户端) |
 | 在 Android 8.0 及以上的 ARM 手机上试用玩法插件 | 新版《万国史诗》 | [Android 安装和调试](#android-原生客户端) |
 
-Windows 安装包和 Android APK 通过 [GitHub Releases](https://github.com/jcw690290/WangGuoShiShi/releases) 提供，具体资产以发布页为准。iOS 暂无原生应用。浏览器战役和插件会话分别存档，不能互相导入。
+Windows 安装包和 Android APK 通过 [GitHub Releases](https://github.com/jcw690290/WanGuoShiShi/releases) 提供，具体资产以发布页为准。iOS 暂无原生应用。浏览器战役和插件会话分别存档，不能互相导入。
 
 ## 手机和电脑玩原版
 
@@ -35,7 +35,7 @@ npm.cmd run dev
 
 1. 安装 [Node.js 24 LTS](https://nodejs.org/) 和 [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)。在安装器中勾选「使用 C++ 的桌面开发」，确保包含 MSVC x64/x86 工具和 Windows SDK。
 2. 确认已安装 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。系统已有时可跳过。安装 [rustup](https://rustup.rs/)，选择默认 MSVC 工具链。更多说明见 [Tauri Windows 前置条件](https://v2.tauri.app/start/prerequisites/#windows)。
-3. [下载新版源码](https://github.com/jcw690290/WangGuoShiShi/archive/refs/heads/main.zip) 并解压。打开同时包含 `package.json`、`Cargo.toml`、`src-tauri` 的文件夹，在地址栏输入 `powershell` 并回车。安装工具后请重新开终端。
+3. [下载新版源码](https://github.com/jcw690290/WanGuoShiShi/archive/refs/heads/main.zip) 并解压。打开同时包含 `package.json`、`Cargo.toml`、`src-tauri` 的文件夹，在地址栏输入 `powershell` 并回车。安装工具后请重新开终端。
 
 ### 启动与复用
 
@@ -111,14 +111,16 @@ npm.cmd run tauri -- android dev
 
 首次正式发布前，在 GitHub 仓库的 **Settings → Secrets and variables → Actions** 配置 `ANDROID_KEYSTORE_BASE64`（PKCS#12 密钥库的 Base64）、`ANDROID_KEYSTORE_PASSWORD`（密钥库密码）、`ANDROID_KEY_ALIAS`（密钥别名）和 `ANDROID_KEY_PASSWORD`（密钥密码）。妥善离线备份密钥库，后续版本沿用同一签名。将 `src-tauri/tauri.conf.json` 的应用版本设为本次版本，并推送对应标签，例如 `v0.1.0`。两边构建都成功且 Android 包通过签名、最低版本和架构检查后，工作流会把两个文件发布到同一条 Release。
 
+如果已经发布过正式 APK，请沿用原签名密钥。新密钥不能直接覆盖旧签名的安装。Base64 编码后的密钥库与原文件同样敏感，请勿粘贴到聊天、日志或提交记录中。
+
 如果还没有发布密钥，可在仓库目录外用 JDK 自带的 `keytool` 生成。下例适用于 Windows PowerShell，使用已登录且能管理该仓库 Secrets 的 GitHub CLI。生成时设置一个密码，最后两次提示都填这个密码。
 
 ```powershell
-keytool -genkeypair -storetype PKCS12 -keystore wgss-android-release.p12 -alias wgss-release -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=WGSS Kernel Lab"
-[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path wgss-android-release.p12).Path)) | gh secret set ANDROID_KEYSTORE_BASE64 --repo jcw690290/WangGuoShiShi
-gh secret set ANDROID_KEY_ALIAS --body wgss-release --repo jcw690290/WangGuoShiShi
-gh secret set ANDROID_KEYSTORE_PASSWORD --repo jcw690290/WangGuoShiShi
-gh secret set ANDROID_KEY_PASSWORD --repo jcw690290/WangGuoShiShi
+keytool -genkeypair -storetype PKCS12 -keystore wgss-android-release.p12 -alias wgss-release -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Epic of the World"
+[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path wgss-android-release.p12).Path)) | gh secret set ANDROID_KEYSTORE_BASE64 --repo jcw690290/WanGuoShiShi
+gh secret set ANDROID_KEY_ALIAS --body wgss-release --repo jcw690290/WanGuoShiShi
+gh secret set ANDROID_KEYSTORE_PASSWORD --repo jcw690290/WanGuoShiShi
+gh secret set ANDROID_KEY_PASSWORD --repo jcw690290/WanGuoShiShi
 ```
 
 ## 验证范围

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="sky" cx="50%" cy="32%" r="76%">
+      <stop stop-color="#26496a"/><stop offset="1" stop-color="#071523"/>
+    </radialGradient>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#fff0af"/><stop offset=".6" stop-color="#efbf68"/><stop offset="1" stop-color="#ce8337"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="102" fill="url(#sky)"/>
+  <rect x="19" y="19" width="474" height="474" rx="85" fill="none" stroke="#c09555" stroke-width="5"/>
+  <g fill="url(#gold)">
+    <path d="M90 185l103 63 63-118 63 118 103-63-46 158H136z"/>
+    <rect x="139" y="357" width="234" height="23" rx="7"/>
+    <circle cx="256" cy="108" r="20"/>
+    <circle cx="82" cy="165" r="16"/><circle cx="430" cy="165" r="16"/>
+  </g>
+  <path fill="#ffe6a5" d="M90 185l103 63-57 95zm332 0-103 63 57 95z"/>
+  <path fill="#bd783a" d="M256 218l33 59-33 45-33-45z"/>
+  <path fill="#a63829" d="M256 230l24 46-24 34-24-34z"/>
+  <path fill="#ee7450" d="M256 230v46h-24z"/>
+</svg>
