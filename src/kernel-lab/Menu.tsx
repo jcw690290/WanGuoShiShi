@@ -1,5 +1,7 @@
 import {useEffect, useState} from 'react'
 import {invoke, isTauri} from '@tauri-apps/api/core'
+import {isLayout,uiKey,type ModuleInfo} from './layout'
+import {groupPlugins} from './pluginTags'
 import {Landscape} from './Landscape'
 import type {Summary,Selection} from './main'
 
@@ -20,11 +22,14 @@ type Props={
   page:Exclude<Page,'game'|'lab'>; go:(page:Page)=>void; busy:boolean; error:string; notice:string
   info?:Summary; selection:Selection; change:(id:string,version:string,updates:boolean)=>void
   reset:()=>void; start:()=>Promise<void>; install:(file:File)=>Promise<void>
+  ui?:ModuleInfo; chooseUI:(key:string)=>void
   map:boolean; toggleMap:()=>void
   run:(label:string,action:()=>Promise<unknown>)=>Promise<void>
 }
 
-export function Menu({page,go,busy,error,notice,info,selection,change,reset,start,install,map,toggleMap,run}:Props){
+export function Menu({page,go,busy,error,notice,info,selection,change,reset,start,install,map,toggleMap,run,ui,chooseUI}:Props){
+  const [category,setCategory]=useState('')
+  const groups=groupPlugins(info?.available??[])
   const [slots,setSlots]=useState<(number|null)[]>([])
   const [warning,setWarning]=useState('')
   const [confirm,setConfirm]=useState<number>()
@@ -35,6 +40,7 @@ export function Menu({page,go,busy,error,notice,info,selection,change,reset,star
     setConfirm(undefined)
     setWarning('')
     setSlots([])
+    setCategory('')
     if((page==='save'||page==='saves')&&isTauri()){
       let active=true
       invoke<(number|null)[]>('list_saves').then(v=>{if(active)setSlots(v)})
@@ -65,7 +71,7 @@ export function Menu({page,go,busy,error,notice,info,selection,change,reset,star
   const missing=info?.available.filter(m=>selection[m.id]===m.version).flatMap(m=>
     (m.requires??[]).filter(([id,v])=>selection[id]!==v).map(([id,v])=>(m.name??m.id)+' 需要 '+id+' '+v))??[]
   const standalone=!isTauri()
-  return <main className={'menu'+(large?' large':'')}>
+  return <main className={'menu'+(large?' large':'')+(page==='plugins'?' plugin-page':'')}>
     <Landscape/>
     <div className="frame" aria-hidden><i/><i/><i/><i/></div>
     {page==='home'?<>
@@ -89,23 +95,44 @@ export function Menu({page,go,busy,error,notice,info,selection,change,reset,star
       <fieldset disabled={busy} key={page}>
         {page==='start'&&<>
           {selection['official.scenario.1913']?<><h2>1913 年</h2><p>47 个国家　·　660 个行政州</p></>:<h2>自定义开局</h2>}
+          <p>{ui?'游戏界面 · '+(ui.name??ui.id):'请先导入游戏界面插件'}</p>
           <button className="row" onClick={()=>go('plugins')}>已选 {count} 个插件 <span>调整 ›</span></button>
           {missing.length>0&&<p role="alert">{missing.join('，')}</p>}
           {live&&<p role="alert">开始新游戏会替换当前进度，请先保存。</p>}
-          <button className="primary" disabled={!count||!!missing.length||standalone} onClick={start}>{live?'替换当前游戏并开始':'开始游戏'}</button>
+          <button className="primary" disabled={!ui||!count||!!missing.length||standalone} onClick={start}>{live?'替换当前游戏并开始':'开始游戏'}</button>
         </>}
         {page==='plugins'&&<>
-          <div className="actions"><button onClick={reset}>恢复官方组合</button>
+          <div className="actions">
+            <select aria-label="插件分类" value={category} onChange={e=>setCategory(e.target.value)}>
+              <option value="">全部分类（{info?.available.length??0}）</option>
+              {groups.map(([tag,items])=><option key={tag} value={tag}>{tag}（{items.length}）</option>)}
+            </select>
+            <button onClick={reset}>恢复官方组合</button>
             <label>导入插件<input disabled={standalone} type="file" accept=".wgss-plugin" onChange={e=>{
-              const file=e.target.files?.[0];e.target.value='';if(file)void install(file)
-            }}/></label></div>
-          <p>已选 {count} 项 · 下次新游戏生效</p>
-          {info?.available.map(m=><label key={m.id+m.version} className="row">
-            <input type="checkbox" checked={selection[m.id]===m.version} onChange={e=>change(m.id,e.target.checked?m.version:'',m.updates)}/>
-            <span>{m.name??m.id}<small>{m.id} · {m.version}</small></span>
-            <em>{({mixed:'混合',data:'数据',code:'代码'} as Record<string,string>)[m.identity?.kind??'code']}</em>
-          </label>)}
-          <button className="primary" disabled={standalone} onClick={()=>go('start')}>前往新游戏</button>
+              const file=e.target.files?.[0];e.target.value='';if(file)void install(file).then(()=>setCategory(''))
+            }}/></label>
+          </div>
+          <div key={category} className="plugin-list" role="region" tabIndex={0} aria-label="插件列表">
+            {groups.filter(([tag])=>!category||tag===category).map(([tag,items])=>
+              <div className="plugin-group" key={tag}>
+                <h2>{tag}<small>{items.length}</small></h2>
+                {items.map(m=>{
+                  const layout=isLayout(m)
+                  const selected=layout?!!ui&&uiKey(ui)===uiKey(m):selection[m.id]===m.version
+                  return <label key={uiKey(m)} className="row">
+                    <input type={layout?'radio':'checkbox'} name={layout?'game-ui':undefined}
+                      checked={selected} onChange={e=>layout?chooseUI(uiKey(m)):change(m.id,e.target.checked?m.version:'',m.updates)}/>
+                    <span>{m.name??m.id}<small>{m.id} · {m.version}</small></span>
+                    <em>{layout?'游戏界面':({mixed:'混合',data:'数据',code:'代码'} as Record<string,string>)[m.identity?.kind??'code']}</em>
+                  </label>
+                })}
+              </div>)}
+            {!groups.length&&!busy&&<p>暂无已安装插件</p>}
+          </div>
+          <div className="plugin-bottom">
+            <span>已选 {count} 项 · 下次新游戏生效</span>
+            <button className="primary" disabled={standalone} onClick={()=>go('start')}>前往新游戏</button>
+          </div>
         </>}
         {page==='settings'&&<>
           <label className="row"><input type="checkbox" checked={large} onChange={()=>{localStorage.setItem('menu-large',String(!large));setLarge(!large)}}/>放大菜单文字</label>

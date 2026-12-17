@@ -121,11 +121,30 @@ impl Catalog {
         self.register(p)?;
         Ok(identity)
     }
+    /// Read a public definition from a data-only package outside a simulation.
+    pub fn display_definition(&self, id: &str, version: &str, path: &str) -> Result<&[u8]> {
+        let p = self
+            .packages
+            .get(&(id.to_owned(), version.to_owned()))
+            .context("missing package")?;
+        ensure!(
+            p.identity["kind"] == "data" && p.meta.requires.is_empty(),
+            "expected standalone data"
+        );
+        let file = p.resources.get(path).context("missing definition")?;
+        ensure!(
+            file.access == package::Access::Display,
+            "expected public definition"
+        );
+        Ok(&file.bytes)
+    }
+
     pub fn list(&self) -> Vec<Value> {
         let mut result: Vec<_> = self.builtins.iter().map(|(m, _)| json!(m)).collect();
         for p in self.packages.values() {
             let mut item = json!(p.meta);
             item["name"] = json!(p.name);
+            item["tag"] = json!(p.tag);
             item["panel"] = json!(p.panel);
             item["identity"] = p.identity.clone();
             item["display"] = json!(

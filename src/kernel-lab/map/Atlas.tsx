@@ -16,6 +16,7 @@ const empty='#c4cdca'
 type Country={name:string;color:string;capital:Point}
 type Engine=Awaited<ReturnType<typeof mount>>
 type Props={
+  sea?:string
   layers:DisplayResource[]
   worldId:string
   populationId?:string
@@ -67,7 +68,7 @@ export default function Atlas(props:Props){
   return data?<Ready {...props} data={data}/>:<p role="status">{error||'正在读取地图资源…'}</p>
 }
 
-function Ready({values,worldId,populationId,busy,transfer,layers,data}:Props & {data:Loaded}){
+function Ready({values,worldId,populationId,busy,transfer,layers,data,sea}:Props & {data:Loaded}){
   const {atlas,regions,ids,districts,districtIndex,districtOptions,countries,year,shapes}=data
   function column(v:unknown):v is number[]{
     return Array.isArray(v)&&v.length===districts.length&&v.every(n=>Number.isSafeInteger(n)&&n>=0)
@@ -86,12 +87,12 @@ function Ready({values,worldId,populationId,busy,transfer,layers,data}:Props & {
     const container=host.current!
     void import('./renderer.ts').then(async renderer=>{
       if(closed)return
-      instance=await renderer.mount(container,atlas,shapes,select,setHover)
+      instance=await renderer.mount(container,atlas,shapes,select,setHover,sea)
       if(closed)instance.destroy()
       else setEngine(instance)
     }).catch(e=>{if(!closed)setError(String(e))})
     return ()=>{closed=true;instance?.destroy()}
-  },[])
+  },[sea])
   const world=report(values,worldId), pop=populationId?report(values,populationId):null
   const codes=Object.keys(countries)
   const owners=world?.owners
@@ -144,13 +145,12 @@ function Ready({values,worldId,populationId,busy,transfer,layers,data}:Props & {
       </div>
       {hover&&<span className="atlas-hover">{regions[hover].name}{visibleOwner?' · '+countries[visibleOwner].name:''}</span>}
     </div>
-    {metric?<small>0 {palette.map(c=><i key={c} style={{background:c}}/>)} {max.toLocaleString()} 人</small>
-      :<small><i style={{background:empty}}/>{mode==='custom'?'未标注':'无主州'}　{markers?'● 首都':''}</small>}
     <select aria-label="选择地区" value={selection??''} onChange={e=>select(e.target.value||null)}>
       <option value="">点击地图或选择地区</option>
       {districtOptions}
     </select>
     {selection&&valid&&<article>
+      <button className="dismiss" aria-label="关闭地区" onClick={()=>select(null)}>×</button>
       <strong>{regions[selection].name} · {current?countries[current].name:'无主州'}</strong>
       <p>{regions[selection].terrain}　{regions[selection].coastal?'沿海':'内陆'}
         {population&&<>　人口 {population.residents[index].toLocaleString()}　劳动力 {population.workers[index].toLocaleString()}</>}</p>
@@ -167,13 +167,17 @@ function Ready({values,worldId,populationId,busy,transfer,layers,data}:Props & {
         <button disabled={busy}>更改归属</button>
       </form>
     </article>}
-    <details><summary>加载纯数据图层 · 本次显示</summary>
-      {layers.map(ref=><button key={ref.package+'/'+ref.path} onClick={()=>void addLayer(ref)}>{ref.package} · {ref.path}</button>)}
-      <input type="file" aria-label="图层文件" accept=".json" onChange={e=>{
-        const file=e.target.files?.[0];if(file)void addLayer(file);e.target.value=''
-      }}/>
-      {fileError&&<p role="alert">{fileError}</p>}
+    <details className="legend"><summary>图例与图层</summary>
+      <div>
+        {metric?<small>0 {palette.map(c=><i key={c} style={{background:c}}/>)} {max.toLocaleString()} 人</small>
+          :<small><i style={{background:empty}}/>{mode==='custom'?'未标注':'无主州'}　{markers?'● 首都':''}</small>}
+        {layers.map(ref=><button key={ref.package+'/'+ref.path} onClick={()=>void addLayer(ref)}>{ref.package} · {ref.path}</button>)}
+        <input type="file" aria-label="图层文件" accept=".json" onChange={e=>{
+          const file=e.target.files?.[0];if(file)void addLayer(file);e.target.value=''
+        }}/>
+        {fileError&&<p role="alert">{fileError}</p>}
+        <small>MapChart.net · MapChart Map · 已转换及重新着色 · CC BY-SA 4.0</small>
+      </div>
     </details>
-    <small>MapChart.net · MapChart Map · 已转换及重新着色 · CC BY-SA 4.0</small>
   </section>
 }

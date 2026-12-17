@@ -166,6 +166,8 @@ struct Header {
     package_format: u32,
     id: String,
     name: String,
+    #[serde(default = "legacy_tag")]
+    tag: String,
     version: String,
     kernel_api: u32,
     wasm_abi: u32,
@@ -227,6 +229,10 @@ fn declarations(list: Vec<Declaration>) -> Result<Vec<(String, u32)>> {
         })
         .collect()
 }
+fn legacy_tag() -> String {
+    "其他".into()
+}
+
 impl Header {
     fn manifest(self) -> Result<Manifest> {
         ensure!(
@@ -241,6 +247,15 @@ impl Header {
         ensure!(
             id(&self.id) && valid(&self.name) && valid(&self.version) && self.state_schema > 0,
             "invalid manifest identity"
+        );
+        ensure!(
+            (1..=16).contains(&self.tag.chars().count())
+                && self.tag.chars().any(char::is_alphanumeric)
+                && self
+                    .tag
+                    .chars()
+                    .all(|c| c.is_alphanumeric() || matches!(c, '-' | '_')),
+            "invalid plugin tag"
         );
         semver::Version::parse(&self.version)?;
         ensure!(
@@ -320,6 +335,7 @@ pub struct Package {
     pub panel: Option<crate::Panel>,
     pub meta: Manifest,
     pub name: String,
+    pub tag: String,
     pub identity: Value,
     code: Option<Vec<u8>>,
     pub resources: BTreeMap<String, Resource>,
@@ -440,6 +456,7 @@ impl Package {
         let rng = h.capabilities.iter().any(|c| c == "random");
         let panel = h.panel.clone();
         let name = h.name.clone();
+        let tag = h.tag.clone();
         let meta = h.manifest()?;
         if let Some(ui) = &panel {
             ui.validate(&meta)?;
@@ -457,6 +474,7 @@ impl Package {
             meta,
             panel,
             name,
+            tag,
             identity,
             code,
             resources,

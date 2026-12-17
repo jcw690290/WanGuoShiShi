@@ -1,0 +1,111 @@
+.workspace {
+  height:100vh;height:100dvh;max-width:none;padding:0;display:flex;flex-direction:column;
+  overflow:hidden;color:var(--ink);background:var(--paper);position:relative;
+  --edge:clamp(8px,1.3vw,20px);
+}
+.workspace[data-bar=bottom]{flex-direction:column-reverse}
+.workspace>header,.workspace dialog>header{
+  color:var(--text);background:var(--bar);padding:8px var(--edge);flex-wrap:nowrap;
+  gap:clamp(5px,1vw,16px);border-bottom:3px double var(--gold);white-space:nowrap;overflow:auto
+}
+.workspace[data-bar=bottom]>header{border-bottom:none;border-top:3px double var(--gold)}
+.insignia,.timeline{display:flex;align-items:center;gap:12px}
+.insignia span{display:grid;place-items:center;width:36px;height:36px;color:var(--gold);border:3px double;font: bold 22px "Zhuque Fangsong",serif}
+.insignia b{font: bold 23px "Zhuque Fangsong",serif;letter-spacing:.12em}
+.workspace [data-control=clock]{margin-inline:auto}
+.timeline small{color:var(--gold)}
+.timeline time{font-size:17px;font-weight:bold;font-variant-numeric:tabular-nums}
+.workspace button,.workspace select,.workspace .atlas select,.workspace .legend summary{
+  font:inherit;padding:7px 12px;border:1px solid var(--line);border-radius:8px;
+  background:var(--paper);color:var(--ink);min-height:38px
+}
+.workspace header button,.timeline select{background:var(--bar);color:var(--text);border-color:var(--gold)}
+.workspace .advance,.workspace button:hover:not(:disabled){background:var(--gold);color:var(--ink);border-color:var(--gold)}
+.workspace .advance:hover:not(:disabled){filter:brightness(1.1)}
+.workspace .stage{position:relative;flex:1;min-height:0;overflow:auto}
+.workspace .atlas,.workspace .atlas-screen{height:100%;border:0;border-radius:0;margin:0;padding:0;background:var(--sea);display:block}
+.workspace .atlas{position:relative;overflow:hidden}
+.workspace .atlas header,.workspace .atlas>select,.workspace .legend,.workspace .atlas article,.workspace .atlas-camera{
+  position:absolute;z-index:1;display:flex;gap:6px;align-items:center;flex-wrap:nowrap
+}
+.workspace .atlas header{left:var(--edge);bottom:var(--edge)}
+.workspace .atlas header h2{display:none}
+.workspace .atlas header label,.workspace .atlas-hover,.workspace .atlas-screen p{
+  background:var(--paper);padding:8px;border-radius:7px;accent-color:var(--bar)
+}
+.workspace .atlas header select{width:8em}
+.workspace .atlas>select{top:var(--edge);right:var(--edge);width:min(220px,36vw)}
+.workspace .atlas-camera{right:var(--edge);bottom:var(--edge)}
+.workspace .legend{left:calc(var(--edge) + 8em + 84px);bottom:var(--edge)}
+.workspace .legend summary{list-style:none;cursor:pointer}
+.workspace .legend>div,.workspace .atlas article{
+  position:absolute;background:var(--paper);padding:16px;border:1px solid var(--line);border-radius:10px;
+  bottom:calc(100% + 8px);left:0;width:min(390px,80vw);overflow:auto;max-height:calc(100dvh - 145px);
+  box-shadow:0 10px 28px #1f302d38;overflow-wrap:anywhere
+}
+.workspace .legend>div{left:calc(-8em - 84px);grid-template-columns:minmax(0,1fr)}
+.workspace .atlas article{display:block;left:var(--edge);bottom:calc(var(--edge) + 54px)}
+.workspace .atlas article strong{font-size:18px}
+.workspace .atlas article p{margin:9px 0}
+.workspace .atlas .dismiss{min-height:30px;font-size:18px}
+.workspace .legend[open]{z-index:3}
+.workspace .atlas .atlas-hover,.workspace .atlas-screen p{top:var(--edge);left:var(--edge)}
+.workspace[data-layers=top] .atlas header,.workspace[data-layers=top] .legend{bottom:auto;top:var(--edge)}
+.workspace[data-layers=top] .legend>div{bottom:auto;top:calc(100% + 8px)}
+.workspace[data-layers=top] .atlas-hover,.workspace[data-layers=top] .atlas-screen p{top:68px}
+.workspace dialog{
+  width:min(640px,95vw);max-width:none;height:100%;max-height:none;padding:0;border:none;
+  background:var(--paper);color:var(--ink);margin:0 0 0 auto
+}
+.workspace dialog[data-side=left]{margin:0 auto 0 0}
+.workspace dialog::backdrop{background:#16171166}
+.workspace dialog>header{position:sticky;top:0}
+.workspace dialog>header strong{font-size:21px;letter-spacing:.18em}
+.workspace .decisions{margin:0;background:transparent;border:none}
+.workspace .decisions>header{margin-bottom:14px}
+.workspace .decisions article{background:#ffffff60;border:1px solid var(--line);border-top:3px solid var(--gold)}
+.workspace small{color:inherit}
+.workspace .decisions dl div{border-color:var(--line)}
+.workspace output{position:absolute;left:50%;top:19%;transform:translateX(-50%);z-index:4;background:var(--paper);padding:8px 16px;border-radius:6px;pointer-events:none}
+@media(max-width:970px){
+  .workspace{font-size:14px}
+  .insignia b,.timeline small{display:none}
+  .timeline{gap:6px}
+  .workspace button,.workspace select,.workspace .atlas select,.workspace .legend summary{padding:5px 8px;min-height:34px}
+  .workspace>header{padding-block:5px}
+  .timeline time{font-size:14px}
+  .workspace .legend{left:calc(var(--edge) + 8em + 78px)}
+  .workspace .legend>div{left:calc(-8em - 78px)}
+}
+@media(max-width:620px){
+  .workspace{font-size:12px}
+  .workspace [data-control=brand]{display:none}
+  .timeline time{font-size:12px}
+  .workspace>header{padding-inline:4px}
+  .workspace button,.workspace select,.workspace .atlas select,.workspace .legend summary{padding:4px}
+  .workspace .atlas-camera{gap:3px}
+  .workspace .atlas-camera button{min-width:30px}
+}
+.workspace .decisions article>small{display:none}
+.workspace .decisions header button{background:var(--paper);color:var(--ink);border-color:var(--line)}
+.workspace .atlas header label{display:flex;align-items:center;gap:3px}
+.workspace .atlas header input{margin:0}
+.workspace .atlas header label{min-height:38px}
+.workspace .atlas>select{width:min(188px,34vw)}
+@media(max-height:500px){
+  .workspace .atlas header label{min-height:34px;padding-block:4px}
+  .workspace .atlas-canvas{bottom:38px}
+  .workspace .atlas header,.workspace .atlas-camera,.workspace .legend{bottom:5px}
+  .workspace .atlas>select{top:5px}
+}
+.timeline time strong{color:var(--gold)}
+@media(max-width:740px){
+  .workspace [data-control=brand]{display:none}
+  .timeline{gap:4px}
+  .timeline time{font-size:13px}
+  .workspace .timeline select{padding-inline:3px}
+}
+@media(max-width:640px){
+  .workspace>header{flex-wrap:wrap;justify-content:center}
+  .workspace [data-control=clock]{margin-inline:0}
+}

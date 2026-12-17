@@ -1,17 +1,18 @@
 {
   "package_format": 2,
   "id": "official.calendar",
+  "tag": "历法",
   "name": "公历",
-  "version": "3.0.1",
+  "version": "3.1.0",
   "kernel_api": 1,
   "wasm_abi": 1,
   "profile": "wgss-core32-v1",
-  "state_schema": 2,
+  "state_schema": 3,
   "entry": "plugin.wasm",
   "requires": [
     {
       "id": "official.scenario.1913",
-      "version": "3.0.1"
+      "version": "3.1.0"
     }
   ],
   "commands": [],
@@ -48,6 +49,10 @@
       "date": {
         "zh": "年月日",
         "en": "Date"
+      },
+      "ticks": {
+        "zh": "累计 tick",
+        "en": "Elapsed ticks"
       }
     }
   },
@@ -56,7 +61,8 @@
       "package": "official.scenario.1913",
       "path": "data/year.json",
       "on": [
-        "init"
+        "init",
+        "query"
       ]
     }
   }

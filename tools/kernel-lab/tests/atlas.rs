@@ -34,7 +34,7 @@ fn historical_atlas() {
             "scenario.1913",
         ]
         .iter()
-        .map(|id| (format!("official.{id}"), "3.0.1".into()))
+        .map(|id| (format!("official.{id}"), "3.1.0".into()))
         .collect();
         p.update_order = vec!["official.calendar".into()];
         p.config = versions.keys().map(|id| (id.clone(), json!({}))).collect();
@@ -99,9 +99,28 @@ fn historical_atlas() {
             .get("Applied")
             .is_some()
         );
+        for tick in 0..=4 {
+            let time = report(&mut s, "calendar");
+            assert_eq!(time["ticks"], tick);
+            assert_eq!(time["tick_in_day"], tick % 4);
+            assert_eq!(time["date"], 19130101 + tick / 4);
+            assert_eq!(time["ticks_per_day"], 4);
+            s.step().unwrap();
+        }
+        // Restore at 06:00, then again at midnight with a pending month event.
         let mut restored = c.restore(s.snapshot().unwrap()).unwrap();
-        for a in [&mut s, &mut restored] {
-            for _ in 0..33 {
+        for (i, a) in [&mut s, &mut restored].into_iter().enumerate() {
+            for _ in 5..124 {
+                a.step().unwrap();
+            }
+            assert_eq!(report(a, "calendar")["date"], 19130201);
+            assert_eq!(report(a, "population")["months"], 0);
+            if i == 1 {
+                *a = c.restore(a.snapshot().unwrap()).unwrap();
+            }
+            a.step().unwrap();
+            assert_eq!(report(a, "population")["months"], 1);
+            for _ in 125..132 {
                 a.step().unwrap();
             }
             assert_eq!(report(a, "ui")["transfers"], 1);
@@ -150,14 +169,14 @@ fn atlas_load() {
         "scenario.1913",
     ]
     .iter()
-    .map(|id| (format!("official.{id}"), "3.0.1".into()))
+    .map(|id| (format!("official.{id}"), "3.1.0".into()))
     .collect();
     p.update_order = vec!["official.calendar".into()];
     p.config = versions.keys().map(|id| (id.clone(), json!({}))).collect();
     let mut s = c.create(p, &versions).unwrap();
     let mut times = vec![];
-    for i in 0..1200 {
-        if i == 31 {
+    for i in 0..4800 {
+        if i == 124 {
             for _ in 0..4 {
                 for owner in ["country_29", "country_01"] {
                     let result =
@@ -177,7 +196,7 @@ fn atlas_load() {
     let size = serde_json::to_vec(&snapshot).unwrap().len();
     println!(
         "1200 days: P95 {:?}, {} bytes {}",
-        times[1139],
+        times[4559],
         size,
         json!(s.usage())
     );

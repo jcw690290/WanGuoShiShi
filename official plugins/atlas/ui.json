@@ -1,8 +1,9 @@
 {
   "package_format": 2,
   "id": "official.ui",
+  "tag": "界面",
   "name": "地图动态",
-  "version": "3.0.1",
+  "version": "3.1.0",
   "kernel_api": 1,
   "wasm_abi": 1,
   "profile": "wgss-core32-v1",

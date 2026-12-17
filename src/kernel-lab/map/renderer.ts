@@ -8,10 +8,10 @@ const mid = (a:Point,b:Point) => ({x:(a.x+b.x)/2,y:(a.y+b.y)/2})
 const dist = (a:Point,b:Point) => Math.hypot(a.x-b.x,a.y-b.y)
 
 export async function mount(host:HTMLElement, size:Size, regions:Region[], select:(id:string|null)=>void,
-  hover:(id:string|null)=>void) {
+  hover:(id:string|null)=>void, sea?:string) {
   const app = new Application()
   await app.init({ preference:'webgl', autoStart:false, antialias:true, autoDensity:true,
-    resolution:Math.min(devicePixelRatio,2), background:0xdcebed })
+    resolution:Math.min(devicePixelRatio,2), background:sea??0xdcebed })
   const canvas=app.canvas
   host.append(canvas)
   const root=app.stage.addChild(new Container({eventMode:'none'}))
