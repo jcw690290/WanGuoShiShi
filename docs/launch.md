@@ -3,8 +3,8 @@
 | 你想做什么 | 使用哪个版本 | 从哪里开始 |
 | --- | --- | --- |
 | 在 Android 手机、iPhone 或 Windows 上玩 1913 战役 | 浏览器原版 | [在线游玩](https://wgss.vercel.app/) · [存档与本地启动](#手机和电脑玩原版) |
-| 在 Windows 上安装和试用玩法插件 | 新版 WGSS Kernel Lab | [Windows 安装和启动](#windows-桌面客户端) |
-| 在 Android 8.0 及以上的 ARM 手机上试用玩法插件 | 新版 WGSS Kernel Lab | [Android 安装和调试](#android-原生客户端) |
+| 在 Windows 上安装和试用玩法插件 | 新版《万国史诗》 | [Windows 安装和启动](#windows-桌面客户端) |
+| 在 Android 8.0 及以上的 ARM 手机上试用玩法插件 | 新版《万国史诗》 | [Android 安装和调试](#android-原生客户端) |
 
 Windows 安装包和 Android APK 通过 [GitHub Releases](https://github.com/jcw690290/WanGuoShiShi/releases) 提供，具体资产以发布页为准。iOS 暂无原生应用。浏览器战役和插件会话分别存档，不能互相导入。
 
@@ -29,7 +29,7 @@ npm.cmd run dev
 
 用这条路径运行插件和内核验证。示例适用于 Windows 10/11 x64。若只想玩 1913 战役，直接使用上方网页。
 
-在发布页下载 `WGSS-Kernel-Lab-Setup-x64.exe`，双击安装，再从开始菜单打开 **WGSS Kernel Lab**。缺少 WebView2 时，安装器会联网下载。客户端打开后即可[导入插件](plugins.md)。
+在发布页下载 `WGSS-Kernel-Lab-Setup-x64.exe`，双击安装，再从开始菜单打开 **万国史诗**。缺少 WebView2 时，安装器会联网下载。客户端打开后即可[导入插件](plugins.md)。
 
 ### 从源码运行的准备工作
 
@@ -46,9 +46,9 @@ npm.cmd ci
 npm.cmd run lab
 ```
 
-首次启动会按 [rust-toolchain.toml](../rust-toolchain.toml) 下载 Rust 工具链、构建前端并编译宿主。等待「万国史诗 · 内核验证」窗口出现。以后在同一目录执行 `npm.cmd run lab` 即可。拉取代码后若依赖锁文件变化，先重新执行 `npm.cmd ci`。
+首次启动会按 [rust-toolchain.toml](../rust-toolchain.toml) 下载 Rust 工具链、构建前端并编译宿主。等待「万国史诗」窗口出现。以后在同一目录执行 `npm.cmd run lab` 即可。拉取代码后若依赖锁文件变化，先重新执行 `npm.cmd ci`。
 
-**检查启动是否成功**　保留内置计数器和观察者，点击「新建会话」，增加 7，再「推进一步」。观察记录出现 7 即可继续[导入插件](plugins.md)。不需要先安装示例包。
+**检查启动是否成功**　点击「新游戏」「开始游戏」，检查 1913 年地图，推进一天。返回主菜单后可继续[导入插件](plugins.md)。不需要先安装示例包。
 
 要生成可重复启动的本机优化版，先完成上述依赖安装，再执行以下命令。默认目标目录下可双击 `wgss-host.exe`，保留同目录的运行库。
 
@@ -65,9 +65,13 @@ cargo build --release --locked --manifest-path src-tauri/Cargo.toml
 | 提示缺少 dist-lab | 先在仓库根目录运行 `npm.cmd run lab:build`，再构建 Rust 宿主 |
 | 只有网页或看不到「插件与会话」 | 检查是否下载了新版仓库，使用 `npm.cmd run lab`。单独打开 HTML 无法调用原生接口 |
 
+## 客户端显示
+
+《万国史诗》（Epic of the World）仅提供横屏界面。竖向窗口中只显示旋转提示，切回横屏后继续当前会话。主菜单按实际经过的时间播放 12 分钟的昼夜循环，系统开启减少动态效果时停留在清晨。主标题用朱雀仿宋，其余中文用霞鹜文楷。英文优先使用本机 Georgia，未安装时使用系统衬线字体。[字体来源和许可](../src/kernel-lab/public/fonts/README.md)。
+
 ## Android 原生客户端
 
-在发布页下载 `WGSS-Kernel-Lab-android-arm.apk`。同一份 APK 支持 32 位和 64 位 ARM 手机，最低为 Android 8.0（API 26）。系统如提示授权，允许下载 APK 的浏览器或文件管理器安装应用。若界面无法显示，请更新手机上的 Android System WebView 或提供 WebView 的 Chrome，再重新打开应用。把 `.wgss-plugin` 文件存到手机，在应用里点「导入本地插件包」，勾选玩法并新建会话。
+在发布页下载 `WGSS-Kernel-Lab-android-arm.apk`。同一份 APK 支持 32 位和 64 位 ARM 手机，最低为 Android 8.0（API 26）。系统如提示授权，允许下载 APK 的浏览器或文件管理器安装应用。若界面无法显示，请更新手机上的 Android System WebView 或提供 WebView 的 Chrome，再重新打开应用。把 `.wgss-plugin` 文件存到手机，在应用里点「插件」「导入插件」，勾选玩法并开始新游戏。
 
 ### 从源码调试
 
@@ -84,7 +88,7 @@ $env:NDK_HOME = "$env:ANDROID_HOME\ndk\替换为上面列出的版本号"
 $env:Path = "$env:JAVA_HOME\bin;$env:ANDROID_HOME\platform-tools;$env:Path"
 ```
 
-3. 在新版仓库根目录执行以下命令。首次生成工程后可跳过 `android init`。前端发生变化时重新运行 `lab:build`。
+3. 在新版仓库根目录执行以下命令。首次生成工程后可跳过 `android init`。通过 `npm run tauri` 运行 Android 开发或构建命令前，脚本会将生成工程的 MainActivity 设为双向横屏。如直接使用 Gradle，请先运行 `node scripts/android-landscape.mjs`。前端发生变化时重新运行 `lab:build`。
 
 ```powershell
 npm.cmd ci
@@ -107,10 +111,12 @@ npm.cmd run tauri -- android dev
 
 首次正式发布前，在 GitHub 仓库的 **Settings → Secrets and variables → Actions** 配置 `ANDROID_KEYSTORE_BASE64`（PKCS#12 密钥库的 Base64）、`ANDROID_KEYSTORE_PASSWORD`（密钥库密码）、`ANDROID_KEY_ALIAS`（密钥别名）和 `ANDROID_KEY_PASSWORD`（密钥密码）。妥善离线备份密钥库，后续版本沿用同一签名。将 `src-tauri/tauri.conf.json` 的应用版本设为本次版本，并推送对应标签，例如 `v0.1.0`。两边构建都成功且 Android 包通过签名、最低版本和架构检查后，工作流会把两个文件发布到同一条 Release。
 
+如果已经发布过正式 APK，请沿用原签名密钥。新密钥不能直接覆盖旧签名的安装。Base64 编码后的密钥库与原文件同样敏感，请勿粘贴到聊天、日志或提交记录中。
+
 如果还没有发布密钥，可在仓库目录外用 JDK 自带的 `keytool` 生成。下例适用于 Windows PowerShell，使用已登录且能管理该仓库 Secrets 的 GitHub CLI。生成时设置一个密码，最后两次提示都填这个密码。
 
 ```powershell
-keytool -genkeypair -storetype PKCS12 -keystore wgss-android-release.p12 -alias wgss-release -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=WGSS Kernel Lab"
+keytool -genkeypair -storetype PKCS12 -keystore wgss-android-release.p12 -alias wgss-release -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Epic of the World"
 [Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path wgss-android-release.p12).Path)) | gh secret set ANDROID_KEYSTORE_BASE64 --repo jcw690290/WanGuoShiShi
 gh secret set ANDROID_KEY_ALIAS --body wgss-release --repo jcw690290/WanGuoShiShi
 gh secret set ANDROID_KEYSTORE_PASSWORD --repo jcw690290/WanGuoShiShi

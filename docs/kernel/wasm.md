@@ -7,7 +7,7 @@
 ## 实现边界
 
 - kernel-api 的 Manifest 持有 String 和 Vec。Rust 源码构造方式有变更，逻辑 API 仍为 1。kernel::validate_profile 只用元数据核对依赖、订阅、更新顺序。kernel 的直接依赖仍只有 kernel-api 和 serde_json。
-- crates/wasm 中的 Catalog 将安装包按 ID 与精确版本索引。目录保留 fixture.counter 和 fixture.observer。安装先校验 ZIP、清单、Core 格式、能力和函数签名，再同目录临时写入、同步并禁止覆盖地提交。相同原始内容允许重新压缩。安装和列举不会实例化插件。目录不提供卸载或热替换接口。
+- crates/wasm 中的 Catalog 将安装包按 ID 与精确版本索引。命令行和自动化测试目录保留 fixture.counter 和 fixture.observer，正常客户端只注册插件包。安装先校验 ZIP、清单、Core 格式、能力和函数签名，再同目录临时写入、同步并禁止覆盖地提交。相同原始内容允许重新压缩。安装和列举不会实例化插件。目录不提供卸载或热替换接口。
 - 格式 1 实现为严格 ZIP32 子集，只收两个连续根文件，允许存储或 Deflate。必须有本地长度和 CRC，拒绝数据描述符、压缩包尾注、加密和非普通文件，不将条目名当文件路径。建议使用 pack.py。
 - Tauri 的 install_plugin 接收二进制 ZIP。create_session 接收 versions、config 和 updateOrder。前两者均按相同 ID 集合索引，版本字符串精确匹配，顺序仅含 updates 为真的模块。选择与活动版本分开显示。应用数据目录下的 plugins 保存包，session.json 保存快照。缺包、摘要、策略、消息或状态校验失败不会替换当前会话。
 - 适配器用 wasmparser 0.228.0 的 WASM1 与 wasmi 2.0.6 的受限配置验证。显式选用 portable-dispatch，避免依赖编译器尾调用优化。调试构建中最初未启用该选项时，探针触发了原生栈溢出；修正后实际运行 Rust 和 C 两种实现。每个回调新建 Store，零捕获宿主函数借用本次 Context。内核持有随机流，拒绝时复原。宿主端无裸指针传递。

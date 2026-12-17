@@ -92,7 +92,7 @@ jobs:
           grep -q '^IPC smoke true: .*"regions":660.*"year":1913.*"denied":true' "$RUNNER_TEMP/wgss-official.log"
           for guest in rust c; do
             export XDG_DATA_HOME="$RUNNER_TEMP/wgss-qa/$guest"
-            export WGSS_SMOKE_PACKAGES="$PWD/sdk/dist/counter-$guest.wgss-plugin:$PWD/sdk/dist/observer.wgss-plugin:$PWD/sdk/dist/stock-a.wgss-plugin:$PWD/sdk/dist/stock-b.wgss-plugin:$PWD/sdk/dist/consumer.wgss-plugin"
+            export WGSS_SMOKE_PACKAGES="$PWD/sdk/dist/counter-$guest.wgss-plugin:$PWD/sdk/dist/observer-standalone.wgss-plugin:$PWD/sdk/dist/stock-a.wgss-plugin:$PWD/sdk/dist/stock-b.wgss-plugin:$PWD/sdk/dist/consumer.wgss-plugin"
             printf -v extras ':%s' "$PWD"/sdk/dist/world-*.wgss-plugin "$PWD"/sdk/dist/{education,scholarship}.wgss-plugin
             export WGSS_SMOKE_PACKAGES="$WGSS_SMOKE_PACKAGES$extras"
             timeout 180s xvfb-run -a dbus-run-session -- src-tauri/target/release/wgss-host | tee "$RUNNER_TEMP/wgss-$guest.log"

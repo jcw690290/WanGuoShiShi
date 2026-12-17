@@ -22,10 +22,10 @@
 
 [Windows 桌面启动与 Android 调试](../docs/launch.md) · [玩家安装说明](../docs/plugins.md)
 
-1. 启动新版 WGSS Kernel Lab。开发者可在仓库根目录运行 `npm ci` 和 `npm run lab`，先安装 Tauri 2 系统依赖。
-2. 在“导入本地插件包”依次选择 **counter-rust.wgss-plugin 或 counter-c.wgss-plugin 之一** 和 observer.wgss-plugin。计数器两个实现故意使用相同 ID 与版本，不可在同一安装目录互相覆盖。
-3. 勾选 fixture.counter、example.counter、example.observer。保留空配置，点击“新建会话”。观察者同时订阅内置计数器与外部计数器。下方内建计数器有自己的数值。
-4. 用默认消息点击“发送命令”。返回值中的 sample 是 64 位十进制字符串。此时点击“保存”“关闭”“读取”。把消息改为下方查询，点击“发送查询”，结果应为 null。推进一步再查询，应收到 seq 和 step 均为字符串 1、value 为 7 的记录。
+1. 启动客户端，通过「设置」打开 Kernel Lab。开发者可在仓库根目录运行 `npm ci` 和 `npm run lab`，先安装 Tauri 2 系统依赖。
+2. 在“导入本地插件包”依次选择 **counter-rust.wgss-plugin 或 counter-c.wgss-plugin 之一** 和 observer-standalone.wgss-plugin。计数器两个实现故意使用相同 ID 与版本，不可在同一安装目录互相覆盖。
+3. 只勾选 example.counter 和 example.observer 1.1.0。保留空配置，点击“新建会话”。旧 observer.wgss-plugin 依赖测试专用的 fixture.counter，仅用于回归测试。
+4. 输入 `{"module_id":"example.counter","name":"add","schema":1,"payload":{"amount":7}}` 后点击“发送命令”。返回值中的 sample 是 64 位十进制字符串。此时点击“保存”“关闭”“读取”。把消息改为下方查询，点击“发送查询”，结果应为 null。推进一步再查询，应收到 seq 和 step 均为字符串 1、value 为 7 的记录。
 
 ```json
 {"module_id":"example.observer","name":"summary","schema":1,"payload":{}}

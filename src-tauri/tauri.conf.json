@@ -1,5 +1,5 @@
 {
-  "productName": "WGSS Kernel Lab",
+  "productName": "万国史诗",
   "version": "0.1.0",
   "identifier": "org.wgss.kernellab",
   "build": {
@@ -7,7 +7,7 @@
     "frontendDist": "../dist-lab"
   },
   "app": {
-    "windows": [{ "title": "万国史诗 · 内核验证", "width": 880, "height": 690 }],
+    "windows": [{ "title": "万国史诗", "width": 1100, "height": 740 }],
     "security": { "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'" }
   },
   "bundle": {

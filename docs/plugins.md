@@ -1,10 +1,10 @@
 # 玩家插件指南
 
-体验 1913 开局时，点击「选用官方插件（7 项）」再点击「新建会话」。随附的两个数据包也要保持勾选。关闭地图可继续推进模拟。详见[官方插件](../official%20plugins/README.md)。
+体验 1913 开局时，点击「新游戏」再点击「开始游戏」。随附的两个数据包也要保持勾选。关闭地图可继续推进模拟。详见[官方插件](../official%20plugins/README.md)。
 
 [返回万国史诗](../README.md) · [插件开发指南](../sdk/README.md)
 
-插件目前运行在桌面程序 **WGSS Kernel Lab**。打开后应看到「内核验证」和「插件与会话」。1913 战役由[原版仓库](https://github.com/jcw690290/WangGuoShiShi-Legacy)维护。浏览器战役不能导入这里的存档。
+插件目前运行在桌面程序 **万国史诗**。主菜单的「插件」可导入、勾选和恢复官方组合。选项只影响下次开局。菜单字号和地图开关保存在本机。下文涉及手动配置或命令的步骤，请先通过「设置」进入 Kernel Lab。1913 战役由[原版仓库](https://github.com/jcw690290/WangGuoShiShi-Legacy)维护。浏览器战役不能导入这里的存档。
 
 第一次启动请先按[手机与 Windows 启动指南](launch.md)选择版本。Windows 用户可以用 PowerShell 直接运行桌面客户端。下文的 `sh` 构建命令适用于已配齐 SDK 工具的 POSIX 环境，已有成品包可跳过。
 
@@ -22,9 +22,9 @@
 
 主分支的客户端可以运行这个示例。没有成品包时，先看[源码构建步骤](#从源码准备示例包)。
 
-1. 导入 `counter-rust.wgss-plugin` 和 `observer.wgss-plugin`。也可用 `counter-c.wgss-plugin` 代替 Rust 版。两个计数器的 ID 和版本相同，只装一个。
-2. 只勾选 `fixture.counter`、`example.counter` 和 `example.observer`。注意取消默认勾选的 `fixture.observer`。配置和服务提供者都保留 `{}`，点击「新建会话」。
-3. 在「命令与查询」中使用下面的默认消息，点击一次「发送命令」，给外部计数器加 7。
+1. 导入 `counter-rust.wgss-plugin` 和 `observer-standalone.wgss-plugin`。也可用 `counter-c.wgss-plugin` 代替 Rust 版。两个计数器的 ID 和版本相同，只装一个。
+2. 取消默认的官方组合，只勾选 `example.counter` 和 `example.observer` 1.1.0。配置和服务提供者都保留 `{}`，点击「新建会话」。
+3. 在「命令与查询」中输入以下消息，点击一次「发送命令」，给外部计数器加 7。
 
    ```json
    {"module_id":"example.counter","name":"add","schema":1,"payload":{"amount":7}}
@@ -50,7 +50,7 @@
 | `world-a.wgss-plugin`、`world-b.wgss-plugin`、`world-c.wgss-plugin` | `world.a`、`world.b`、`world.c` | 微型世界的三个买方 |
 | `scholarship.wgss-plugin` | `school.scholarship` | 根据招生结果发放奖学金 |
 
-取消默认勾选的内置模块，按表格顺序勾选这七个模块。更新顺序应显示 `world.production → world.warehouse → school.education`。其余四个模块接收事件，不出现在更新顺序中。保留两项空配置，新建会话。
+取消默认勾选的官方插件，按表格顺序勾选这七个模块。更新顺序应显示 `world.production → world.warehouse → school.education`。其余四个模块接收事件，不出现在更新顺序中。保留两项空配置，新建会话。
 
 1. 在第 0 步，把「命令与查询」中的原有文字全部替换为下面一行，点击一次「发送命令」。这会安排一次生产。
 
@@ -64,7 +64,7 @@
 
 ## 保存、换组合和恢复
 
-- **保存**会覆盖验证客户端的单一存档 `session.json`。需要保留多局时，关闭程序后备份应用数据目录中的该文件和 `plugins` 目录。应用标识为 `org.wgss.kernellab`。
+- 游戏内点击「保存游戏」，选择三个存档之一。覆盖前需要确认。主菜单「存档」可读取进度。第一格沿用 `session.json`，第二、三格使用 `session-2.json`、`session-3.json`。开发者工具中的「保存」「读取」仍直接使用第一格。旧测试插件已移出普通客户端，依赖它们的测试存档需用原版 Kernel Lab 打开。备份时请一并保留存档文件和 `plugins` 目录。应用标识为 `org.wgss.kernellab`。
 - **读取**按存档记住的版本和组合恢复。关闭、新建或读取前，先确认当前进度是否要保存。
 - **停用插件**时取消勾选并新建会话。例如去掉 `school.scholarship` 后，学校仍可招生，奖学金面板会消失。读取旧档仍需要原包。
 - **升级前**保留原包和旧档。只安装新版不会自动转换旧档。目前仅提供[微型世界生产模块 1.0.0 → 2.0.0 的离线升级示例](kernel/recovery.md)，其他插件请遵循作者的兼容说明。

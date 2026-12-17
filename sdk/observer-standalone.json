@@ -1,0 +1,20 @@
+{
+  "package_format": 1,
+  "id": "example.observer",
+  "name": "跨模块观察者",
+  "version": "1.1.0",
+  "kernel_api": 1,
+  "wasm_abi": 1,
+  "profile": "wgss-core32-v1",
+  "state_schema": 1,
+  "entry": "plugin.wasm",
+  "requires": [{"id":"example.counter","version":"1.0.0"}],
+  "commands": [],
+  "queries": [{"name":"summary","schema":1}],
+  "publishes": [],
+  "subscribes": [
+    {"module_id":"example.counter","name":"changed","schema":1}
+  ],
+  "updates": false,
+  "capabilities": []
+}
