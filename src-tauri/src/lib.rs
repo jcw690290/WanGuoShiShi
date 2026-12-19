@@ -109,6 +109,23 @@ async fn list_modules(
     )
 }
 #[tauri::command]
+async fn read_ui_layout(
+    app: tauri::AppHandle,
+    slot: State<'_, Slot>,
+    id: String,
+    version: String,
+) -> Reply {
+    let _guard = slot.lock().await;
+    let installed = catalog(&app)?;
+    let bytes = installed
+        .display_definition(&id, &version, "data/ui.layout.json")
+        .map_err(error)?;
+    if bytes.len() > 16384 {
+        return Err(error("layout exceeds 16 KiB"));
+    }
+    serde_json::from_slice(bytes).map_err(error)
+}
+#[tauri::command]
 async fn read_display_resource(slot: State<'_, Slot>, package: String, path: String) -> Reply {
     let mut live = slot.lock().await;
     let bytes = current(&mut live)?
@@ -250,6 +267,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             install_plugin,
             read_display_resource,
+            read_ui_layout,
             create_session,
             list_modules,
             panel_call,
@@ -280,7 +298,34 @@ mod tests {
         assert!(catalog.list().is_empty());
         wgss_kernel_lab::official::install(&mut catalog).unwrap();
         let packages = open_catalog(root.path(), false).unwrap().list();
-        assert_eq!(packages.len(), 7);
+        assert_eq!(packages.len(), 8);
+        assert!(
+            packages
+                .iter()
+                .all(|p| p["tag"].is_string() && p["tag"] != "其他")
+        );
+        assert!(
+            packages
+                .iter()
+                .any(|p| p["id"] == "official.ui.classic" && p["tag"] == "界面")
+        );
+        let layout = catalog
+            .display_definition("official.ui.classic", "1.0.0", "data/ui.layout.json")
+            .unwrap();
+        assert_eq!(
+            serde_json::from_slice::<Value>(layout).unwrap()["schema"],
+            1
+        );
+        assert!(
+            catalog
+                .display_definition("official.map.earth", "3.1.0", "data/geography.json")
+                .is_err()
+        );
+        assert!(
+            catalog
+                .display_definition("official.ui.classic", "1.0.1", "data/ui.layout.json")
+                .is_err()
+        );
         assert!(
             packages
                 .iter()

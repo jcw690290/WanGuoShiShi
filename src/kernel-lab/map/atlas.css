@@ -11,3 +11,5 @@
 .atlas i {display:inline-block;width:24px;height:10px;margin-right:2px}
 .atlas form {display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .atlas input[type=file] {max-width:100%}
+.atlas .dismiss{float:right;padding:0 8px}
+.atlas .legend>div{display:grid;gap:8px}

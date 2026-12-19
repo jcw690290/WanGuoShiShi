@@ -6,14 +6,17 @@ import { readDisplay, decodeJson } from './resources'
 import { Decisions, panelCall, queryPanel, type Panels } from './Panels'
 import { readPanels, refreshPanels, type PanelValues } from './panelState'
 import { Menu, type Page } from './Menu'
-import {version as officialVersion} from '../../official plugins/atlas/calendar.json'
+import {calendarClock} from './clock'
+import {version as officialVersion} from '../../official plugins/atlas/world.json'
+import {GameUI} from './GameUI'
+import {isLayout,uiKey,parseLayout} from './layout'
 import './style.css'
 import './menu.css'
 
 export type Summary = {
   bundleError?: string | null
   smoke: boolean
-  available: { id: string, name?:string, requires?:[string,string][], version: string, updates: boolean, display?: string[], identity?: {kind?:string}, missing?: [string,string][] }[]
+  available: { id: string, name?:string, tag?:string, requires?:[string,string][], version: string, updates: boolean, display?: string[], identity?: {kind?:string}, missing?: [string,string][] }[]
   session: { panels: Panels, bindings: Record<string,{provider:string,version:number}>, unavailable: Record<string,Record<string,number>>, versions: Record<string,string>, enabled: string[], completed_step: string, fault: unknown } | null
 }
 const Atlas = lazy(() => import('./map/Atlas.tsx'))
@@ -85,21 +88,27 @@ async function smoke() {
       for (const bytes of packages) await install(new Uint8Array(bytes))
       const available = (await list()).available
       if (available.some(m => m.id === 'official.scenario.1913')) {
+        const ui=available.find(isLayout)
+        if(ui)parseLayout(await invoke('read_ui_layout',{id:ui.id,version:ui.version}))
         await create(defaultSelection(), {}, ['official.calendar'])
         const earth = {package:'official.map.earth', path:'data/earth.polygons'}
         const regions = Object.keys(decodeJson(await readDisplay(earth))).length
         const denied = await readDisplay({package:'official.population', path:'data/rates.json'})
           .then(() => false, () => true)
+        await advance()
         await invoke('save_session',{index:2})
         const slots=await invoke<(number|null)[]>('list_saves')
         if(slots.length!==3||!slots[1])throw Error('第二个存档未写入')
         await close()
         await invoke('load_session',{index:2})
         await advance()
+        const time=await queryPanel('official.calendar')
+        if(!('Applied' in time)||time.Applied?.ticks!==2||calendarClock(time.Applied).hour!=='12:00')
+          throw Error('历法 tick 恢复失败')
         const year = decodeJson(await readDisplay({package:'official.scenario.1913', path:'data/countries.json'})).year
         await invoke('smoke_result', {
           passed: passed && regions === 660 && year === 1913 && denied,
-          report: JSON.stringify({regions, year, denied})
+          report: JSON.stringify({regions, year, denied, layout:ui?.id})
         })
         return
       }
@@ -200,6 +209,13 @@ function Client() {
     localStorage.setItem('show-map', String(!showMap))
     setShowMap(!showMap)
   }
+  const [preferred,setPreferred]=useState(()=>localStorage.getItem('game-ui'))
+  const layouts=info?.available.filter(isLayout)??[]
+  const ui=layouts.find(m=>uiKey(m)===preferred)??layouts.find(m=>m.id==='official.ui.classic')??layouts[0]
+  function chooseUI(key:string){
+    localStorage.setItem('game-ui',key)
+    setPreferred(key)
+  }
   const [selection, select] = useState<Selection>(defaultSelection)
   const [providers, setProviders] = useState('{}')
   const [config, setConfig] = useState('{}')
@@ -215,8 +231,14 @@ function Client() {
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   async function refresh() {
-    const state = await refreshPanels(list, queryPanel, setInfo, setValues)
-    if (state.smoke) await smoke()
+    // Publish the next complete set together so the map stays visible between ticks.
+    let reports:PanelValues={}
+    try {
+      const state = await refreshPanels(list, queryPanel, setInfo, next=>{reports=next})
+      if (state.smoke) await smoke()
+    } finally {
+      setValues(reports)
+    }
   }
   async function run(label: string, action?: () => Promise<unknown>) {
     setBusy(true)
@@ -268,37 +290,27 @@ function Client() {
   }
   if(page!=='game'&&page!=='lab')return <Menu page={page} go={go} busy={busy} notice={notice} error={error}
     info={info} selection={selection} change={change} reset={reset} start={newGame}
-    install={importPackage} run={run} map={showMap} toggleMap={toggleMap}/>
-  const gameView=<>
-    {live && !live.fault && world?.version===2 && live.panels[world.provider] && live.versions['official.map.earth'] && live.versions['official.scenario.1913'] && <>
-      <fieldset><label><input type="checkbox" checked={showMap} onChange={toggleMap}/>显示地图</label></fieldset>
-      {showMap && <Suspense fallback={<p>正在载入地图服务…</p>}>
-        <Atlas key={JSON.stringify(live.versions)} layers={layers} values={values} worldId={world.provider}
+    ui={ui} chooseUI={chooseUI} install={importPackage} run={run} map={showMap} toggleMap={toggleMap}/>
+  const hasMap=live && !live.fault && world?.version===2 && live.panels[world.provider] &&
+    live.versions['official.map.earth'] && live.versions['official.scenario.1913']
+  const map=(sea?:string)=>hasMap && showMap && <Suspense fallback={<p>正在载入地图服务…</p>}>
+        <Atlas sea={sea} key={JSON.stringify(live.versions)} layers={layers} values={values} worldId={world.provider}
           populationId={population?.version===2 ? population.provider : undefined} busy={busy} transfer={(region,owner)=>void run('归属已更新',async()=>{
           const result=await invoke<Record<string, unknown>>('dispatch',{message:{
             module_id:world.provider,name:'transfer',schema:1,payload:{region,owner}
           }})
           if(!('Applied' in result)) throw result
         })}/>
-      </Suspense>}
-    </>}
-    {live && !live.fault && Object.keys(live.panels).length>0 && <Decisions panels={live.panels} values={values} busy={busy} run={run}/>}
-  </>
+      </Suspense>
+  const panels=live && !live.fault && Object.keys(live.panels).length>0 &&
+    <Decisions panels={live.panels} values={values} busy={busy} run={run}/>
   const calendar=values[live?.bindings['official.calendar']?.provider??'official.calendar']
-  const date=calendar&&'Applied' in calendar?calendar.Applied?.date:undefined
-  if(page==='game')return <main className="play">
-    <header>
-      <button onClick={()=>go('home')} disabled={busy}>‹ 主菜单</button>
-      <strong>{typeof date==='number'?String(date).replace(/(....)(..)(..)/,'$1 年 $2 月 $3 日'):'第 '+(live?.completed_step??0)+' 步'}</strong>
-      <button disabled={busy||!live||!!live.fault} onClick={()=>go('save')}>保存游戏</button>
-    </header>
-    <fieldset disabled={busy||!live||!!live.fault}>
-      {(date?[1,3,30]:[1]).map(count=><button key={count} onClick={()=>run('',()=>invoke('step',{count}))}>推进 {count} {date?'天':'步'}</button>)}
-      <span role="status">{busy?'处理中…':notice}</span>
-    </fieldset>
-    {(error||live?.fault)?<p role="alert">{live?.fault?describe(live.fault):error}</p>:null}
-    {gameView}
-  </main>
+  const clock=calendarClock(calendar&&'Applied' in calendar?calendar.Applied:null)
+  if(page==='game')return <GameUI key={ui&&uiKey(ui)} ui={ui} busy={busy} stopped={!live||!!live.fault}
+    clock={clock} step={live?.completed_step??'0'}
+    error={live?.fault?describe(live.fault):error} notice={notice} map={hasMap&&showMap?map:undefined} panels={panels}
+    home={()=>go('home')} save={()=>go('save')} plugins={()=>go('plugins')}
+    advance={count=>run('',()=>invoke('step',{count}))}/>
   return <main>
     <button onClick={()=>go('home')} disabled={busy}>‹ 主菜单</button>
     <header><div><small>万国史诗　/　KERNEL LAB　0.2 DRAFT</small><h1>内核验证</h1></div>
@@ -316,7 +328,7 @@ function Client() {
         <small>1913 年 · 660 州 · 5 个玩法与界面插件、2 个数据包。选用后点击「新建会话」。</small>
       </fieldset>}
       <p>勾选新会话的模块和版本。安装不会替换当前会话。</p>
-      {info?.available.map(m => <div className="module" key={m.id+'@'+m.version}>
+      {info?.available.filter(m=>!isLayout(m)).map(m => <div className="module" key={m.id+'@'+m.version}>
         <input type="checkbox" disabled={busy} aria-label={m.id+' '+m.version}
           checked={selection[m.id]===m.version} onChange={e=>change(m.id,e.target.checked?m.version:'',m.updates)}/>
         <details><summary>{m.id}　v{m.version} {m.identity?.kind && ({code:'代码',mixed:'混合',data:'数据'} as Record<string,string>)[m.identity.kind]} 　{live?.versions[m.id]===m.version ? '运行中' : ''}
@@ -338,12 +350,14 @@ function Client() {
         <button disabled={!live} onClick={() => run('已关闭', close)}>关闭</button>
       </fieldset>
     </section>
-    {gameView}
+    {hasMap&&<fieldset><label><input type="checkbox" checked={showMap} onChange={toggleMap}/>显示地图</label></fieldset>}
+    {map()}
+    {panels}
     <section><h2>命令与查询</h2>
       <fieldset disabled={busy || !live || !!live.fault}>
         <button onClick={() => run('已推进一步', advance)}>推进一步</button>
         {live?.enabled.includes('official.calendar') && [3, 30].map(count =>
-          <button key={count} onClick={() => run('已推进 ' + count + ' 天', () => invoke('step', { count }))}>
+          <button key={count} onClick={() => run('已推进 ' + count + ' 天', () => invoke('step', { count:count*clock.ticksPerDay }))}>
             推进 {count} 天
           </button>)}
         <textarea aria-label="消息 JSON" value={envelope} onChange={e=>setEnvelope(e.target.value)}/>

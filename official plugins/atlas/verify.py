@@ -45,13 +45,19 @@ with TemporaryDirectory() as tmp:
         identity = call('check', package)['identity']
         with ZipFile(package) as src:
             m = json.loads(src.read('manifest.json'))
-            assert m['package_format'] == 2 and m['version'] == '3.0.1'
+            assert m['package_format'] == 2 and m['version'] == '3.1.0'
+            assert m['tag']
             assert m['id'].startswith('official.')
             assert identity['kind'] == expected.pop(m['id'][9:])
             for key, decl in m.get('resources', {}).items():
                 assert sha256(src.read(key)).hexdigest() == decl['sha256']
         call('install', installed, package)
     assert not expected
+    call('check', variant('calendar', lambda m, f: m.pop('tag')))
+    for tag in ['经济', '模式', '军事', 'custom_1']:
+        call('check', variant('calendar', lambda m, f: m.update(tag=tag)))
+    for tag in ['', ' ', 'a' * 17, 'bad/tag', None, ['经济']]:
+        call('check', variant('calendar', lambda m, f: m.update(tag=tag)), ok=False)
     for change in [
         lambda m, f: f.update({'data/year.json': b'1914'}),
         lambda m, f: f.update({'assets/undeclared': b'x'}),
@@ -76,7 +82,7 @@ with TemporaryDirectory() as tmp:
         if year:
             profile['config']['official.calendar']['year'] = year
         spec = dict(format=1, profile=profile, frames=[[]], queries=[],
-                    versions=dict.fromkeys(ids, '3.0.1'))
+                    versions=dict.fromkeys(ids, '3.1.0'))
         path = root / 'run.json'
         path.write_text(json.dumps(spec))
         call('replay', folder, path, ok=ok)

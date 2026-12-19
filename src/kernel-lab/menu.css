@@ -56,11 +56,6 @@
 .parchment .actions input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .parchment [role=alert]{color:#ffb39a}
 .parchment p{margin:6px 0}
-.play{max-width:1400px;padding:20px}
-.play>header{background:#153c36;color:#fff;padding:12px;border-radius:8px}
-.play>header button{border-color:#9fbab2}
-.play>header strong{font-size:1.15em;letter-spacing:.06em}
-.play .atlas-screen{height:clamp(300px,55vh,780px)}
 @media(max-width:600px){
   .menu{padding:44px 22px 76px}
   .menu nav{width:min(268px,73vw)}
@@ -69,7 +64,6 @@
   .parchment header{gap:2px}
   .parchment header button{white-space:nowrap;padding:4px}
   .parchment h1{font-size:1.24em}
-  .play{padding:10px}.play>header strong{order:-1;width:100%;text-align:center}
 }
 @media(max-height:560px), (pointer:coarse) and (max-height:900px){
   .frame{inset:8px}
@@ -143,4 +137,45 @@
 }
 @media(prefers-reduced-motion:reduce){
   .landscape .dusk,.sun-track,.sun,.night{animation-play-state:paused;animation-delay:-72s}
+}
+
+.parchment select{max-width:100%;padding:6px;font:inherit;color:#faeed2;background:#223a4c;border:1px solid #e6bc7080}
+
+/* Keep the outer scene, category controls and launch button in the viewport. */
+.menu.plugin-page{
+  position:fixed;inset:0;height:100vh;height:100dvh;min-height:0;overflow:hidden;
+  padding:clamp(16px,5vh,56px) clamp(18px,5vw,60px);overscroll-behavior:none
+}
+.plugin-page .parchment{
+  width:min(680px,100%);height:min(760px,100%);min-height:0;
+  display:flex;flex-direction:column;padding:clamp(12px,3vh,28px)
+}
+.plugin-page fieldset{
+  flex:1;min-height:0;align-items:stretch;grid-template-rows:auto minmax(0,1fr) auto
+}
+.plugin-page .actions,.plugin-bottom{display:flex;align-items:center;gap:10px;flex-wrap:nowrap}
+.plugin-page .actions select{min-width:0;flex:1;margin-right:auto}
+.plugin-page .actions button,.plugin-page .actions label,.plugin-bottom button{padding:6px 12px;white-space:nowrap}
+.plugin-bottom{justify-content:space-between;color:#ddcba7;font-size:.92em;text-align:left}
+.plugin-list{
+  overflow-y:auto;overscroll-behavior-y:contain;min-height:0;scrollbar-color:#bc9d69 #101e2e;
+  padding:0 10px 6px 4px;scroll-padding-block:8px;border-block:1px solid #edc68155;
+  touch-action:pan-y pinch-zoom
+}
+.plugin-list:focus-visible{outline:1px solid var(--gold)}
+.plugin-group h2{display:flex;gap:10px;align-items:center;font-size:1.05em;margin:12px 0 5px}
+.plugin-group h2:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#ebc48255,transparent)}
+.plugin-group .row{margin-top:5px;padding:8px 12px}
+.plugin-group .row:hover{background:#284761}
+.plugin-page .parchment>p{max-height:15vh;overflow:auto;overscroll-behavior:contain}
+@media(max-height:560px),(max-width:580px){
+  .menu.plugin-page{padding:14px 18px}
+  .plugin-page .parchment{padding:8px 14px}
+  .plugin-page .parchment header{padding-bottom:5px}
+  .plugin-page .parchment h1{font-size:1.18em}
+  .plugin-page fieldset{margin-top:6px;gap:6px}
+  .plugin-page .actions,.plugin-bottom{gap:6px;font-size:.88em}
+  .plugin-page .actions button,.plugin-page .actions label,.plugin-page select,.plugin-bottom button{padding:4px 7px}
+  .plugin-group h2{margin:6px 0 2px}
+  .plugin-group .row{padding:5px 9px}
 }

@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "bar": "top",
+  "controls": ["brand", "clock", "panels", "save", "home"],
+  "stage": "map",
+  "drawer": "right",
+  "layers": "bottom",
+  "seal": "万",
+  "title": "万国史诗",
+  "labels": { "panels": "政务", "save": "存档", "home": "主菜单" },
+  "spans": [1, 3, 7, 30],
+  "colors": {
+    "bar": "#282820",
+    "text": "#f2e8d0",
+    "gold": "#dfb979",
+    "paper": "#faf5e9",
+    "ink": "#332519",
+    "line": "#d6ccba",
+    "sea": "#c2d7d6"
+  }
+}

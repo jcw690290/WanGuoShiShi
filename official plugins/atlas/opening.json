@@ -1,8 +1,9 @@
 {
   "package_format": 2,
   "id": "official.scenario.1913",
+  "tag": "剧本",
   "name": "1913 年开局",
-  "version": "3.0.1",
+  "version": "3.1.0",
   "kernel_api": 1,
   "wasm_abi": 1,
   "profile": "wgss-core32-v1",
@@ -11,7 +12,7 @@
   "requires": [
     {
       "id": "official.map.earth",
-      "version": "3.0.1"
+      "version": "3.1.0"
     }
   ],
   "commands": [],
