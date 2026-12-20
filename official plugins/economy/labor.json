@@ -1,0 +1,28 @@
+{
+  "package_format": 2,
+  "id": "official.economy.labor",
+  "tag": "人口",
+  "name": "六州劳动力供给",
+  "version": "0.1.0",
+  "kernel_api": 1,
+  "wasm_abi": 1,
+  "profile": "wgss-core32-v1",
+  "state_schema": 1,
+  "entry": "plugin.wasm",
+  "requires": [],
+  "commands": [
+    { "name": "supply", "schema": 1 }
+  ],
+  "queries": [
+    { "name": "report", "schema": 1 }
+  ],
+  "publishes": [
+    { "name": "workforce", "schema": 1 }
+  ],
+  "subscribes": [],
+  "updates": false,
+  "capabilities": [],
+  "services": {
+    "provides": { "economy.labor": 1 }
+  }
+}

@@ -13,6 +13,7 @@ dist/
 /sdk/education/target/
 /sdk/legacy-official/target/
 /official plugins/atlas/target/
+/official plugins/economy/target/
 /official plugins/target/
 
 # Local release signing keys

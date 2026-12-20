@@ -1,0 +1,16 @@
+{
+  "basic": [
+    {"price":4, "jobs":2, "wage":2, "input":[0,0,0,0,0]},
+    {"price":20,"jobs":8, "wage":8, "input":[0,0,0,0,0]},
+    {"price":20,"jobs":10,"wage":10,"input":[0,0,0,0,0]},
+    {"price":60,"jobs":8, "wage":8, "input":[0,0,2,0,0]},
+    {"price":85,"jobs":8, "wage":8, "input":[0,0,0,1,0]}
+  ],
+  "scarce": [
+    {"price":4, "jobs":2, "wage":2, "input":[0,0,0,0,0]},
+    {"price":20,"jobs":8, "wage":8, "input":[0,0,0,0,0]},
+    {"price":20,"jobs":10,"wage":10,"input":[0,0,0,0,0]},
+    {"price":60,"jobs":8, "wage":8, "input":[0,0,3,0,0]},
+    {"price":85,"jobs":8, "wage":8, "input":[0,0,0,1,0]}
+  ]
+}
