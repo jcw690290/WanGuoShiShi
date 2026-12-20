@@ -1,0 +1,190 @@
+{
+  "package_format": 2,
+  "id": "official.economy",
+  "name": "两国六州 · 经济试验",
+  "tag": "经济",
+  "version": "0.1.0",
+  "kernel_api": 1,
+  "wasm_abi": 1,
+  "profile": "wgss-core32-v1",
+  "state_schema": 1,
+  "entry": "plugin.wasm",
+  "requires": [
+    {
+      "id": "official.economy.basic",
+      "version": "0.1.0"
+    }
+  ],
+  "commands": [
+    {
+      "name": "tax",
+      "schema": 1
+    },
+    {
+      "name": "trade",
+      "schema": 1
+    },
+    {
+      "name": "purchase",
+      "schema": 1
+    },
+    {
+      "name": "grant",
+      "schema": 1
+    },
+    {
+      "name": "relief",
+      "schema": 1
+    },
+    {
+      "name": "quote",
+      "schema": 1
+    },
+    {
+      "name": "operate",
+      "schema": 1
+    },
+    {
+      "name": "acquire",
+      "schema": 1
+    },
+    {
+      "name": "expand",
+      "schema": 1
+    }
+  ],
+  "queries": [
+    {
+      "name": "report",
+      "schema": 1
+    },
+    {
+      "name": "ledger",
+      "schema": 1
+    },
+    {
+      "name": "catalog",
+      "schema": 1
+    }
+  ],
+  "publishes": [
+    {
+      "name": "settled",
+      "schema": 1
+    }
+  ],
+  "subscribes": [],
+  "updates": true,
+  "capabilities": [
+    "panel"
+  ],
+  "services": {
+    "provides": {
+      "economy.market": 1
+    },
+    "optional": {
+      "economy.labor": 1
+    },
+    "subscribes": [
+      {
+        "service": "economy.labor",
+        "name": "workforce",
+        "schema": 1
+      }
+    ]
+  },
+  "reads": {
+    "opening": {
+      "package": "official.economy.basic",
+      "path": "data/opening.json",
+      "on": [
+        "init",
+        "validate_state",
+        "on_step",
+        "command",
+        "query:catalog",
+        "query:report"
+      ]
+    },
+    "recipes": {
+      "package": "official.economy.basic",
+      "path": "data/recipes.json",
+      "on": [
+        "init",
+        "on_step",
+        "query:catalog"
+      ]
+    }
+  },
+  "panel": {
+    "slot": "decision",
+    "title": {
+      "zh": "两国六州 · 甲国救济",
+      "en": "Six provinces · A relief"
+    },
+    "query": "report",
+    "metrics": {
+      "day": {
+        "zh": "已结算天数",
+        "en": "Days"
+      },
+      "treasury": {
+        "zh": "国库现金",
+        "en": "Treasury"
+      },
+      "grain": {
+        "zh": "政府存粮",
+        "en": "Grain reserve"
+      },
+      "food_gap": {
+        "zh": "昨日缺粮量",
+        "en": "Unmet food"
+      },
+      "imports": {
+        "zh": "昨日进口粮食",
+        "en": "Grain imports"
+      },
+      "steel": {
+        "zh": "昨日钢产量",
+        "en": "Steel output"
+      },
+      "tax": {
+        "zh": "昨日税收",
+        "en": "Tax receipts"
+      },
+      "escrow": {
+        "zh": "采购冻结金额",
+        "en": "Escrow"
+      }
+    },
+    "action": {
+      "command": "relief",
+      "label": {
+        "zh": "向三州发粮",
+        "en": "Distribute grain"
+      },
+      "field": {
+        "zh": "救济粮数量（1–30）",
+        "en": "Units (1–30)"
+      },
+      "success": {
+        "zh": "已分给甲国居民",
+        "en": "Delivered to A"
+      },
+      "errors": {
+        "invalid_relief": {
+          "zh": "请输入 1 到 30",
+          "en": "Enter 1 to 30"
+        },
+        "insufficient_grain": {
+          "zh": "政府存粮不足",
+          "en": "Not enough grain"
+        },
+        "storage_limit": {
+          "zh": "居民粮仓已满",
+          "en": "No storage"
+        }
+      }
+    }
+  }
+}

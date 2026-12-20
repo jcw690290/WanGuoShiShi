@@ -1,0 +1,2 @@
+# The SDK hashes the actual resource bytes. Keep text data identical across checkouts.
+*/data/** text=auto eol=lf

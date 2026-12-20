@@ -1,0 +1,22 @@
+{
+  "residents": [100,100,100,100,100,100],
+  "workers": [50,50,50,50,50,50],
+  "household_cash": 1600,
+  "treasury_cash": 5000,
+  "reserve": 500,
+  "working_capital": 1200,
+  "tax": 20,
+  "grain_reserve": 30,
+  "plants": [
+    {"region":0,"good":0,"capacity":20,"public":false},
+    {"region":1,"good":2,"capacity":4,"public":false},
+    {"region":2,"good":1,"capacity":6,"public":false},
+    {"region":0,"good":3,"capacity":1,"public":true},
+    {"region":1,"good":4,"capacity":1,"public":true},
+    {"region":3,"good":0,"capacity":20,"public":false},
+    {"region":4,"good":0,"capacity":20,"public":false},
+    {"region":5,"good":1,"capacity":6,"public":false},
+    {"region":3,"good":3,"capacity":1,"public":true},
+    {"region":4,"good":4,"capacity":1,"public":true}
+  ]
+}
