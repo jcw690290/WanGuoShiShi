@@ -1,0 +1,117 @@
+{
+  "package_format": 2,
+  "id": "official.economy.1913",
+  "tag": "经济",
+  "name": "1913 州经济",
+  "version": "0.1.0",
+  "kernel_api": 1,
+  "wasm_abi": 1,
+  "profile": "wgss-core32-v1",
+  "state_schema": 1,
+  "entry": "plugin.wasm",
+  "requires": [
+    {
+      "id": "official.map.earth",
+      "version": "3.1.0"
+    },
+    {
+      "id": "official.scenario.1913",
+      "version": "3.1.0"
+    }
+  ],
+  "commands": [
+    {
+      "name": "tax",
+      "schema": 1
+    }
+  ],
+  "queries": [
+    {
+      "name": "report",
+      "schema": 1
+    },
+    {
+      "name": "region",
+      "schema": 1
+    }
+  ],
+  "publishes": [],
+  "subscribes": [],
+  "updates": false,
+  "capabilities": [
+    "panel"
+  ],
+  "services": {
+    "provides": {
+      "official.economy.1913": 1
+    },
+    "requires": {
+      "official.population": 2,
+      "official.world": 2
+    },
+    "subscribes": [
+      {
+        "service": "official.population",
+        "name": "census",
+        "schema": 1
+      },
+      {
+        "service": "official.world",
+        "name": "transferred",
+        "schema": 1
+      }
+    ]
+  },
+  "panel": {
+    "slot": "decision",
+    "title": {
+      "zh": "1913 州经济",
+      "en": "Regional economy"
+    },
+    "query": "report",
+    "metrics": {
+      "months": {
+        "zh": "已结算月数",
+        "en": "Months"
+      },
+      "workers": {
+        "zh": "劳动力",
+        "en": "Workers"
+      },
+      "imports": {
+        "zh": "上月跨国粮食交易量",
+        "en": "Imports"
+      }
+    }
+  },
+  "reads": {
+    "geo": {
+      "package": "official.map.earth",
+      "path": "data/geography.json",
+      "on": [
+        "init",
+        "on_event",
+        "query:region"
+      ]
+    },
+    "opening": {
+      "package": "official.scenario.1913",
+      "path": "data/ownership.json",
+      "on": [
+        "init",
+        "on_event",
+        "query:region",
+        "command"
+      ]
+    },
+    "people": {
+      "package": "official.scenario.1913",
+      "path": "data/residents.json",
+      "on": [
+        "init",
+        "on_event",
+        "query:region"
+      ]
+    }
+  }
+}

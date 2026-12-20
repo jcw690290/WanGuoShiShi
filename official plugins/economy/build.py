@@ -1,5 +1,6 @@
 """Build the isolated experiment with the public SDK, without changing bundled plugins."""
 import os
+import shutil
 from pathlib import Path
 from subprocess import run
 import sys
@@ -18,6 +19,13 @@ def build():
         wasm = TARGET / "wasm32v1-none" / "release" / "examples" / f"{name}.wasm"
         run([sys.executable, ROOT.parents[1] / "sdk" / "pack.py", ROOT / f"{name}.json",
              "-" if name == "basic" else wasm, OUT / f"{name}.wgss-plugin"], check=True)
+    archive = OUT / "atlas-economy.wgss-plugin"
+    wasm = TARGET / "wasm32v1-none" / "release" / "examples" / "atlas_economy.wasm"
+    run([sys.executable, ROOT.parents[1] / "sdk" / "pack.py", ROOT / "atlas-economy.json",
+         wasm, archive], check=True)
+    if "--bundle" in sys.argv:
+        (ROOT / "packages").mkdir(exist_ok=True)
+        shutil.copyfile(archive, ROOT / "packages" / archive.name)
     print(OUT)
 
 

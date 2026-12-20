@@ -1,5 +1,5 @@
 //! One commodity, one auction. The caller reserves cash and stock and submits
-//! at most one order per account (max 32 per side, 10^8 units per order).
+//! at most one order per account (max 47 per side, 10^8 units per order).
 //! The two sides have disjoint IDs. Settlement and releasing holds belong to
 //! the ledger, never to this matching routine.
 use alloc::vec::Vec;
@@ -29,7 +29,7 @@ fn same_price(a: &Order, b: &Order) -> bool {
     a.price == b.price
 }
 
-// Hamilton apportionment. Even the largest product is <= 32 * 10^8 * 10^8.
+// Hamilton apportionment. Even the largest product is <= 47 * 10^8 * 10^8.
 // The leftover count is less than the number of positive fractional parts.
 fn shares(orders: &[Order], amount: u64, total: u64) -> Vec<u64> {
     if amount == total {

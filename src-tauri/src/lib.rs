@@ -298,7 +298,7 @@ mod tests {
         assert!(catalog.list().is_empty());
         wgss_kernel_lab::official::install(&mut catalog).unwrap();
         let packages = open_catalog(root.path(), false).unwrap().list();
-        assert_eq!(packages.len(), 8);
+        assert_eq!(packages.len(), 9);
         assert!(
             packages
                 .iter()

@@ -4,8 +4,11 @@
 
 ## 当前交接 · 经济插件
 
-- **位置**　`codex/economy-1913` 从 main 合并 [#127](https://github.com/jcw690290/WanGuoShiShi/pull/127) 后的 `b58ecbb` 创建。本地开发，未推送或创建 PR。
+- **位置**　`codex/economy-1913` 从 main 合并 [#127](https://github.com/jcw690290/WanGuoShiShi/pull/127) 后的 `b58ecbb` 创建。六州优化提交 `6556d32`，全图接入提交「接入 1913 全图月度经济和地图税率面板」。
 - **六州优化**　[经济核心 0.2.0](../official%20plugins/economy/CONTRACT.md) 改为订阅日结事件，更新顺序只放日钟。通知按入队先后生效。旧档保留原组合。四日命令行回放、读档和替换劳动服务已通过。
+- **全图**　[1913 经济 0.1.0](../official%20plugins/economy/ATLAS.md) 默认随新局启用，可独立移除。世界负责归属，人口发布普查，经济按州生产、按国记账，复用粮食撮合。州产业比例为试验参数。未将六州逐厂系统或旧档迁入全图。
+- **验证**　Windows x64 原生 20 项、真实全图 Wasm 一年、前端 13 项和构建通过。[性能对照](../official%20plugins/economy/PERFORMANCE.md)显示普通步开销下降，日结仍有长尾。详见[验收记录](../official%20plugins/economy/ACCEPTANCE.md)。
+- **下一步**　按用户要求后续测试只走远端。检查 Kernel CI 的 Linux Tauri IPC 和长局结果，桌面窗口、Android 未验证。扩展分州人口服务后再替换按同版参数还原的州人口分布。
 
 ## 更新时保留这几项
 

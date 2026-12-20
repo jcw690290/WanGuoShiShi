@@ -39,7 +39,8 @@ jobs:
           cargo test --manifest-path "$manifest" --locked --lib --tests
           cargo clippy --manifest-path "$manifest" --locked --lib --tests -- -D warnings
           cargo clippy --manifest-path "$manifest" --locked --release --target wasm32v1-none --examples -- -D warnings
-          python3 "official plugins/economy/build.py"
+          python3 "official plugins/economy/build.py" --bundle
+          cargo test --release --locked -p wgss-wasm --test atlas_economy -- --ignored --nocapture
           cargo test --release --locked -p wgss-wasm --test economy -- --ignored --nocapture
           cargo build --release --locked --bin wgss-plugin
           python3 "official plugins/economy/play.py" target/release/wgss-plugin
@@ -109,7 +110,7 @@ jobs:
         run: |
           set -o pipefail
           export XDG_DATA_HOME="$RUNNER_TEMP/wgss-qa/official"
-          printf -v archives ':%s' "$PWD"/"official plugins"/atlas/packages/*.wgss-plugin "$PWD"/"official plugins"/classic/classic.wgss-plugin
+          printf -v archives ':%s' "$PWD"/"official plugins"/atlas/packages/*.wgss-plugin "$PWD"/"official plugins"/economy/packages/*.wgss-plugin "$PWD"/"official plugins"/classic/classic.wgss-plugin
           export WGSS_SMOKE_PACKAGES="${archives#:}"
           timeout 180s xvfb-run -a dbus-run-session -- src-tauri/target/release/wgss-host | tee "$RUNNER_TEMP/wgss-official.log"
           grep -q '^IPC smoke true: .*"regions":660.*"year":1913.*"denied":true.*"layout":"official.ui.classic"' "$RUNNER_TEMP/wgss-official.log"

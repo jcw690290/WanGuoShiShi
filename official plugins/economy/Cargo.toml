@@ -30,3 +30,7 @@ crate-type = ["cdylib"]
 [[example]]
 name = "clock"
 crate-type = ["cdylib"]
+
+[[example]]
+name = "atlas_economy"
+crate-type = ["cdylib"]
