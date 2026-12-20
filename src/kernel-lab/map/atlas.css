@@ -13,5 +13,5 @@
 .atlas input[type=file] {max-width:100%}
 .atlas .dismiss{float:right;padding:0 8px}
 .atlas .legend>div{display:grid;gap:8px}
-.atlas .region-economy{margin-top:12px;padding-top:12px;border-top:1px solid var(--line,#90aca3)}
-.atlas .region-economy input[type=number]{width:5em;padding-inline:8px}
+.atlas .district-panel{margin-top:12px;padding-top:12px;border-top:1px solid var(--line,#90aca3)}
+.atlas .district-panel input[type=number]{width:5em;padding-inline:8px}

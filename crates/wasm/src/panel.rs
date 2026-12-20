@@ -28,12 +28,94 @@ pub struct Action {
 }
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+struct DistrictMetric {
+    field: String,
+    index: Option<u8>,
+    #[serde(default)]
+    owner_only: bool,
+    label: Label,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum Scope {
+    Region,
+    Owner,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DistrictAction {
+    command: String,
+    scope: Scope,
+    target: String,
+    input: String,
+    value: String,
+    min: u32,
+    max: u32,
+    label: Label,
+    field: Label,
+    success: Label,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct District {
+    query: String,
+    title: Label,
+    metrics: Vec<DistrictMetric>,
+    action: Option<DistrictAction>,
+}
+
+fn field_name(key: &str) -> bool {
+    (1..=40).contains(&key.len())
+        && key.starts_with(|c: char| c.is_ascii_lowercase())
+        && key
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b == b'_' || b.is_ascii_digit())
+}
+
+impl District {
+    fn validate(&self, m: &Manifest) -> Result<()> {
+        ensure!(
+            self.title.valid() && m.queries.contains(&(self.query.clone(), 1)),
+            "invalid district query or title"
+        );
+        ensure!(
+            (1..=16).contains(&self.metrics.len())
+                && self.metrics.iter().all(|v| field_name(&v.field)
+                    && v.index.is_none_or(|i| i < 64)
+                    && v.label.valid()),
+            "invalid district metrics"
+        );
+        if let Some(a) = &self.action {
+            ensure!(
+                m.commands.contains(&(a.command.clone(), 1))
+                    && field_name(&a.target)
+                    && field_name(&a.input)
+                    && field_name(&a.value)
+                    && a.input != a.target
+                    && a.min <= a.max
+                    && a.label.valid()
+                    && a.field.valid()
+                    && a.success.valid(),
+                "invalid district action"
+            );
+        }
+        Ok(())
+    }
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Panel {
     slot: String,
     title: Label,
     pub query: String,
     metrics: std::collections::BTreeMap<String, Label>,
     pub action: Option<Action>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    district: Option<District>,
 }
 impl Panel {
     pub fn validate(&self, m: &Manifest) -> Result<()> {
@@ -60,6 +142,9 @@ impl Panel {
                     && a.errors.values().all(Label::valid),
                 "invalid panel action"
             );
+        }
+        if let Some(district) = &self.district {
+            district.validate(m)?;
         }
         Ok(())
     }

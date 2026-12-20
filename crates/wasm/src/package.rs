@@ -532,3 +532,37 @@ fn panel_requires_explicit_capability_and_local_schema_one_operations() {
         assert!(header.manifest().and_then(|m| panel.validate(&m)).is_err());
     }
 }
+
+#[test]
+fn district_panels_only_describe_local_operations() {
+    let mut raw: Value =
+        serde_json::from_str(include_str!("../../../sdk/education/education.json")).unwrap();
+    let label = serde_json::json!({"zh":"拨款","en":"Fund"});
+    raw["panel"]["district"] = serde_json::json!({
+        "title":label, "query":"report",
+        "metrics":[{"field":"seats","label":label,"index":0}],
+        "action":{"scope":"region","target":"district","input":"units","value":"funds",
+            "command":"fund","field":label,"label":label,"success":label,"min":0,"max":20}
+    });
+    let valid = |data: Value| -> Result<()> {
+        let h = serde_json::from_value::<Header>(data)?;
+        let panel = h.panel.clone().unwrap();
+        panel.validate(&h.manifest()?)
+    };
+    valid(raw.clone()).unwrap();
+    for (path, value) in [
+        ("/query", "foreign".into()),
+        ("/action/command", "foreign".into()),
+        ("/action/scope", "other".into()),
+        ("/action/input", "district".into()),
+        ("/action/min", 21.into()),
+        ("/metrics/0/index", 64.into()),
+        ("/metrics/0/field", "some.path".into()),
+    ] {
+        let mut bad = raw.clone();
+        *bad["panel"]["district"].pointer_mut(path).unwrap() = value;
+        assert!(valid(bad).is_err(), "{path}");
+    }
+    raw["panel"]["district"]["action"]["module_id"] = "other".into();
+    assert!(valid(raw).is_err());
+}

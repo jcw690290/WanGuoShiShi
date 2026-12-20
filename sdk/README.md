@@ -107,3 +107,12 @@ done
 ```
 
 在 Kernel Lab 中导入三个包，勾选它们，选择 stock.b 后新建会话。发送命令 `{"module_id":"stock.b","name":"add","schema":1,"payload":{"amount":8}}`，保存、关闭、读取。查询 `{"module_id":"stock.consumer","name":"available","schema":1,"payload":{}}`，应先返回 null，推进一步后返回 5。清空选择为 `{}` 并尝试新建，应报告多候选且保留当前会话。
+
+## 地图州详情扩展
+
+已声明 `panel` 权限的插件可在原决策面板下增加 `panel.district`。启用插件并选中行政州时，地图按清单显示该插件的指标和一个可选整数表单。多个插件可并列贡献。无需登记模块 ID 或注入脚本。完整示例见[独立州经济清单](../official%20plugins/economy/atlas-economy.json)。
+
+- `title` 和所有标签使用 `{zh,en}`。本模块的 `query` 必须声明 schema 1，接收 `{"region":"Beijing"}`，返回同名 region 字段。若提供 owner（国家 ID 或 null），须与当前地图一致。归属事件待投递期间不显示错配的操作。
+- `metrics` 按数组顺序显示 1 至 16 项，每项含 `field`、`label`，可用 `index` 取数组第 0 至 63 项。显示安全整数。标记 `owner_only: true` 的指标仅在查询确认归属后显示。
+- 可选 `action` 含本模块 schema 1 的 `command`、按钮 `label`、输入标签 `field`、成功提示 `success` 和无符号整数上下限 `min/max`。从查询结果的 `value` 指定字段读取初值。`scope` 取 region 或 owner。消息中 `target` 指定字段接收州或国家 ID，`input` 指定另一字段接收输入整数。例如 `scope=region, target=district, input=units` 生成 `{"district":"Beijing","units":5}`。插件仍须自行校验命令。
+- 字段名以小写英文字母开头，后续可用小写字母、数字、下划线，最长 40 字节。只能读本模块的查询结果，不能指定其他模块或可执行内容。宿主沿用 query/dispatch，原 panel_call 与存档格式不变。未提供 district 的旧插件继续使用原面板，旧宿主会拒绝含新字段的清单。

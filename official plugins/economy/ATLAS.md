@@ -1,12 +1,12 @@
-# 1913 全图经济 · 0.1.0
+# 1913 全图经济 · 0.2.0
 
 ## 试玩
 
-从默认 1913 组合开新局。在地图点选北京，查看本州人口、劳动力、上月产量及所属国的国库、税率、粮仓和缺粮。开局尚无产出。把税率从 10 改为 20，同一国家其他州应显示相同税率。推进至第 126 步，查看首月结果。另开一局保持默认税率，对照国库变化。没有归属的州只展示人口和劳动力，未参与生产，不能设税。
+使用支持 `panel.district` 的客户端，在「插件」中导入[独立安装包](packages/atlas-economy.wgss-plugin)，勾选 `official.economy.1913` 0.2.0，保留默认 1913 七包并开新局。在地图点选北京，查看本州人口、劳动力、上月产量及所属国的国库、税率、粮仓和缺粮。开局尚无产出。把税率从 10 改为 20，同一国家其他州应显示相同税率。推进至第 126 步，查看首月结果。另开一局保持默认税率，对照国库变化。没有归属的州只展示人口和劳动力，未参与生产，不能设税。
 
 ## 装配与回退
 
-随客户端分发的 `packages/atlas-economy.wgss-plugin` 独立于六州包。从仓库根执行 `python3 "official plugins/economy/build.py" --bundle` 可重建，省略参数只写 target/packages。需 Rust 1.93.1 和 wasm32v1-none。更改发布内容需同步升级包版本与宿主选用的版本。
+该包不内置、不默认勾选，无需安装六州包。州面板及税率表单随包声明，见[清单](atlas-economy.json)。停用后新局不再查询或渲染该面板。从仓库根执行 `python3 "official plugins/economy/build.py" --export-atlas` 可重建，省略参数只写 target/packages。需 Rust 1.93.1 和 wasm32v1-none。更改发布内容须升级插件版本。旧版宿主不支持新面板字段。0.1.0 存档请保留原版客户端和插件包。
 
 经济包锁定 official.map.earth 与 official.scenario.1913 3.1.0，使用 official.world、official.population 服务 v2，人口服务依赖 official.calendar v2。默认组合另含 AI 和 UI。只把历法放入更新顺序。要回退，在新局移除 official.economy.1913，保留原七包。旧存档仍用创建时的版本、摘要与策略，不热插拔，不迁移六州存档。
 

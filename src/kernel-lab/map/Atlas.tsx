@@ -4,7 +4,8 @@ import {readDisplay, decodeJson, type DisplayResource} from '../resources.ts'
 import {layer, parseRegions, type Layer, type Point} from './geometry.ts'
 import type {mount} from './renderer.ts'
 import './atlas.css'
-import {RegionEconomy,type EconomyRun} from './RegionEconomy.tsx'
+import {DistrictPanels,type DistrictRun} from './DistrictPanels.tsx'
+import type {Panels} from '../Panels'
 
 type MapData={
   id:string;version:number;width:number;height:number;sha256:string
@@ -21,7 +22,8 @@ type Props={
   layers:DisplayResource[]
   worldId:string
   populationId?:string
-  economyRun?:EconomyRun
+  panels:Panels
+  run:DistrictRun
   values:PanelValues
   busy:boolean
   transfer:(region:string,owner:string|null)=>void
@@ -70,7 +72,7 @@ export default function Atlas(props:Props){
   return data?<Ready {...props} data={data}/>:<p role="status">{error||'正在读取地图资源…'}</p>
 }
 
-function Ready({values,worldId,populationId,busy,transfer,layers,data,sea,economyRun}:Props & {data:Loaded}){
+function Ready({values,worldId,populationId,busy,transfer,layers,data,sea,panels,run}:Props & {data:Loaded}){
   const {atlas,regions,ids,districts,districtIndex,districtOptions,countries,year,shapes}=data
   function column(v:unknown):v is number[]{
     return Array.isArray(v)&&v.length===districts.length&&v.every(n=>Number.isSafeInteger(n)&&n>=0)
@@ -168,9 +170,9 @@ function Ready({values,worldId,populationId,busy,transfer,layers,data,sea,econom
         </select>
         <button disabled={busy}>更改归属</button>
       </form>
-      {economyRun&&<RegionEconomy key={JSON.stringify([districts[index][0],current])}
+      <DistrictPanels panels={panels} key={JSON.stringify([districts[index][0],current])}
         region={districts[index][0]} owner={current??null} country={current?countries[current].name:undefined}
-        values={values} busy={busy} run={economyRun}/>}
+        values={values} busy={busy} run={run}/>
     </article>}
     <details className="legend"><summary>图例与图层</summary>
       <div>

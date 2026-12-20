@@ -23,7 +23,7 @@ def build():
     wasm = TARGET / "wasm32v1-none" / "release" / "examples" / "atlas_economy.wasm"
     run([sys.executable, ROOT.parents[1] / "sdk" / "pack.py", ROOT / "atlas-economy.json",
          wasm, archive], check=True)
-    if "--bundle" in sys.argv:
+    if "--export-atlas" in sys.argv:
         (ROOT / "packages").mkdir(exist_ok=True)
         shutil.copyfile(archive, ROOT / "packages" / archive.name)
     print(OUT)

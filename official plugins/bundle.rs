@@ -1,7 +1,6 @@
 // Embedded release artifacts. Building the client does not require a guest toolchain.
 pub fn install(catalog: &mut wgss_wasm::Catalog) -> anyhow::Result<()> {
-    let packages: [&[u8]; 9] = [
-        include_bytes!("economy/packages/atlas-economy.wgss-plugin"),
+    let packages: [&[u8]; 8] = [
         include_bytes!("atlas/packages/calendar.wgss-plugin"),
         include_bytes!("atlas/packages/world.wgss-plugin"),
         include_bytes!("atlas/packages/population.wgss-plugin"),

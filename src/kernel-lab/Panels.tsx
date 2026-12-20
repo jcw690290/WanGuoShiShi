@@ -1,3 +1,4 @@
+import type { DistrictPanel } from './map/districtPanel.ts'
 import type { PanelResult, PanelValues } from './panelState'
 import { useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
@@ -5,6 +6,7 @@ import { invoke } from '@tauri-apps/api/core'
 type Text = { zh: string; en: string }
 type Panel = {
   slot: 'decision'
+  district?: DistrictPanel
   title: Text
   metrics: Record<string, Text>
   action?: { label: Text; field: Text; success: Text; errors: Record<string,Text> } | null

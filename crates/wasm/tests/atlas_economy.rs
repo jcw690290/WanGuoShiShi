@@ -69,9 +69,14 @@ fn full_atlas_year_and_pending_events() {
 
     let path = root.join("economy/packages/atlas-economy.wgss-plugin");
     catalog.install(&std::fs::read(path).unwrap()).unwrap();
-    versions.insert(ECONOMY.into(), "0.1.0".into());
+    versions.insert(ECONOMY.into(), "0.2.0".into());
     profile.config.insert(ECONOMY.into(), json!({}));
     let mut rt = catalog.create(profile, &versions).unwrap();
+    let panels = json!(rt.panels());
+    let district = &panels[ECONOMY]["district"];
+    assert_eq!(district["query"], "region");
+    assert_eq!(district["metrics"].as_array().unwrap().len(), 10);
+    assert_eq!(district["action"]["command"], "tax");
     let initial = report(&mut rt, ECONOMY);
     assert_eq!(initial["regions"], 660);
     assert_eq!(initial["owned"], 650);

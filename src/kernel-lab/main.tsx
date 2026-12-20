@@ -8,7 +8,6 @@ import { readPanels, refreshPanels, type PanelValues } from './panelState'
 import { Menu, type Page } from './Menu'
 import {calendarClock} from './clock'
 import {version as officialVersion} from '../../official plugins/atlas/world.json'
-import {queryRegion,setTax} from './map/economy.ts'
 import {GameUI} from './GameUI'
 import {isLayout,uiKey,parseLayout} from './layout'
 import './style.css'
@@ -92,10 +91,6 @@ async function smoke() {
         const ui=available.find(isLayout)
         if(ui)parseLayout(await invoke('read_ui_layout',{id:ui.id,version:ui.version}))
         await create(defaultSelection(), {}, ['official.calendar'])
-        const beijing=await queryRegion('Beijing')
-        if(!beijing.owner)throw Error('北京开局缺少所属国')
-        const rate=beijing.tax===17?18:17
-        await setTax(beijing.owner,rate)
         const earth = {package:'official.map.earth', path:'data/earth.polygons'}
         const regions = Object.keys(decodeJson(await readDisplay(earth))).length
         const denied = await readDisplay({package:'official.population', path:'data/rates.json'})
@@ -107,7 +102,6 @@ async function smoke() {
         await close()
         await invoke('load_session',{index:2})
         await advance()
-        if((await queryRegion('Beijing',beijing.owner)).tax!==rate)throw Error('销售税率恢复失败')
         const time=await queryPanel('official.calendar')
         if(!('Applied' in time)||time.Applied?.ticks!==2||calendarClock(time.Applied).hour!=='12:00')
           throw Error('历法 tick 恢复失败')
@@ -199,10 +193,7 @@ async function smoke() {
   }
 }
 
-const defaultSelection=():Selection=>({
-  ...Object.fromEntries(official.map(id=>[id,officialVersion])),
-  'official.economy.1913':'0.1.0'
-})
+const defaultSelection=()=>Object.fromEntries(official.map(id=>[id,officialVersion]))
 function Client() {
   const [page,setPage]=useState<Page>('home')
   function go(next:Page){
@@ -304,7 +295,7 @@ function Client() {
     live.versions['official.map.earth'] && live.versions['official.scenario.1913']
   const map=(sea?:string)=>hasMap && showMap && <Suspense fallback={<p>正在载入地图服务…</p>}>
         <Atlas sea={sea} key={JSON.stringify(live.versions)} layers={layers} values={values} worldId={world.provider}
-          economyRun={live.versions['official.economy.1913']==='0.1.0'?run:undefined}
+          panels={live.panels} run={run}
           populationId={population?.version===2 ? population.provider : undefined} busy={busy} transfer={(region,owner)=>void run('归属已更新',async()=>{
           const result=await invoke<Record<string, unknown>>('dispatch',{message:{
             module_id:world.provider,name:'transfer',schema:1,payload:{region,owner}

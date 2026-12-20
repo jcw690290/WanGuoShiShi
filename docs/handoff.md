@@ -2,13 +2,13 @@
 
 这是一份当前交接，不是发布日志。保留接手下一轮需要的信息；已过时的内容替换掉，详细历史见 Git 和 PR。
 
-## 当前交接 · 经济插件
+## 当前交接 · 独立州经济包
 
-- **位置**　`codex/economy-1913` 从 main 合并 [#127](https://github.com/jcw690290/WanGuoShiShi/pull/127) 后的 `b58ecbb` 创建。六州优化提交 `6556d32`，全图接入提交「接入 1913 全图月度经济和地图税率面板」。
-- **六州优化**　[经济核心 0.2.0](../official%20plugins/economy/CONTRACT.md) 改为订阅日结事件，更新顺序只放日钟。通知按入队先后生效。旧档保留原组合。四日命令行回放、读档和替换劳动服务已通过。
-- **全图**　[1913 经济 0.1.0](../official%20plugins/economy/ATLAS.md) 默认随新局启用，可独立移除。世界负责归属，人口发布普查，经济按州生产、按国记账，复用粮食撮合。州产业比例为试验参数。未将六州逐厂系统或旧档迁入全图。
-- **验证**　Windows x64 原生 20 项、真实全图 Wasm 一年、前端 13 项和构建通过。[性能对照](../official%20plugins/economy/PERFORMANCE.md)显示普通步开销下降，日结仍有长尾。详见[验收记录](../official%20plugins/economy/ACCEPTANCE.md)。
-- **下一步**　按用户要求后续测试只走远端。检查 Kernel CI 的 Linux Tauri IPC 和长局结果，桌面窗口、Android 未验证。扩展分州人口服务后再替换按同版参数还原的州人口分布。
+- **位置**　`codex/economy-1913` 基于 main 的 `b58ecbb`。六州优化 `6556d32`、全图模型 `7f6fa82`，本次提交「由独立插件声明州面板，移除客户端经济绑定」。
+- **安装**　[1913 经济 0.2.0](../official%20plugins/economy/ATLAS.md) 单独导入，开新局勾选。默认七包和 Classic 不含经济。世界负责归属，人口发布普查，经济按州生产、按国记账。产业比例仍是试验数据。旧存档保留原宿主和原包。
+- **接口**　[SDK](../sdk/README.md) 增加可选 `panel.district`，由插件声明指标和操作。宿主校验清单，地图按启用模块提供的声明渲染。未改模拟内核、快照、IPC 或 Wasm 代码。
+- **验证**　按要求本次未在本机跑测试。前一版的[验收记录](../official%20plugins/economy/ACCEPTANCE.md)和[性能对照](../official%20plugins/economy/PERFORMANCE.md)不代表本次验证结果。
+- **下一步**　远端 CI 验证旧包兼容、独立导入和表单绑定，另验真实桌面交互。桌面及 Android 未验证。
 
 ## 更新时保留这几项
 
