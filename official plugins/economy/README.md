@@ -1,4 +1,8 @@
-# 经济试验 · 两国六州
+# 经济插件
+
+1913 战役可单独安装[全图经济](ATLAS.md)。本页下半部分是独立的六州试验和[性能对照](PERFORMANCE.md)。
+
+## 经济试验 · 两国六州
 
 这是 [V3.1 设计稿](../../docs/经济机制改革第三版.md)的独立微型世界。它不会自动装入 1913 战役。先在 Kernel Lab 比较两个国家能够互相买卖与突然封关时的差别，再试着发粮、采购和调整税率。
 
@@ -11,10 +15,11 @@ rustup target add wasm32v1-none
 python3 "official plugins/economy/build.py"
 ```
 
-从 [生成目录](target/packages/) 导入 **basic.wgss-plugin、economy.wgss-plugin**。需要模拟征兵或复员时再导入 **labor.wgss-plugin**。打开客户端的设置 → Kernel Lab，只勾选本组实验包，版本均为 0.1.0。配置默认留空，更新顺序只有 `official.economy`。接口与旧档规则见[组合契约](CONTRACT.md)。
+从 [生成目录](target/packages/) 导入 **basic.wgss-plugin、clock.wgss-plugin、economy.wgss-plugin**。需要模拟征兵或复员时再导入 **labor.wgss-plugin**。打开客户端的设置 → Kernel Lab，只勾选本组实验包，核心 0.2.0，其他包 0.1.0。配置默认留空，更新顺序只有 `official.economy.clock`。接口与旧档规则见[组合契约](CONTRACT.md)。
 
 | 启用项 | 说明 |
 | --- | --- |
+| official.economy.clock | 必需的日钟。提前一步排入日结通知 |
 | official.economy.basic | 必需的格式 2 纯数据包。六州开局和两组配方 |
 | official.economy | 必需的 Wasm 核心。每 4 步结算 1 日，30 日结月，12 个月为实验年 |
 | official.economy.labor | 可选，不参加逐步更新。调用命令后在下一步向经济核心交付全量劳动供给 |

@@ -3,7 +3,7 @@
   "id": "official.economy",
   "name": "两国六州 · 经济试验",
   "tag": "经济",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "kernel_api": 1,
   "wasm_abi": 1,
   "profile": "wgss-core32-v1",
@@ -74,7 +74,7 @@
     }
   ],
   "subscribes": [],
-  "updates": true,
+  "updates": false,
   "capabilities": [
     "panel"
   ],
@@ -90,8 +90,16 @@
         "service": "economy.labor",
         "name": "workforce",
         "schema": 1
+      },
+      {
+        "service": "economy.clock",
+        "name": "close_day",
+        "schema": 1
       }
-    ]
+    ],
+    "requires": {
+      "economy.clock": 1
+    }
   },
   "reads": {
     "opening": {
@@ -100,7 +108,7 @@
       "on": [
         "init",
         "validate_state",
-        "on_step",
+        "on_event",
         "command",
         "query:catalog",
         "query:report"
@@ -111,7 +119,7 @@
       "path": "data/recipes.json",
       "on": [
         "init",
-        "on_step",
+        "on_event",
         "query:catalog"
       ]
     }

@@ -295,6 +295,7 @@ function Client() {
     live.versions['official.map.earth'] && live.versions['official.scenario.1913']
   const map=(sea?:string)=>hasMap && showMap && <Suspense fallback={<p>正在载入地图服务…</p>}>
         <Atlas sea={sea} key={JSON.stringify(live.versions)} layers={layers} values={values} worldId={world.provider}
+          panels={live.panels} run={run}
           populationId={population?.version===2 ? population.provider : undefined} busy={busy} transfer={(region,owner)=>void run('归属已更新',async()=>{
           const result=await invoke<Record<string, unknown>>('dispatch',{message:{
             module_id:world.provider,name:'transfer',schema:1,payload:{region,owner}

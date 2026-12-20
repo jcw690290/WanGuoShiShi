@@ -2,6 +2,7 @@
 //! Deterministic two-country experiment. The host and the guest use this same engine.
 extern crate alloc;
 
+pub mod atlas;
 mod commands;
 mod market;
 mod settlement;

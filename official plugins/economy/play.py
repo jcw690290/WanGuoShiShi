@@ -9,6 +9,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parent
 PACKAGES = ROOT / "target" / "packages"
+CLOCK = "official.economy.clock"
 CORE = "official.economy"
 LABOR = "official.economy.labor"
 ALT = "example.workers"
@@ -20,8 +21,8 @@ def msg(name, payload, module=CORE):
 
 
 def scenario(provider):
-    ids = (DATA, CORE, provider)
-    profile = dict(config={key: {} for key in ids}, update_order=[CORE],
+    ids = (DATA, CORE, CLOCK, provider)
+    profile = dict(config={key: {} for key in ids}, update_order=[CLOCK],
                    seed=42, max_queue=64, max_payload=4096, max_work=128)
     frames = [[] for _ in range(16)]
     frames[4] = [msg("trade", {"open": False})]
@@ -29,7 +30,7 @@ def scenario(provider):
     frames[12] = [msg("trade", {"open": True}),
                   msg("supply", {"workers": [50, 50, 15, 50, 50, 50]}, provider)]
     return dict(format=1, profile=profile, frames=frames, queries=[msg("ledger", {})],
-                versions={key: "0.1.0" for key in ids})
+                versions={key: "0.2.0" if key == CORE else "0.1.0" for key in ids})
 
 
 def alternate_provider(path):
@@ -48,7 +49,7 @@ def verify(host, root, bench):
     def call(*args):
         return json.loads(run([host, *args], check=True, capture_output=True).stdout)
 
-    for name in ("basic", "economy", "labor"):
+    for name in ("basic", "economy", "labor", "clock"):
         call("install", plugins, PACKAGES / f"{name}.wgss-plugin")
     alternate = root / "alternative.wgss-plugin"
     alternate_provider(alternate)
