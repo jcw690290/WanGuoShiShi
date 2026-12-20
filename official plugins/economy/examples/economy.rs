@@ -60,14 +60,6 @@ fn handle(r: &Value) -> Value {
             fault("invalid settlement")
         };
     }
-    if op == "on_step" {
-        let Some(tick) = r["step"].as_str().and_then(|v| v.parse::<u64>().ok()) else {
-            return fault("invalid step");
-        };
-        if !tick.is_multiple_of(4) {
-            return applied(raw.clone(), Value::Null, json!([]));
-        }
-    }
     let Ok(mut s) = State::deserialize(raw) else {
         return fault("invalid economy state");
     };
@@ -91,7 +83,7 @@ fn handle(r: &Value) -> Value {
                 Err(e) => reject(e),
             }
         }
-        "on_event" => {
+        "on_event" if r["event"]["message"]["name"] == "workforce" => {
             let payload = &r["event"]["message"]["payload"];
             let Ok(workers) = Workforce::deserialize(&payload["workers"]) else {
                 return fault("invalid workforce");
@@ -103,7 +95,10 @@ fn handle(r: &Value) -> Value {
             s.workers = workers;
             applied(json!(s), Value::Null, json!([]))
         }
-        "on_step" => {
+        "on_event" if r["event"]["message"]["name"] == "close_day" => {
+            if r["event"]["message"]["payload"] != s.day + 1 {
+                return fault("unexpected day");
+            }
             let (Some(o), Some(recipes)) = (opening(r), recipe_set(r)) else {
                 return fault("missing rules");
             };

@@ -14,7 +14,7 @@ def build():
     run(["cargo", "build", "--locked", "--examples", "--release", "--target", "wasm32v1-none",
          "--target-dir", TARGET], cwd=ROOT, env={**os.environ, "RUSTFLAGS": FLAGS}, check=True)
     OUT.mkdir(parents=True, exist_ok=True)
-    for name in ("basic", "economy", "labor"):
+    for name in ("basic", "economy", "labor", "clock"):
         wasm = TARGET / "wasm32v1-none" / "release" / "examples" / f"{name}.wasm"
         run([sys.executable, ROOT.parents[1] / "sdk" / "pack.py", ROOT / f"{name}.json",
              "-" if name == "basic" else wasm, OUT / f"{name}.wgss-plugin"], check=True)

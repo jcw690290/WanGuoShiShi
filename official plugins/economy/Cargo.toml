@@ -26,3 +26,7 @@ crate-type = ["cdylib"]
 [[example]]
 name = "labor"
 crate-type = ["cdylib"]
+
+[[example]]
+name = "clock"
+crate-type = ["cdylib"]
