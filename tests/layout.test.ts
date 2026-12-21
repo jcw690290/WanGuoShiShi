@@ -74,7 +74,8 @@ test('view primitives stay within rendering and input limits',()=>{
   assert.throws(()=>parseLayout({...base,controller:false,view:canvas}))
   assert.throws(()=>parseLayout({...base,controller:false,onResize:'resize',view:dialog.children[0]}))
   for(const view of [{...canvas,shapes:[{...rect,color:'url(remote)'}]},
-    {...canvas,shapes:[{...rect,max:0}]},{...canvas,width:1025},
+    {...canvas,shapes:[{...rect,max:0}]},{...canvas,shapes:[{...rect,max:undefined}]},
+    {...canvas,width:1025},
     {...canvas,shapes:Array(513).fill(rect)},{...canvas,background:{url:'https://example.test'}},
     {kind:'column',children:Array(3).fill({...canvas,width:1024,height:1024})},
     {kind:'list',from:'items',limit:257},{kind:'dialog',label:'',children:[]}]){

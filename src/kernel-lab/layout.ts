@@ -123,7 +123,7 @@ export function parseLayout(input:unknown):LegacyLayout|Layout{
           Array.isArray(v.shapes)&&(shapes-=v.shapes.length)>=0&&v.shapes.every(s=>
             color(s?.color)&&coord(s.x)&&coord(s.y)&&(
               (s.kind==='rect'&&count(s.width)&&count(s.height)&&
-                (s.from===undefined||(path(s.from)&&count(s.max,Number.MAX_SAFE_INTEGER))))||
+                (s.from===undefined||(path(s.from)&&s.max!==undefined&&count(s.max,Number.MAX_SAFE_INTEGER))))||
               (s.kind==='circle'&&count(s.radius))||
               (s.kind==='line'&&coord(s.endX)&&coord(s.endY)))))
         break
