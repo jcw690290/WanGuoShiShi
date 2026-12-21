@@ -41,7 +41,13 @@ def play(stage, packages):
             continue
         cli("install", catalog, path)
         copyfile(path, packages / (spec["id"] + ".wgss-plugin"))
-    available = cli("list", catalog)
+    # The CLI also advertises built-in Rust fixtures. Only file packages
+    # have an identity and would be present in the empty desktop launcher.
+    available = [m for m in cli("list", catalog) if m.get("identity")]
+    assert {m["id"]: m["version"] for m in available} == {
+        **versions, collection["ui"]["id"]: collection["ui"]["version"],
+        "sample.collection.council": "1.0.0",
+    }
     assert len(available) == len(versions) + 2
     profile = dict(config={m: collection["config"].get(m, {}) for m in versions},
                    providers=collection["providers"], update_order=collection["updateOrder"],
