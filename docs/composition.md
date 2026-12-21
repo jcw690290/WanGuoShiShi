@@ -80,3 +80,22 @@ python3 scripts/check-portability.py --frontend-only
 模式的 `report` v1 自动向 UI 公开。其他格式 3 模拟插件可以声明 `ui_report` 能力，公开同名只读查询。两者都使用空对象参数，无须声明操作面板。面板自己的查询仍独立执行。UI 的 `command` 动作允许用 `from` 追加只读标量参数，例如 `{"kind":"command","source":"team","name":"join","schema":1,"payload":{},"from":{"code":"selection.key"}}`。不允许覆盖固定参数。表格使用 `{"kind":"table","from":"team.members","columns":[{"label":"姓名","field":"name"}],"limit":50}`，最多 16 列、256 行。
 
 多边形展示允许声明 `facts` 字段清单、`highlight`（feature 或 group）以及各图层 `scale`（linear、sqrt 或 log）。参考[地图展示定义](../official%20plugins/interfaces/map/data/presentation.json)。UI 启动时先试装控制器并核对展示区域冲突，再替换当前局。缺失推荐展示或 UI 时可在插件页重新选择。
+
+## 展示操作与交互控件
+
+地图 action 的 target 可指向另一个已绑定的服务，例如 `{"service":"game.mode","version":1}`。缺少目标时隐藏操作。subject 默认为 group，传入分组 ID，设为 feature 时传入点选地理单元的 ID。省略 value 时只提交 key 对应的 ID，适合标记地点。有 value 时展示目录下拉框，可用 allowEmpty 为 false 禁止空选项。所有操作经同一授权和业务校验。
+
+布局 schema 2 支持 list、dialog 和 canvas。下例在弹窗中展示名单和进度。弹窗自带关闭按钮。只有弹窗中存在主菜单按钮时，界面仍保留宿主返回入口。
+
+```json
+{"kind":"dialog","label":"签署进度","children":[
+  {"kind":"list","from":"mode.countries","limit":100},
+  {"kind":"canvas","label":"已签占比","width":220,"height":20,"animate":true,"shapes":[
+    {"kind":"rect","x":0,"y":0,"width":220,"height":20,"color":"#357369","from":"mode.signed","max":2}
+  ]}
+]}
+```
+
+list 用 field 选择每行的文本字段，最多 256 行。画布按声明顺序叠加 rect、circle（radius）和 line（endX、endY）。使用整数坐标和六位十六进制颜色。可选 background 服务引用只能读取模拟组合公开的 display PNG，限制 1 MiB 和 1024 × 1024 像素。每个布局最多 8 块画布、合计 2,097,152 像素和 512 个图形。animate 在本地执行入场动画，遵循系统减少动态效果的设置。
+
+声明控制器后可在 canvas 设置 onPress 和 onKey 事件名，在布局顶层设置 onResize。控制器除 event 和 state 外可收到 input。点按提供 x、y 和 device，键盘仅在画布聚焦时提供方向键、Enter 或空格的 key，窗口变化提供 width 和 height。事件合并或丢弃忙碌期的输入，不能直接执行模拟命令。

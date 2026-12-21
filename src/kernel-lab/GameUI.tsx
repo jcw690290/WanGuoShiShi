@@ -2,6 +2,7 @@ import {Component,Fragment,lazy,Suspense,useEffect,useRef,useState,type CSSPrope
 import {invoke} from '@tauri-apps/api/core'
 import {hasExit,parseLayout,parseController,displayResource,uiKey,read,record,reports,visible,command,type ModuleInfo,
   type Live,type Run,type Layout,type View,type Action,type Sources,type Playback} from './layout.ts'
+import {CanvasView} from './Drawing'
 import {upgradeLegacy} from './legacyLayout.ts'
 import {Decisions} from './Panels'
 import {playback} from './clock.ts'
@@ -21,8 +22,8 @@ type Props={
 }
 
 type Loaded={layout:Layout;surfaces:Map<string,Resolved>;lookups:Sources}
-async function controller({id,version}:ModuleInfo,layout:Layout,event:string){
-  const input={event,state:layout.state}
+async function controller({id,version}:ModuleInfo,layout:Layout,event:string,detail?:Sources){
+  const input={event,state:layout.state,...(detail?{input:detail}:{})}
   const result=await invoke<unknown>('ui_event',{id,version,input})
   const state=parseController(result)
   if(!record(result)||result.view===undefined)return {...layout,state}
@@ -98,6 +99,18 @@ export function GameUI(props:Props){
   return <Boundary fail={fail}><Workspace {...props} ui={ui} session={session} loaded={loaded} fail={fail}/></Boundary>
 }
 
+function Dialog({label,children,busy,open}:{label:string;children:ReactNode;busy:boolean;open:()=>void}){
+  const ref=useRef<HTMLDialogElement>(null)
+  const [shown,show]=useState(false)
+  return <>
+    <button disabled={busy} onClick={()=>{open();show(true);ref.current?.showModal()}}>{label}</button>
+    <dialog ref={ref} aria-label={label} className="view-dialog" onClose={()=>show(false)}>
+      <header><strong>{label}</strong><button onClick={()=>ref.current?.close()}>关闭</button></header>
+      {shown&&children}
+    </dialog>
+  </>
+}
+
 function Workspace(props:Props&{ui:ModuleInfo;session:Live;loaded:Loaded;fail:(e:unknown)=>void}){
   const {loaded,session,values,step,error,notice,available,run,advance,ui,fail}=props
   const [layout,setLayout]=useState(loaded.layout)
@@ -127,7 +140,7 @@ function Workspace(props:Props&{ui:ModuleInfo;session:Live;loaded:Loaded;fail:(e
   useEffect(()=>{
     function pause(){if(document.hidden)play(0)}
     function exit(e:KeyboardEvent){
-      if(e.key==='Escape'){play(0);if(!busy)props.home()}
+      if(e.key==='Escape'&&!document.querySelector('dialog[open]')){play(0);if(!busy)props.home()}
     }
     document.addEventListener('visibilitychange',pause)
     document.addEventListener('keydown',exit)
@@ -143,6 +156,26 @@ function Workspace(props:Props&{ui:ModuleInfo;session:Live;loaded:Loaded;fail:(e
   const c=layout.colors
   const theme={'--bar':c.bar,'--text':c.text,'--gold':c.gold,'--paper':c.paper,
     '--ink':c.ink,'--line':c.line,'--sea':c.sea} as CSSProperties
+  const sending=useRef(false)
+  async function emit(name:string,input?:Sources){
+    if(busy||sending.current)return
+    sending.current=true
+    setPending(true)
+    try{setLayout(await controller(ui,layout,name,input))}
+    catch(e){fail(e)}
+    finally{sending.current=false;setPending(false)}
+  }
+  useEffect(()=>{
+    const name=layout.onResize
+    if(!name)return
+    let timer=0
+    function resize(){
+      clearTimeout(timer)
+      timer=window.setTimeout(()=>void emit(name!,{width:window.innerWidth,height:window.innerHeight}),150)
+    }
+    window.addEventListener('resize',resize)
+    return ()=>{window.removeEventListener('resize',resize);clearTimeout(timer)}
+  },[layout,busy])
   async function act(action:Action,detail?:Detail){
     if(busy)return
     play(0)
@@ -153,10 +186,7 @@ function Workspace(props:Props&{ui:ModuleInfo;session:Live;loaded:Loaded;fail:(e
       case 'close':return detail?.close()
       case 'advance':return advance(action.count)
       case 'set':return setLayout({...layout,state:{...layout.state,[action.key]:action.value}})
-      case 'event':
-        setPending(true)
-        try{setLayout(await controller(ui,layout,action.name))}finally{setPending(false)}
-        return
+      case 'event':return emit(action.name)
       case 'command':
         return run('',async()=>{
           const result=await invoke<Record<string,unknown>>('dispatch',{message:command(layout,session,action,{...sources,selection:detail?.selection})})
@@ -169,6 +199,7 @@ function Workspace(props:Props&{ui:ModuleInfo;session:Live;loaded:Loaded;fail:(e
     if(!visible(data,node.when))return null
     if('children' in node){
       const children=node.children.map((child,i)=><Fragment key={i}>{render(child,detail)}</Fragment>)
+      if(node.kind==='dialog')return <Dialog label={node.label} busy={busy} open={()=>play(0)}>{children}</Dialog>
       return node.kind==='toolbar'?<header>{children}</header>:<div className={'view-'+node.kind}>{children}</div>
     }
     switch(node.kind){
@@ -180,6 +211,16 @@ function Workspace(props:Props&{ui:ModuleInfo;session:Live;loaded:Loaded;fail:(e
         return <span className={'view-'+node.kind}>{node.label}{suffix}</span>
       }
       case 'button':return <button disabled={busy} onClick={()=>void act(node.action,detail).catch(fail)}>{node.label}</button>
+      case 'canvas':return <CanvasView node={node} data={data} emit={emit} fail={fail}
+        background={node.background&&displayResource(node.background,available,session)}/>
+      case 'list':{
+        const rows=read(data,node.from)
+        if(!Array.isArray(rows))return null
+        return <ul className="view-list">{rows.slice(0,node.limit??100).map((row,i)=>{
+          const v=node.field?read(row,node.field):row
+          return <li key={i}>{['string','number','boolean'].includes(typeof v)?String(v):'—'}</li>
+        })}</ul>
+      }
       case 'table':{
         const rows=read(data,node.from)
         if(!Array.isArray(rows))return null

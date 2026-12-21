@@ -1,3 +1,4 @@
+import type {Drawing} from './graphics.ts'
 import type {Panels} from './Panels'
 import type {PanelValues} from './panelState'
 import {legacyResource,parseLegacyLayout,type LegacyLayout} from './legacyLayout.ts'
@@ -38,6 +39,9 @@ export type View={when?:Condition}&(
   |{kind:'row'|'column'|'grid'|'card'|'toolbar'|'stage'|'scroll';children:View[]}
   |{kind:'text'|'title'|'badge';label:string;from?:string;lookup?:string}
   |{kind:'button';label:string;action:Action}
+  |{kind:'list';from:string;field?:string;limit?:number}
+  |{kind:'dialog';label:string;children:View[]}
+  |Drawing
   |{kind:'table';from:string;columns:{label:string;field?:string}[];limit?:number}
   |{kind:'panels'}
   |{kind:'surface';slot:string;select:'inspect'|'highlight';side:'left'|'right';detail:View;fallback:View}
@@ -46,7 +50,7 @@ export type View={when?:Condition}&(
 )
 export type Layout={
   schema:2;colors:LegacyLayout['colors'];state:Fields;bindings:Record<string,Reference>;view:View
-  lookups?:Record<string,Lookup>;controller?:boolean;layers?:'top'|'bottom'
+  lookups?:Record<string,Lookup>;controller?:boolean;onResize?:string;layers?:'top'|'bottom'
 }
 
 export function requireValid(test:unknown):asserts test{
@@ -89,7 +93,9 @@ export function parseLayout(input:unknown):LegacyLayout|Layout{
     (l.controller===undefined||typeof l.controller==='boolean')&&(!l.layers||['top','bottom'].includes(l.layers)))
   if(l.lookups!==undefined)requireValid(record(l.lookups)&&Object.keys(l.lookups).length<=8&&
     Object.entries(l.lookups).every(([k,v])=>token(k)&&reference(v?.source)&&token(v.items)&&token(v.field)))
-  let remaining=192
+  const event=(value:unknown)=>value===undefined||(l.controller===true&&token(value))
+  requireValid(event(l.onResize))
+  let remaining=192, pixels=2*1024*1024, shapes=512, canvases=8
   function validate(v:View,depth:number,detail:boolean){
     requireValid(depth<=12&&--remaining>=0&&record(v)&&(!v.when||path(v.when.from)&&
       (v.when.equals===undefined||scalar(v.when.equals))&&(v.when.not===undefined||typeof v.when.not==='boolean')))
@@ -101,6 +107,27 @@ export function parseLayout(input:unknown):LegacyLayout|Layout{
       case 'text':case 'title':case 'badge':requireValid(label(v.label)&&(v.from===undefined||path(v.from))&&
         (v.lookup===undefined||token(v.lookup)&&l.lookups&&Object.prototype.hasOwnProperty.call(l.lookups,v.lookup)));break
       case 'button':requireValid(label(v.label)&&v.label.trim()&&v.action&&validAction(v.action,l,detail));break
+      case 'list':
+        requireValid(path(v.from)&&(v.field===undefined||path(v.field))&&(v.limit===undefined||count(v.limit,256)))
+        break
+      case 'dialog':
+        requireValid(label(v.label)&&v.label.trim()&&Array.isArray(v.children)&&v.children.length)
+        for(const child of v.children)validate(child,depth+1,detail)
+        break
+      case 'canvas':{
+        const coord=(n:number)=>Number.isSafeInteger(n)&&n>=0&&n<=1024
+        requireValid(label(v.label)&&v.label.trim()&&count(v.width)&&count(v.height)&&
+          --canvases>=0&&(pixels-=v.width*v.height)>=0&&event(v.onPress)&&event(v.onKey)&&
+          (v.background===undefined||reference(v.background))&&
+          (v.animate===undefined||typeof v.animate==='boolean')&&
+          Array.isArray(v.shapes)&&(shapes-=v.shapes.length)>=0&&v.shapes.every(s=>
+            color(s?.color)&&coord(s.x)&&coord(s.y)&&(
+              (s.kind==='rect'&&count(s.width)&&count(s.height)&&
+                (s.from===undefined||(path(s.from)&&count(s.max,Number.MAX_SAFE_INTEGER))))||
+              (s.kind==='circle'&&count(s.radius))||
+              (s.kind==='line'&&coord(s.endX)&&coord(s.endY)))))
+        break
+      }
       case 'table':
         requireValid(path(v.from)&&Array.isArray(v.columns)&&v.columns.length>0&&v.columns.length<=16&&
           v.columns.every(c=>label(c?.label)&&(c.field===undefined||path(c.field)))&&
@@ -162,7 +189,7 @@ export function visible(data:Sources,c?:Condition){
   return c.not?!show:show
 }
 export function hasExit(node:View,data:Sources):boolean{
-  if(!visible(data,node.when))return false
+  if(!visible(data,node.when)||node.kind==='dialog')return false
   if('children' in node)return node.children.some(c=>hasExit(c,data))
   return node.kind==='button'&&node.action.kind==='home'
 }

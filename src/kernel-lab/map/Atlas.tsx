@@ -140,19 +140,19 @@ function Ready({values,presentation,busy,layers,data,sea,panels,run,side,detail,
     const key=districts[index][0]
     const facts=<p>{featureFacts(spec,regions,id).map((text,i)=><span key={i}>{text}　</span>)}</p>
     const metrics=<div className="map-metrics">{series.map(m=><span key={m.key}>{m.label} {m.data[index].toLocaleString()}{m.unit}</span>)}</div>
-    const form=action&&<form key={JSON.stringify([key,current?.id])} onSubmit={e=>{
+    const form=action&&presentation.target&&<form key={JSON.stringify([id,key,current?.id])} onSubmit={e=>{
       e.preventDefault()
-      const code=String(new FormData(e.currentTarget).get('value'))
-      if(code===(current?.id??''))return
+      const code=String(new FormData(e.currentTarget).get('value')??'')
+      if(action.value&&!action.target&&code===(current?.id??''))return
       void run(action.success,async()=>{
-        const result=await invoke<Record<string,unknown>>('dispatch',{message:indexAction(presentation,key,code||null)})
+        const result=await invoke<Record<string,unknown>>('dispatch',{message:indexAction(presentation,key,id,code||null)})
         if(!('Applied' in result))throw result
       })
     }}>
-      <select name="value" aria-label={base.title} defaultValue={current?.id??''}>
-        <option value="">{base.empty}</option>
+      {action.value&&<select name="value" aria-label={base.title} defaultValue={current?.id??''} required={action.allowEmpty===false}>
+        <option disabled={action.allowEmpty===false} value="">{base.empty}</option>
         {groups.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}
-      </select>
+      </select>}
       <button disabled={busy}>{action.label}</button>
     </form>
     const contributions=<DistrictPanels panels={panels} key={JSON.stringify([key,current?.id])}

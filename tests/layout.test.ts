@@ -56,3 +56,38 @@ test('bound commands use scalar fields without changing provider or command iden
   assert.equal(hasExit({kind:'button',label:'exit',action:{kind:'home'},when:{from:'hidden'}},{}),false)
   assert.throws(()=>parseLayout({...layout,view:{kind:'table',from:'team.data',columns:[]}}))
 })
+
+import {fraction,pngSize} from '../src/kernel-lab/graphics.ts'
+
+test('view primitives stay within rendering and input limits',()=>{
+  const base=JSON.parse(readFileSync('official plugins/interfaces/plain/data/ui.layout.json','utf8'))
+  const rect={kind:'rect',x:0,y:0,width:220,height:20,color:'#336699',from:'mode.signed',max:2}
+  const canvas={kind:'canvas',width:220,height:20,shapes:[rect],label:'进度',onPress:'choose',onKey:'navigate'}
+  const dialog={kind:'dialog',label:'查看',children:[
+    {kind:'list',from:'mode.countries',limit:10},canvas,{kind:'button',label:'退出',action:{kind:'home'}}
+  ]}
+  parseLayout({...base,onResize:'resize',view:dialog})
+  assert.equal(hasExit(dialog as Parameters<typeof hasExit>[0],{}),false)
+  assert.equal(fraction(1,2),0.5)
+  assert.equal(fraction(3,2),1)
+  assert.equal(fraction('3',2),0)
+  assert.throws(()=>parseLayout({...base,controller:false,view:canvas}))
+  assert.throws(()=>parseLayout({...base,controller:false,onResize:'resize',view:dialog.children[0]}))
+  for(const view of [{...canvas,shapes:[{...rect,color:'url(remote)'}]},
+    {...canvas,shapes:[{...rect,max:0}]},{...canvas,width:1025},
+    {...canvas,shapes:Array(513).fill(rect)},{...canvas,background:{url:'https://example.test'}},
+    {kind:'column',children:Array(3).fill({...canvas,width:1024,height:1024})},
+    {kind:'list',from:'items',limit:257},{kind:'dialog',label:'',children:[]}]){
+    assert.throws(()=>parseLayout({...base,view}))
+  }
+})
+
+test('canvas checks PNG signature and dimensions before decoding',()=>{
+  const data=new Uint8Array(33)
+  const v=new DataView(data.buffer)
+  for(const [i,n] of [0x89504e47,0x0d0a1a0a,13,0x49484452,128,64].entries())v.setUint32(i*4,n)
+  assert.deepEqual(pngSize(data),{width:128,height:64})
+  assert.throws(()=>pngSize(data.slice(1)))
+  v.setUint32(16,1025)
+  assert.throws(()=>pngSize(data))
+})

@@ -52,7 +52,7 @@ test('纯数据图层限制地图、ID 和颜色',()=>{
   assert.throws(()=>parse({...valid,colors:{Beijing:'url(example)'}}))
 })
 
-import {displayOrder,featureFacts,parsePresentation,seriesColor} from '../src/kernel-lab/map/presentation.ts'
+import {displayOrder,featureFacts,indexAction,parsePresentation,seriesColor} from '../src/kernel-lab/map/presentation.ts'
 
 test('reordered catalogs and district metadata keep the simulation ID mapping',()=>{
   const report={country_ids:['aurora','dusk'],district_ids:['Dawn','Cove','Reef'],owners:[1,2,0]}
@@ -75,4 +75,18 @@ test('presentation chooses feature facts and numeric scale',()=>{
   assert.equal(seriesColor(layer,25,100),'#000000')
   assert.equal(seriesColor({...layer,scale:'sqrt'},25,100),'#ffffff')
   assert.throws(()=>parsePresentation({...spec,layers:[{...layer,scale:'unknown'}]}))
+})
+
+test('presentation can address a feature at a separate service without an ownership form',()=>{
+  const existing=JSON.parse(readFileSync('official plugins/interfaces/map/data/presentation.json','utf8'))
+  const action={target:{service:'game.mode',version:1},subject:'feature',name:'mark',key:'point',
+    schema:1,label:'标记',success:'已标记'}
+  const spec=parsePresentation({...existing,action})
+  assert.deepEqual(indexAction({spec,target:'mode'},'group','point-a',null),
+    {module_id:'mode',name:'mark',schema:1,payload:{point:'point-a'}})
+  assert.throws(()=>indexAction({spec,target:undefined},'g','p',null))
+  assert.throws(()=>parsePresentation({...existing,action:{...action,subject:'unknown'}}))
+  assert.deepEqual(indexAction({spec:existing,target:'world'},'g','p','new').payload,{region:'g',owner:'new'})
+  const required=parsePresentation({...existing,action:{...existing.action,allowEmpty:false}})
+  assert.throws(()=>indexAction({spec:required,target:'world'},'g','p',null))
 })

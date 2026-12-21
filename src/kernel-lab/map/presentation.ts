@@ -9,7 +9,8 @@ export type Presentation={
   layers:Series[]
   facts?:{field:string;label:string;yes?:string;no?:string;references?:boolean}[]
   highlight?:'feature'|'group'
-  action?:{name:string;schema:number;label:string;key:string;value:string;success:string}
+  action?:{name:string;schema:number;label:string;key:string;value?:string;success:string
+    target?:Reference;subject?:'feature'|'group';allowEmpty?:boolean}
   labels:{title:string;marker:string;neighbors:string;coast:string;inland:string;select:string;attribution:string}
 }
 export function parsePresentation(input:unknown){
@@ -27,7 +28,10 @@ export function parsePresentation(input:unknown){
     ((f.yes===undefined&&f.no===undefined)||(label(f.yes)&&label(f.no)))))
   const a=p.action
   if(a!==undefined)requireValid(a&&token(a.name)&&Number.isSafeInteger(a.schema)&&a.schema>0&&label(a.label)&&
-    token(a.key)&&token(a.value)&&a.key!==a.value&&label(a.success))
+    token(a.key)&&(a.value===undefined||token(a.value)&&a.key!==a.value)&&label(a.success)&&
+    (a.subject===undefined||a.subject==='feature'||a.subject==='group')&&
+    (a.allowEmpty===undefined||typeof a.allowEmpty==='boolean')&&
+    (a.target===undefined||reference(a.target)))
   return p
 }
 
@@ -41,13 +45,17 @@ export function resolvePresentation(spec:Presentation,available:ModuleInfo[],liv
     const id=provider(live,series.source)
     return id&&readable(id)?[{...series,id}]:[]
   })
-  return {spec,metadata,geometry,catalog,source,layers}
+  const target=spec.action?.target?provider(live,spec.action.target):source
+  return {spec,metadata,geometry,catalog,source,layers,target}
 }
 export type Resolved=NonNullable<ReturnType<typeof resolvePresentation>>
-export function indexAction({spec,source}:Resolved,key:string,value:string|null){
+export function indexAction({spec,target}:Pick<Resolved,'spec'|'target'>,group:string,feature:string,value:string|null){
   const a=spec.action
-  if(!a)throw Error('当前图层只读')
-  return {module_id:source,name:a.name,schema:a.schema,payload:{[a.key]:key,[a.value]:value}}
+  if(!a||!target)throw Error('当前图层只读')
+  if(a.value&&a.allowEmpty===false&&!value)throw Error('请选择一项')
+  const payload:Record<string,string|null>={[a.key]:a.subject==='feature'?feature:group}
+  if(a.value)payload[a.value]=value
+  return {module_id:target,name:a.name,schema:a.schema,payload}
 }
 
 export function column(report:unknown,field:string,layout:{id:string;version:number},year:number,length:number){
