@@ -1,0 +1,15 @@
+{
+  "schema": 1, "default": false, "description": "按名单顺序邀请各国签署协约。最后一国签署后，协约生效。",
+  "versions": {
+    "test.map.islands": "4.1.0",
+    "test.scenario.islands": "4.0.0",
+    "official.calendar": "4.0.0",
+    "official.population": "4.0.0",
+    "official.world": "4.1.0",
+    "official.economy.regional": "1.0.0",
+    "sample.mode.council": "1.0.0"
+  },
+  "providers": {}, "config": {}, "updateOrder": ["official.calendar"],
+  "ui": {"id": "sample.ui.council", "version": "1.0.0"},
+  "presentations": []
+}

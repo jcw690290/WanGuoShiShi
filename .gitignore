@@ -11,6 +11,7 @@ dist/
 /sdk/target/
 /sdk/dist/
 /sdk/education/target/
+/sdk/council/target/
 /sdk/legacy-official/target/
 /official plugins/atlas/target/
 /official plugins/economy/target/

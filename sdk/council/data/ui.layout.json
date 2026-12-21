@@ -1,0 +1,31 @@
+{
+  "schema": 2,
+  "colors": {
+    "bar": "#193447", "text": "#ffffff", "gold": "#ffd88c", "ink": "#162b35",
+    "paper": "#fff9ed", "line": "#dfd2b9", "sea": "#b4d1d6"
+  },
+  "state": {},
+  "bindings": {"mode": {"service": "game.mode", "version": 1}},
+  "view": {"kind": "column", "children": [
+    {"kind": "toolbar", "children": [
+      {"kind": "title", "label": "双星协约"},
+      {"kind": "button", "label": "保存", "action": {"kind": "save"}},
+      {"kind": "button", "label": "主菜单", "action": {"kind": "home"}}
+    ]},
+    {"kind": "scroll", "children": [
+      {"kind": "card", "children": [
+        {"kind": "table", "from": "mode.countries", "columns": [{"label": "签署顺序"}], "limit": 256},
+        {"kind": "text", "label": "已签署　", "from": "mode.signed"},
+        {"kind": "text", "label": "下一国　", "from": "mode.next", "when": {"from": "mode.won", "equals": false}},
+        {"kind": "button", "label": "邀请签署", "when": {"from": "mode.won", "equals": false},
+          "action": {"kind": "command", "source": "mode", "name": "sign", "schema": 1,
+            "payload": {}, "from": {"country": "mode.next"}}},
+        {"kind": "title", "label": "协约生效", "when": {"from": "mode.won", "equals": true}}
+      ]},
+      {"kind": "row", "children": [
+        {"kind": "text", "label": "世界步数　", "from": "session.step"},
+        {"kind": "button", "label": "继续观察", "action": {"kind": "advance", "count": 1}}
+      ]}
+    ]}
+  ]}
+}

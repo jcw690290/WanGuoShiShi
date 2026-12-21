@@ -58,6 +58,7 @@ jobs:
           git diff --exit-code -- "official plugins"
           cargo test --locked --release -p wgss-wasm --test modes --test atlas_v4
           python3 scripts/verify-compositions.py target/release/wgss-plugin
+          python3 scripts/verify-council.py target/release/wgss-plugin
 
   web:
     name: Kernel Lab frontend

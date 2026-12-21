@@ -67,6 +67,10 @@ python3 scripts/check-portability.py --frontend-only
 
 最后一项在不含官方包的临时目录构建前端。具备 Tauri 系统依赖时去掉选项可同时检查宿主。真实 IPC 需另跑工作流中的 bench-smoke。
 
+## 独立发行与开发
+
+运行 `python3 scripts/package-plugins.py packages` 生成 WGSS-Collections.zip 与 WGSS-Mode-SDK.zip。前者包含发行清单列出的可独立导入包，后者内含[双星协约模板](../sdk/council/README.md)、Rust 访客库和打包器。解压后按模板说明构建。在仓库内可用 `python3 scripts/verify-council.py target/release/wgss-plugin` 从这两个压缩包重建，安装、预检并通过界面生成的指令回放。Windows 的两个安装程序使用相同应用标识和用户数据目录，纯版省略内嵌资源，已有插件和存档仍会保留。请在空用户目录验证首次安装。
+
 ## 组合 1.1 与兼容边界
 
 地图、世界 4.1.0 配套使用 `map.links` v2。邻接资源包含 `map`、`layout`、`ids` 和 `neighbors`，区域顺序须与 `map.geography` 一致。每行索引唯一、对称且不含自身。世界在开局校验整张表，报告以 `district_ids` 和 `country_ids` 描述列顺序。展示端用稳定 ID 映射显示目录和统计列。没有这两个向量的历史报告沿用原始排列规则。恢复旧档保留原包，旧版 4.0.0 组合可从提交 `61f52ac` 获取。

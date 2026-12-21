@@ -1,0 +1,19 @@
+[workspace]
+
+[package]
+name = "council-kit"
+version = "1.0.0"
+edition = "2024"
+
+[dependencies]
+wgss-guest = { path = "../rust" }
+
+[profile.release]
+panic = "abort"
+lto = true
+opt-level = "s"
+strip = true
+
+[[example]]
+name = "council"
+crate-type = ["cdylib"]

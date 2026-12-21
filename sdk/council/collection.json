@@ -1,0 +1,8 @@
+{
+  "package_format": 3, "role": "collection", "tag": "组合",
+  "id": "sample.collection.council", "name": "双星协约", "version": "1.0.0",
+  "kernel_api": 1, "wasm_abi": 1, "profile": "wgss-core32-v1", "state_schema": 1,
+  "entry": null, "requires": [], "updates": false, "capabilities": [],
+  "commands": [], "queries": [], "publishes": [], "subscribes": [],
+  "resources": {"data/collection.json": {"access": "display"}}
+}
