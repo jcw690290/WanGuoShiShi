@@ -93,11 +93,13 @@ export function Menu({page,go,busy,error,notice,info,selection,change,reset,star
   const [slots,setSlots]=useState<(number|null)[]>([])
   const [warning,setWarning]=useState('')
   const [confirm,setConfirm]=useState<number>()
+  const [closing,setClosing]=useState(false)
   const [large,setLarge]=useState(()=>localStorage.getItem('menu-large')==='true')
   const live=!!info?.session
   const back=()=>go(page==='save'?'game':'home')
   useEffect(()=>{
     setConfirm(undefined)
+    setClosing(false)
     setWarning('')
     setSlots([])
     setCategory('')
@@ -229,6 +231,8 @@ export function Menu({page,go,busy,error,notice,info,selection,change,reset,star
           <label className="row"><input type="checkbox" checked={large} onChange={()=>{localStorage.setItem('menu-large',String(!large));setLarge(!large)}}/>放大菜单文字</label>
           <label className="row"><input type="checkbox" checked={map} onChange={toggleMap}/>启用展示插件</label>
           <button className="row" disabled={standalone} onClick={()=>go('lab')}>开发者工具 <span>Kernel Lab ›</span></button>
+          {live&&<button className="row" onClick={()=>setClosing(!closing)}>{closing?'取消关闭':'关闭当前游戏'}</button>}
+          {live&&closing&&<button className="primary" onClick={()=>run('当前游戏已关闭',()=>invoke('close_session'))}>确认关闭并放弃未保存的进度</button>}
         </>}
         {(page==='saves'||page==='save')&&<>
           {slots.map((date,i)=><button className="row" key={i} disabled={confirm!==undefined||(page==='saves'&&date===null)} onClick={()=>choose(i)}>

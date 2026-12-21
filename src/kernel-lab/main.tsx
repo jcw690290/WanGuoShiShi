@@ -22,6 +22,14 @@ function Client(){
   function go(next:Page){
     setNotice('')
     setError('')
+    if((next==='lab')!==(page==='lab')){
+      void run('',async()=>{
+        await invoke('select_lab',{lab:next==='lab'})
+        setPage(next)
+        window.scrollTo(0,0)
+      })
+      return
+    }
     setPage(next)
     window.scrollTo(0,0)
   }
@@ -107,7 +115,10 @@ function Client(){
     try{
       const state=await refreshPanels(list,queryPanel,setInfo,next=>{reports=next},id=>invoke('ui_report',{id}))
       if(state.smoke)await (await import('./smoke')).smoke()
-      else await updatePresets(state)
+      else {
+        if(state.lab)setPage('lab')
+        await updatePresets(state)
+      }
     }finally{setValues(reports)}
   }
   async function run(label:string,action?:()=>Promise<unknown>){
@@ -195,7 +206,7 @@ function Client(){
         <button onClick={reset}>加载默认组合</button>
         <button onClick={()=>{select({});setOrder([]);setProviders('{}');setConfig('{}');setPresetKey('')}}>清空选择</button>
       </fieldset>
-      <p>勾选新会话的模块和版本。安装不会替换当前会话。</p>
+      <p>实验局与正式局分别运行和保存。插件安装与开局配置共用。</p>
       {info?.available.filter(m=>!isLayout(m)&&!isPresentation(m)&&m.role!=='collection').map(m => <div className="module" key={m.id+'@'+m.version}>
         <input type="checkbox" disabled={busy} aria-label={m.id+' '+m.version}
           checked={selection[m.id]===m.version} onChange={e=>change(m.id,e.target.checked?m.version:'',m.updates)}/>
@@ -213,8 +224,9 @@ function Client(){
       </fieldset>
       <fieldset disabled={busy}>
         <button disabled={!Object.keys(selection).length} onClick={() => run('已新建会话', () => create(selection,JSON.parse(config),order,JSON.parse(providers)))}>新建会话</button>
-        <button disabled={!live || !!live.fault} onClick={() => run('已保存', save)}>保存</button>
-        <button onClick={() => run('已读取', load)}>读取</button>
+        <button disabled={!live || !!live.fault} onClick={() => run('已保存实验局', save)}>保存实验局</button>
+        <button onClick={() => run('已读取实验局', load)}>读取实验局</button>
+        <button onClick={() => run('已将第一格副本读入实验局',()=>invoke('load_session',{importLegacy:true}))}>读取第一格副本</button>
         <button disabled={!live} onClick={() => run('已关闭', close)}>关闭</button>
       </fieldset>
     </section>

@@ -7,6 +7,7 @@ export type Summary={
   bundleError?:string|null
   warnings?:string[]
   smoke:boolean
+  lab:boolean
   available:CatalogItem[]
   session:Live & {
     mode?:string|null; unavailable:Record<string,Record<string,number>>
