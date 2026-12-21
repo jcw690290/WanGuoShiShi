@@ -10,7 +10,7 @@
 
 ## 组合与接口
 
-需要支持包格式 3 的宿主，模拟 API 和 Wasm ABI 均为 1。三个包的状态 schema 均为 1，不参加逐步更新。配套的 Atlas 4.0.0 组合只将历法放入更新顺序。安装包见 [packages](packages/)，发行组合见 [collections](../collections/)。
+需要支持包格式 3 的宿主，模拟 API 和 Wasm ABI 均为 1。三个包的状态 schema 均为 1，不参加逐步更新。配套的 Atlas 4.x 组合只将历法放入更新顺序。安装包见 [packages](packages/)，发行组合见 [collections](../collections/)。
 
 | 包 | 提供 | 必需 | 可选 |
 | --- | --- | --- | --- |

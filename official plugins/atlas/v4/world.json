@@ -4,7 +4,7 @@
   "id": "official.world",
   "tag": "世界",
   "name": "世界",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "kernel_api": 1,
   "wasm_abi": 1,
   "profile": "wgss-core32-v1",
@@ -44,7 +44,7 @@
     },
     "requires": {
       "map.geography": 1,
-      "map.links": 1,
+      "map.links": 2,
       "scenario.ownership": 1,
       "scenario.year": 1
     }
@@ -80,6 +80,7 @@
     "links": {
       "service": "map.links",
       "on": [
+        "init",
         "query:neighbors"
       ]
     },
@@ -89,7 +90,8 @@
         "init",
         "command",
         "validate_event",
-        "validate_state"
+        "validate_state",
+        "query:report"
       ]
     },
     "year": {

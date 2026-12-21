@@ -17,6 +17,7 @@ def build(stage, islands, leader):
                else ["official.map.earth", "official.scenario.1913"])
     common = ["official.calendar", "official.world", "official.population", "official.ai", "official.ui"]
     versions = dict.fromkeys(content + common, "4.0.0")
+    versions[content[0]] = versions["official.world"] = "4.1.0"
     versions["official.economy.regional"] = "1.0.0"
     versions["official.mode." + mode] = "1.0.0"
     if leader:
@@ -27,11 +28,11 @@ def build(stage, islands, leader):
                    else "治理本国，调整税率，尝试接管一个新州。")
     document = dict(schema=1, versions=versions, config={}, providers={},
                     updateOrder=["official.calendar"], ui=ui, default=not islands and not leader,
-                    presentations=[dict(id="official.view.map", version="1.0.0")],
+                    presentations=[dict(id="official.view.map", version="1.1.0")],
                     description=("2 国 · 3 州　" if islands else "47 国 · 660 州　") + description)
     definition = "data/collection.json"
     manifest = dict(package_format=3, role="collection", id="official.collection." + key,
-                    name=name, tag="组合", version="1.0.0", kernel_api=1, wasm_abi=1,
+                    name=name, tag="组合", version="1.1.0", kernel_api=1, wasm_abi=1,
                     profile="wgss-core32-v1", state_schema=1, entry=None, requires=[],
                     commands=[], queries=[], publishes=[], subscribes=[], updates=False,
                     capabilities=[], resources={definition: dict(access="display")})

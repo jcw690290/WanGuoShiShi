@@ -135,7 +135,7 @@ impl Installed {
 
 pub(super) fn summary(s: &Session) -> Value {
     json!({
-        "panels":s.panels(), "bindings":s.bindings(), "unavailable":s.unavailable(),
+        "panels":s.panels(), "reports":s.public_reports(), "bindings":s.bindings(), "unavailable":s.unavailable(),
         "versions":s.versions(), "enabled":s.enabled(), "mode":s.mode_id(),
         "completed_step":s.completed().to_string(), "fault":s.fault()
     })

@@ -12,6 +12,12 @@
     "source":{"service":"official.world","version":2},"field":"owners",
     "title":"政治归属","empty":"无主州","emptyColor":"#c4cdca"
   },
+  "highlight": "group",
+  "facts": [
+    {"field":"terrain","label":""},
+    {"field":"coastal","label":"","yes":"沿海","no":"内陆"},
+    {"field":"neighbors","label":"相邻地区　","references":true}
+  ],
   "layers": [
     {"source":{"service":"official.population","version":3},"field":"residents","title":"人口分布","label":"人口","unit":"人","palette":["#dceddc","#afd6bb","#6bad99","#388477","#15504e"]},
     {"source":{"service":"official.population","version":3},"field":"workers","title":"劳动力分布","label":"劳动力","unit":"人","palette":["#f8ecd9","#eac78d","#cf985e","#ad6741","#793e2a"]},

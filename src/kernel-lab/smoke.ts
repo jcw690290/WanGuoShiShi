@@ -9,7 +9,7 @@ import {Decisions, panelCall, queryPanel} from './Panels'
 import {readPanels} from './panelState'
 import {parseCollection,sessionArgs} from './collections'
 import {calendarClock} from './clock'
-import {isLayout,parseLayout} from './layout'
+import {isLayout,parseLayout,uiKey} from './layout'
 import {list,create,install,advance,save,load,close,describe} from './bridge'
 
 const counter = 'fixture.counter'
@@ -61,7 +61,8 @@ export async function smoke() {
       const available = (await list()).available
       const presets=available.filter(m=>m.role==='collection')
       if(presets.length){
-        let uiCounter=0
+        let uiCounter=0, runs=0
+        const digest=async()=>(await invoke<{digest:string}>('bench_status')).digest
         for(const {id,version} of presets){
           const c=parseCollection(await invoke('read_definition',{id,version,path:'data/collection.json'}))
           const args=sessionArgs(c.versions,c.config,c.updateOrder,c.providers,true)
@@ -69,42 +70,68 @@ export async function smoke() {
           await invoke('create_session',args)
           await advance()
           await save()
+          const initial=await digest()
+          await advance()
+          const expected=await digest()
           await close()
-          await load()
-          const restored=(await list()).session
-          const mode=available.find(m=>m.role==='mode'&&c.versions[m.id]===m.version)
-          if(!mode||restored?.mode!==mode.id||restored.completed_step!=='1')throw Error('组合存档恢复失败 '+id)
-          if(!uiCounter){
-            const ui=available.find(m=>m.id==='test.ui.plain')
-            if(!ui)throw Error('缺少控制器示例')
+          const layouts=[uiKey(c.ui)]
+          if(c.versions['official.map.earth'])layouts.push(c.versions['official.mode.leader']?
+            'official.ui.classic@2.0.0':'test.ui.plain@1.0.0')
+          const presentations=available.filter(m=>c.presentations.some(ref=>uiKey(m)===uiKey(ref)))
+          if(presentations.length!==c.presentations.length)throw Error('缺少展示包 '+id)
+          for(const key of layouts){
+            await load()
+            const restored=(await list()).session
+            const mode=available.find(m=>m.role==='mode'&&c.versions[m.id]===m.version)
+            if(!mode||restored?.mode!==mode.id||restored.completed_step!=='1'||await digest()!==initial)
+              throw Error('组合存档恢复失败 '+id)
+            const ui=available.find(m=>uiKey(m)===key)
+            if(!ui)throw Error('缺少界面 '+key)
+            const plain=ui.id==='test.ui.plain'
             const host=document.createElement('div')
             document.body.appendChild(host)
             const root=createRoot(host)
             const noop=()=>{}
             const waitFor=async (matches:()=>boolean)=>{
-              for(let tries=0;tries<200;tries++){
+              for(let tries=0;tries<400;tries++){
                 if(matches())return
                 await new Promise(resolve=>setTimeout(resolve,25))
               }
-              throw Error('界面控制器超时 '+host.textContent?.slice(0,160))
+              throw Error('界面超时 '+key+' '+host.textContent?.slice(0,160))
             }
+            let action:Promise<unknown>|undefined
             try{
               const values=await readPanels(restored.panels,queryPanel)
-              root.render(createElement(GameUI,{ui,available,presentations:[],session:restored,
-                values,showMap:false,step:restored.completed_step,busy:false,stopped:false,
-                run:async(_label,action)=>{await action()},advance:async()=>{},error:'',notice:'',
-                home:noop,save:noop,plugins:noop}))
-              await waitFor(()=>!!host.querySelector('.view-card button'))
-              host.querySelector<HTMLButtonElement>('.view-card button')!.click()
-              await waitFor(()=>host.querySelector('.view-card .view-text')?.textContent?.endsWith('1')===true)
-              if((await list()).session?.completed_step!=='1')throw Error('界面事件改变了模拟步数')
-              uiCounter=1
+              root.render(createElement(GameUI,{ui,available,presentations,session:restored,
+                values,showMap:!plain,step:restored.completed_step,busy:false,stopped:false,
+                run:async(_label,fn)=>{await fn()},advance:async count=>{
+                  action=invoke('step',{count})
+                  await action
+                },error:'',notice:'',home:noop,save:noop,plugins:noop}))
+              const button=(label:string)=>Array.from(host.querySelectorAll('button')).find(b=>b.textContent===label)
+              if(plain){
+                await waitFor(()=>!!button('本地计数 +1'))
+                button('本地计数 +1')!.click()
+                await waitFor(()=>host.querySelector('.view-card .view-text')?.textContent?.endsWith('1')===true)
+                uiCounter++
+              }else{
+                await waitFor(()=>!!host.querySelector('.advance'))
+                button('地图')?.click()
+                await waitFor(()=>!!host.querySelector('.atlas>select'))
+              }
+              if(await digest()!==initial)throw Error('切换界面改变了模拟 '+key)
+              const step=plain?button('下一步'):host.querySelector<HTMLButtonElement>('.advance')
+              step?.click()
+              if(!action)throw Error('未通过界面推进 '+key)
+              await action
+              if(await digest()!==expected)throw Error('界面回放不一致 '+key)
+              runs++
             }finally{root.unmount();host.remove()}
+            await close()
           }
-          await close()
         }
-        await invoke('smoke_result',{passed:passed&&uiCounter===1,
-          report:JSON.stringify({compositions:presets.length,uiCounter})})
+        await invoke('smoke_result',{passed:passed&&uiCounter===1&&runs===6,
+          report:JSON.stringify({compositions:presets.length,uiCounter,runs})})
         return
       }
       if (available.some(m => m.id === 'official.scenario.1913')) {

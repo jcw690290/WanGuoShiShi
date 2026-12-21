@@ -66,3 +66,13 @@ python3 scripts/check-portability.py --frontend-only
 ```
 
 最后一项在不含官方包的临时目录构建前端。具备 Tauri 系统依赖时去掉选项可同时检查宿主。真实 IPC 需另跑工作流中的 bench-smoke。
+
+## 组合 1.1 与兼容边界
+
+地图、世界 4.1.0 配套使用 `map.links` v2。邻接资源包含 `map`、`layout`、`ids` 和 `neighbors`，区域顺序须与 `map.geography` 一致。每行索引唯一、对称且不含自身。世界在开局校验整张表，报告以 `district_ids` 和 `country_ids` 描述列顺序。展示端用稳定 ID 映射显示目录和统计列。没有这两个向量的历史报告沿用原始排列规则。恢复旧档保留原包，旧版 4.0.0 组合可从提交 `61f52ac` 获取。
+
+命令先按提供者清单里的 `command_services` 查找所属服务，例如 `{"set":"taxes"}`。该可选字段只用于格式 3，键须是已声明命令，值须是自身提供且被选中的服务。省略时优先选模式明确依赖的唯一已绑定服务，若没有匹配的依赖则使用唯一可用绑定。仍有歧义时拒绝创建会话。宿主确定调用者，插件和 UI 不能通过请求覆盖解析结果。
+
+模式的 `report` v1 自动向 UI 公开。其他格式 3 模拟插件可以声明 `ui_report` 能力，公开同名只读查询。两者都使用空对象参数，无须声明操作面板。面板自己的查询仍独立执行。UI 的 `command` 动作允许用 `from` 追加只读标量参数，例如 `{"kind":"command","source":"team","name":"join","schema":1,"payload":{},"from":{"code":"selection.key"}}`。不允许覆盖固定参数。表格使用 `{"kind":"table","from":"team.members","columns":[{"label":"姓名","field":"name"}],"limit":50}`，最多 16 列、256 行。
+
+多边形展示允许声明 `facts` 字段清单、`highlight`（feature 或 group）以及各图层 `scale`（linear、sqrt 或 log）。参考[地图展示定义](../official%20plugins/interfaces/map/data/presentation.json)。UI 启动时先试装控制器并核对展示区域冲突，再替换当前局。缺失推荐展示或 UI 时可在插件页重新选择。

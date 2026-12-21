@@ -7,7 +7,7 @@ export type ModuleInfo={
   role?:string;exports?:Record<string,string>
 }
 export type Live={
-  panels:Panels;bindings:Record<string,{provider:string,version:number}>;versions:Record<string,string>
+  reports?:string[];panels:Panels;bindings:Record<string,{provider:string,version:number}>;versions:Record<string,string>
 }
 export type Run=(label:string,action:()=>Promise<unknown>)=>Promise<void>
 export const uiKey=(m:ModuleInfo)=>m.id+'@'+m.version
@@ -28,7 +28,7 @@ export type Action=
   |{kind:'advance';count:number}
   |{kind:'set';key:string;value:Fields[string]}
   |{kind:'event';name:string}
-  |{kind:'command';source:string;name:string;schema:number;payload:Fields}
+  |{kind:'command';source:string;name:string;schema:number;payload:Fields;from?:Record<string,string>}
 export type Playback={
   kind:'playback';spans:number[];rates:number[];date?:string;ticks?:string;factor?:string;hours?:string[]
   labels:{single:string;unit:string;step:string;play:string;pause:string;continuous:string;speed:string}
@@ -38,6 +38,7 @@ export type View={when?:Condition}&(
   |{kind:'row'|'column'|'grid'|'card'|'toolbar'|'stage'|'scroll';children:View[]}
   |{kind:'text'|'title'|'badge';label:string;from?:string;lookup?:string}
   |{kind:'button';label:string;action:Action}
+  |{kind:'table';from:string;columns:{label:string;field?:string}[];limit?:number}
   |{kind:'panels'}
   |{kind:'surface';slot:string;select:'inspect'|'highlight';side:'left'|'right';detail:View;fallback:View}
   |{kind:'extension';part:'facts'|'metrics'|'action'|'panels'}
@@ -74,7 +75,9 @@ function validAction(a:Action,l:Layout,detail:boolean){
     case 'set':return token(a.key)&&scalar(a.value)
     case 'advance':return count(a.count)
     case 'event':return l.controller&&token(a.name)
-    case 'command':return Object.prototype.hasOwnProperty.call(l.bindings,a.source)&&token(a.name)&&count(a.schema,0xffffffff)&&fields(a.payload)
+    case 'command':return Object.prototype.hasOwnProperty.call(l.bindings,a.source)&&token(a.name)&&count(a.schema,0xffffffff)&&fields(a.payload)&&
+      (a.from===undefined||(record(a.from)&&Object.keys(a.from).length+Object.keys(a.payload).length<=64&&
+        Object.entries(a.from).every(([k,v])=>token(k)&&!Object.prototype.hasOwnProperty.call(a.payload,k)&&path(v))))
     default:return false
   }
 }
@@ -98,6 +101,11 @@ export function parseLayout(input:unknown):LegacyLayout|Layout{
       case 'text':case 'title':case 'badge':requireValid(label(v.label)&&(v.from===undefined||path(v.from))&&
         (v.lookup===undefined||token(v.lookup)&&l.lookups&&Object.prototype.hasOwnProperty.call(l.lookups,v.lookup)));break
       case 'button':requireValid(label(v.label)&&v.label.trim()&&v.action&&validAction(v.action,l,detail));break
+      case 'table':
+        requireValid(path(v.from)&&Array.isArray(v.columns)&&v.columns.length>0&&v.columns.length<=16&&
+          v.columns.every(c=>label(c?.label)&&(c.field===undefined||path(c.field)))&&
+          (v.limit===undefined||count(v.limit,256)))
+        break
       case 'panels':break
       case 'surface':
         requireValid(!detail&&token(v.slot)&&['left','right'].includes(v.side)&&['inspect','highlight'].includes(v.select))
@@ -129,10 +137,12 @@ export function displayResource(ref:Reference,available:ModuleInfo[],live:Live){
   const path=m?.exports?.[ref.service]
   if(path&&m?.display?.includes(path))return {package:id,path}
 }
+// A report and a custom decision panel can expose different queries.
+export const reportKey=(id:string)=>'@report/'+id
 export function reports(refs:Layout['bindings'],live:Live,values:PanelValues):Sources{
   return Object.fromEntries(Object.entries(refs).map(([key,ref])=>{
     const id=provider(live,ref)
-    const result=id&&values[id]
+    const result=id&&(values[reportKey(id)]??values[id])
     return [key,result&&'Applied' in result?result.Applied:null]
   }))
 }
@@ -151,8 +161,18 @@ export function visible(data:Sources,c?:Condition){
   const show=c.equals===undefined?!!value:c.equals===value
   return c.not?!show:show
 }
-export function command(l:Layout,live:Live,action:Extract<Action,{kind:'command'}>){
+export function hasExit(node:View,data:Sources):boolean{
+  if(!visible(data,node.when))return false
+  if('children' in node)return node.children.some(c=>hasExit(c,data))
+  return node.kind==='button'&&node.action.kind==='home'
+}
+export function command(l:Layout,live:Live,action:Extract<Action,{kind:'command'}>,data:Sources={}){
   const module_id=provider(live,l.bindings[action.source])
   if(!module_id)throw Error('服务不可用')
-  return {module_id,name:action.name,schema:action.schema,payload:action.payload}
+  const bound=Object.entries(action.from??{}).map(([k,path])=>{
+    const value=read(data,path)
+    requireValid(scalar(value))
+    return [k,value]
+  })
+  return {module_id,name:action.name,schema:action.schema,payload:{...action.payload,...Object.fromEntries(bound)}}
 }

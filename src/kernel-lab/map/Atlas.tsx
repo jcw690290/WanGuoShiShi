@@ -2,9 +2,9 @@ import {useEffect,useRef,useState,type ReactNode} from 'react'
 import {invoke} from '@tauri-apps/api/core'
 import type {PanelValues} from '../panelState.ts'
 import {readDisplay,decodeJson,type DisplayResource} from '../resources.ts'
-import {color,read,record,type Run} from '../layout.ts'
+import {color,read,record,reportKey,type Run} from '../layout.ts'
 import {layer,parseRegions,type Layer,type Point} from './geometry.ts'
-import {column,indexAction,type Resolved} from './presentation.ts'
+import {column,indexAction,displayOrder,featureFacts,seriesColor,type Resolved} from './presentation.ts'
 import type {mount} from './renderer.ts'
 import {DistrictPanels} from './DistrictPanels.tsx'
 import type {Panels} from '../Panels'
@@ -12,7 +12,7 @@ import './atlas.css'
 
 type MapData={
   id:string;version:number;width:number;height:number;sha256:string
-  regions:Record<string,{name:string;terrain:string;neighbors:string[];coastal:boolean}>
+  regions:Record<string,{name:string}>
   districts:Record<string,string[]>
 }
 export type Detail={
@@ -54,8 +54,7 @@ async function load({spec,metadata,catalog,geometry}:Resolved){
   const districts=Object.entries(atlas.districts)
   const districtIndex=new Map(districts.flatMap(([,members],i)=>members.map(id=>[id,i] as const)))
   if(!ids.length||districtIndex.size!==ids.length||districts.flatMap(([,members])=>members).length!==ids.length||
-    ids.some(id=>!districtIndex.has(id)||typeof regions[id].name!=='string'||typeof regions[id].terrain!=='string'||
-      !regions[id].neighbors.every(n=>districtIndex.has(n))))throw Error('地图地区索引无效')
+    ids.some(id=>!districtIndex.has(id)||typeof regions[id].name!=='string'))throw Error('地图地区索引无效')
   const digest=await crypto.subtle.digest('SHA-256',bytes)
   if(Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')!==atlas.sha256)
     throw Error('地图文件摘要不符')
@@ -64,7 +63,7 @@ async function load({spec,metadata,catalog,geometry}:Resolved){
 }
 
 function report(values:PanelValues,id:string){
-  const result=values[id]
+  const result=values[reportKey(id)]??values[id]
   return result&&'Applied' in result?result.Applied:null
 }
 type Loaded=Awaited<ReturnType<typeof load>>
@@ -102,12 +101,14 @@ function Ready({values,presentation,busy,layers,data,sea,panels,run,side,detail,
     return ()=>{closed=true;instance?.destroy()}
   },[sea])
   const result=report(values,source)
-  const indices=column(result,base.field,atlas,year,districts.length)
+  const order=displayOrder(result,districts.map(([id])=>id),groups.map(g=>g.id))
+  const columnValues=column(result,base.field,atlas,year,districts.length)
+  const indices=columnValues&&order.rows.map(i=>columnValues[i])
   const valid=indices&&indices.every(n=>n<=groups.length)
-  const group=(i:number)=>valid?groups[indices[i]-1]:undefined
+  const group=(i:number)=>valid?groups[order.groups[indices[i]-1]]:undefined
   const series=presentation.layers.flatMap((l,i)=>{
     const data=column(report(values,l.id),l.field,atlas,year,districts.length)
-    return data?[{...l,data,key:String(i)}]:[]
+    return data?[{...l,data:order.rows.map(row=>data[row]),key:String(i)}]:[]
   })
   const metric=series.find(m=>m.key===mode)
   const max=metric?metric.data.reduce((a,b)=>Math.max(a,b),1):1
@@ -116,13 +117,10 @@ function Ready({values,presentation,busy,layers,data,sea,panels,run,side,detail,
     const colors=ids.map(id=>{
       const i=districtIndex.get(id)!
       if(mode==='custom'&&extra)return extra.colors[id]??base.emptyColor
-      if(metric){
-        const n=metric.palette.length
-        return metric.palette[Math.min(n-1,Math.floor(metric.data[i]*n/max))]
-      }
+      if(metric)return seriesColor(metric,metric.data[i],max)
       return group(i)?.fill??base.emptyColor
     })
-    engine.paint({colors,selected:selection?districts[districtIndex.get(selection)!][1]:[],markers:markers?groups.map(g=>g.marker):[]})
+    engine.paint({colors,selected:selection?(spec.highlight==='feature'?[selection]:districts[districtIndex.get(selection)!][1]):[],markers:markers?groups.map(g=>g.marker):[]})
   },[engine,values,mode,selection,markers,extra])
 
   const index=selection?districtIndex.get(selection)!:-1
@@ -140,8 +138,7 @@ function Ready({values,presentation,busy,layers,data,sea,panels,run,side,detail,
   function inspect(id:string){
     if(!detail)return null
     const key=districts[index][0]
-    const facts=<p>{regions[id].terrain}　{regions[id].coastal?labels.coast:labels.inland}
-      <br/><small>{labels.neighbors}　{regions[id].neighbors.map(n=>regions[n].name).join('、')||'—'}</small></p>
+    const facts=<p>{featureFacts(spec,regions,id).map((text,i)=><span key={i}>{text}　</span>)}</p>
     const metrics=<div className="map-metrics">{series.map(m=><span key={m.key}>{m.label} {m.data[index].toLocaleString()}{m.unit}</span>)}</div>
     const form=action&&<form key={JSON.stringify([key,current?.id])} onSubmit={e=>{
       e.preventDefault()

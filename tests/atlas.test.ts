@@ -51,3 +51,28 @@ test('纯数据图层限制地图、ID 和颜色',()=>{
   assert.throws(()=>parse({...valid,colors:{unknown:'#112233'}}))
   assert.throws(()=>parse({...valid,colors:{Beijing:'url(example)'}}))
 })
+
+import {displayOrder,featureFacts,parsePresentation,seriesColor} from '../src/kernel-lab/map/presentation.ts'
+
+test('reordered catalogs and district metadata keep the simulation ID mapping',()=>{
+  const report={country_ids:['aurora','dusk'],district_ids:['Dawn','Cove','Reef'],owners:[1,2,0]}
+  const countries=['dusk','aurora']
+  const order=displayOrder(report,['Reef','Cove','Dawn'],countries)
+  assert.deepEqual(order.rows,[2,1,0])
+  assert.equal(countries[order.groups[report.owners[order.rows[2]]-1]],'aurora')
+  for(const keys of [['Dawn','Dawn','Reef'],['Dawn','Cove','Wrong'],['Dawn']])
+    assert.throws(()=>displayOrder(report,keys,countries))
+  assert.throws(()=>displayOrder({...report,country_ids:['dusk','dusk']},report.district_ids,countries))
+  assert.deepEqual(displayOrder({},['old'],['a','b']),{rows:[0],groups:[0,1]})
+})
+
+test('presentation chooses feature facts and numeric scale',()=>{
+  const spec=parsePresentation(JSON.parse(readFileSync('official plugins/interfaces/map/data/presentation.json','utf8')))
+  const map=JSON.parse(readFileSync('official plugins/atlas/v4/data/islands.json','utf8'))
+  assert.deepEqual(featureFacts(spec,map.regions,'Dawn'),['山地','沿海','相邻地区　暮湾'])
+  assert.deepEqual(featureFacts({...spec,facts:[]},map.regions,'Dawn'),[])
+  const layer={...spec.layers[0],palette:['#000000','#ffffff']}
+  assert.equal(seriesColor(layer,25,100),'#000000')
+  assert.equal(seriesColor({...layer,scale:'sqrt'},25,100),'#ffffff')
+  assert.throws(()=>parsePresentation({...spec,layers:[{...layer,scale:'unknown'}]}))
+})

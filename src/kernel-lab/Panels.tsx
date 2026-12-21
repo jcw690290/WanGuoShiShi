@@ -5,6 +5,7 @@ import { invoke } from '@tauri-apps/api/core'
 
 type Text = { zh: string; en: string }
 type Panel = {
+  query?:string
   slot: 'decision'
   district?: DistrictPanel
   title: Text

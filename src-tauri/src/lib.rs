@@ -188,6 +188,14 @@ async fn read_display_resource(slot: State<'_, Slot>, package: String, path: Str
     Ok(Value::String(STANDARD.encode(bytes)))
 }
 #[tauri::command]
+async fn ui_report(slot: State<'_, Slot>, id: String) -> Reply {
+    Ok(json!(
+        current(&mut *slot.lock().await)?
+            .ui_report(&id)
+            .map_err(error)?
+    ))
+}
+#[tauri::command]
 async fn panel_call(slot: State<'_, Slot>, id: String, amount: Option<u32>) -> Reply {
     Ok(json!(
         current(&mut *slot.lock().await)?
@@ -328,6 +336,7 @@ pub fn run() {
             read_ui_layout,
             create_session,
             list_modules,
+            ui_report,
             panel_call,
             dispatch,
             query,

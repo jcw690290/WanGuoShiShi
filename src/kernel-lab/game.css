@@ -146,3 +146,8 @@
   .workspace .view-stage>.view-row{flex-direction:column}
   .workspace .view-row>.view-scroll{flex-basis:35%}
 }
+
+.workspace .host-exit{position:absolute;right:var(--edge);top:var(--edge);z-index:5}
+.workspace .view-table{overflow:auto;max-height:100%}
+.workspace .view-table table{border-collapse:collapse;width:100%}
+.workspace .view-table :is(td,th){padding:6px 10px;text-align:start;border-bottom:1px solid var(--line)}

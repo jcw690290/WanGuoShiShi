@@ -16,7 +16,7 @@ use package::{MODE, Package, ResourceRead, Role, digest};
 use policy::*;
 use serde_json::{Value, json};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     fs,
     io::{Read, Write},
     path::{Path, PathBuf},
@@ -55,6 +55,7 @@ pub struct Catalog {
     builtins: Vec<Builtin>,
     packages: BTreeMap<(String, String), Package>,
     warnings: Vec<String>,
+    damaged: BTreeMap<PathBuf, String>,
 }
 impl Catalog {
     pub fn open(dir: &Path, builtins: Vec<Builtin>) -> Result<Self> {
@@ -74,6 +75,7 @@ impl Catalog {
             builtins,
             packages: BTreeMap::new(),
             warnings: vec![],
+            damaged: BTreeMap::new(),
         };
         fs::create_dir_all(dir)?;
         let mut files = fs::read_dir(dir)?.collect::<std::io::Result<Vec<_>>>()?;
@@ -85,6 +87,14 @@ impl Catalog {
             if let Err(error) = catalog.load(&e) {
                 if !lenient {
                     return Err(error);
+                }
+                // Only a regular file known to have failed parsing can be repaired.
+                // A catalog capacity error or an unreadable file is not corruption.
+                if e.file_type()?.is_file()
+                    && let Ok(raw) = read_package(&e.path())
+                    && Package::parse(&raw).is_err()
+                {
+                    catalog.damaged.insert(e.path(), digest(&raw));
                 }
                 catalog
                     .warnings
@@ -148,6 +158,26 @@ impl Catalog {
         let mut file = tempfile::NamedTempFile::new_in(&self.dir)?;
         file.write_all(bytes)?;
         file.as_file().sync_all()?;
+        if let Some(expected) = self.damaged.get(&path) {
+            ensure!(
+                fs::symlink_metadata(&path)?.is_file()
+                    && digest(&read_package(&path)?) == *expected,
+                "installed file changed since scan, refresh before repairing"
+            );
+            // Keep the original even if the final no-clobber write fails.
+            let backup = tempfile::Builder::new()
+                .prefix("damaged-")
+                .tempdir_in(&self.dir)?
+                .keep();
+            fs::rename(&path, backup.join(filename(&p.meta)))?;
+            self.damaged.remove(&path);
+            self.warnings.push(format!(
+                "{}@{}: damaged archive retained in {}",
+                p.meta.id,
+                p.meta.version,
+                backup.display()
+            ));
+        }
         file.persist_noclobber(path)?;
         self.register(p)?;
         Ok(identity)
@@ -322,6 +352,7 @@ impl Catalog {
             External(&'a Package),
         }
         let mut panels = BTreeMap::new();
+        let mut reports = BTreeSet::new();
         let mut mode = None;
         let mut sources = vec![];
         let mut manifests = vec![];
@@ -341,6 +372,9 @@ impl Catalog {
                 if p.role == Role::Mode {
                     ensure!(mode.is_none(), "select exactly one mode");
                     mode = Some(id.clone());
+                }
+                if p.ui_report {
+                    reports.insert(id.clone());
                 }
                 if let Some(panel) = &p.panel {
                     panels.insert(id.clone(), panel.clone());
@@ -362,6 +396,11 @@ impl Catalog {
             sources.push(source);
             manifests.push(meta.clone())
         }
+        let policy = mode
+            .as_ref()
+            .and_then(|id| manifests.iter().find(|m| &m.id == id))
+            .cloned();
+        let mut routes = CommandRoutes::new();
         let (_, services) =
             resolve_profile(manifests, &profile).map_err(|e| anyhow::anyhow!("{e:?}"))?;
         if let Some(id) = &mode {
@@ -379,8 +418,16 @@ impl Catalog {
         let mut display_exports = BTreeMap::new();
         for source in sources {
             modules.push(match source {
-                Source::Native((_, make)) => make(),
+                Source::Native((meta, make)) => {
+                    if let (Some(policy), Some(lock)) = (&policy, &services) {
+                        add_routes(&mut routes, policy, lock, meta, &BTreeMap::new())?;
+                    }
+                    make()
+                }
                 Source::External(p) => {
+                    if let (Some(policy), Some(lock)) = (&policy, &services) {
+                        add_routes(&mut routes, policy, lock, &p.meta, &p.command_services)?;
+                    }
                     for (service, path) in &p.exports {
                         if services
                             .as_ref()
@@ -425,6 +472,8 @@ impl Catalog {
             .map_err(|e| anyhow::anyhow!("{e:?}"))?;
         Ok(Runtime {
             mode,
+            routes,
+            reports,
             display,
             display_exports,
             panels,
@@ -435,8 +484,73 @@ impl Catalog {
     }
 }
 
+type CommandRoutes = BTreeMap<String, BTreeMap<String, (String, u32)>>;
+
+// Freeze the command's service identity at assembly. IPC callers never choose it.
+fn add_routes(
+    routes: &mut CommandRoutes,
+    mode: &Manifest,
+    lock: &ServiceLock,
+    target: &Manifest,
+    explicit: &BTreeMap<String, String>,
+) -> Result<()> {
+    if target.commands.is_empty() {
+        return Ok(());
+    }
+    let available: Vec<_> = lock
+        .bindings
+        .iter()
+        .filter(|(name, b)| {
+            b.provider == target.id
+                && !lock
+                    .unavailable
+                    .get(&mode.id)
+                    .is_some_and(|u| u.contains_key(*name))
+        })
+        .collect();
+    let known: Vec<_> = available
+        .iter()
+        .copied()
+        .filter(|(k, _)| {
+            mode.services.requires.contains_key(*k)
+                || mode.services.optional.contains_key(*k)
+                || (mode.id == target.id && k.as_str() == MODE)
+        })
+        .collect();
+    let candidates = if known.is_empty() { &available } else { &known };
+    for (command, _) in &target.commands {
+        let selected = if let Some(name) = explicit.get(command) {
+            Some(
+                available
+                    .iter()
+                    .copied()
+                    .find(|(k, _)| *k == name)
+                    .with_context(|| {
+                        format!("{}: {command} requires active service {name}", target.id)
+                    })?,
+            )
+        } else {
+            ensure!(
+                candidates.len() <= 1,
+                "{}: ambiguous service for {command}, declare command_services",
+                target.id
+            );
+            candidates.first().copied()
+        };
+        if let Some((service, binding)) = selected {
+            routes
+                .entry(target.id.clone())
+                .or_default()
+                .insert(command.clone(), (service.clone(), binding.version));
+        }
+    }
+    Ok(())
+}
+
 pub struct Runtime {
     mode: Option<String>,
+    routes: CommandRoutes,
+    reports: BTreeSet<String>,
     display: BTreeMap<(String, String), std::sync::Arc<[u8]>>,
     display_exports: BTreeMap<String, std::sync::Arc<[u8]>>,
     panels: BTreeMap<String, Panel>,
@@ -467,6 +581,18 @@ impl Runtime {
             .get(&(package.to_owned(), path.to_owned()))
             .map(AsRef::as_ref)
             .context("inactive or unauthorized display resource")
+    }
+    pub fn public_reports(&self) -> &BTreeSet<String> {
+        &self.reports
+    }
+    pub fn ui_report(&mut self, id: &str) -> Result<Outcome> {
+        ensure!(self.reports.contains(id), "inactive or private report");
+        Ok(self.query(Message {
+            module_id: id.into(),
+            name: "report".into(),
+            schema: 1,
+            payload: json!({}),
+        }))
     }
     pub fn panels(&self) -> &BTreeMap<String, Panel> {
         &self.panels
@@ -524,18 +650,12 @@ impl Runtime {
         self.dispatch_as("ai", msg)
     }
     fn dispatch_as(&mut self, actor: &str, msg: Message) -> Outcome {
-        // Only data packages can export resource services, and they have no
-        // commands. BTreeMap order breaks ties for multi-service code packages.
         let authorization = self.mode_id().map(|mode| {
-            let unavailable = self.unavailable().get(mode);
             let (service, version) = self
-                .bindings()
-                .iter()
-                .find(|(name, binding)| {
-                    binding.provider == msg.module_id
-                        && !unavailable.is_some_and(|missing| missing.contains_key(*name))
-                })
-                .map_or(("", 0), |(name, binding)| (name.as_str(), binding.version));
+                .routes
+                .get(&msg.module_id)
+                .and_then(|commands| commands.get(&msg.name))
+                .map_or(("", 0), |(name, version)| (name.as_str(), *version));
             Message {
                 module_id: mode.into(),
                 name: "authorize".into(),

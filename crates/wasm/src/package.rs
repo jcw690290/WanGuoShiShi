@@ -197,6 +197,8 @@ struct Header {
     role: Option<Role>,
     #[serde(default)]
     exports: BTreeMap<String, String>,
+    #[serde(default)]
+    command_services: BTreeMap<String, String>,
     id: String,
     name: String,
     #[serde(default = "legacy_tag")]
@@ -289,7 +291,7 @@ impl Header {
                         .any(|q| q.name == *name && q.schema == 1)),
                 "mode requires game.mode v1 and authorize/report v1 queries"
             );
-        } else {
+        } else if self.package_format == 3 {
             ensure!(
                 !self.services.provides.contains_key(MODE),
                 "game.mode is reserved for mode packages"
@@ -348,7 +350,8 @@ impl Header {
         ensure!(
             self.capabilities
                 .iter()
-                .all(|c| matches!(c.as_str(), "random" | "panel"))
+                .all(|c| matches!(c.as_str(), "random" | "panel")
+                    || (c == "ui_report" && self.package_format == 3))
                 && self.capabilities.iter().collect::<BTreeSet<_>>().len()
                     == self.capabilities.len()
                 && self.panel.is_some() == self.capabilities.iter().any(|c| c == "panel"),
@@ -420,6 +423,8 @@ pub fn digest(bytes: &[u8]) -> String {
 }
 pub struct Package {
     pub role: Role,
+    pub command_services: BTreeMap<String, String>,
+    pub ui_report: bool,
     pub exports: BTreeMap<String, String>,
     pub panel: Option<crate::Panel>,
     pub meta: Manifest,
@@ -466,7 +471,9 @@ impl Package {
         }
         if v["package_format"] != 3 {
             ensure!(
-                v.get("role").is_none() && v.get("exports").is_none(),
+                v.get("role").is_none()
+                    && v.get("exports").is_none()
+                    && v.get("command_services").is_none(),
                 "roles and exports require format 3"
             );
         }
@@ -560,6 +567,23 @@ impl Package {
                 }
             }
         }
+        let command_services = std::mem::take(&mut h.command_services);
+        ensure!(
+            command_services.iter().all(|(name, service)| h
+                .services
+                .provides
+                .contains_key(service)
+                && h.commands.iter().any(|c| &c.name == name)),
+            "command_services must map declared commands to provided services"
+        );
+        let ui_report = role == Role::Mode || h.capabilities.iter().any(|c| c == "ui_report");
+        ensure!(
+            !ui_report
+                || h.queries
+                    .iter()
+                    .any(|q| q.name == "report" && q.schema == 1),
+            "ui_report requires report v1"
+        );
         let exports = std::mem::take(&mut h.exports);
         let format = h.package_format;
         let rng = h.capabilities.iter().any(|c| c == "random");
@@ -581,6 +605,8 @@ impl Package {
         }
         Ok(Self {
             role,
+            command_services,
+            ui_report,
             exports,
             meta,
             panel,

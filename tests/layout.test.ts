@@ -37,3 +37,22 @@ test('schema 2 validates plugin actions, including a map-free controller',()=>{
     assert.throws(()=>parseLayout({...plain,view:{kind:'button',label:'Bad',action}}))
   }
 })
+
+import {command,hasExit,type Action} from '../src/kernel-lab/layout.ts'
+
+test('bound commands use scalar fields without changing provider or command identity',()=>{
+  const plain=JSON.parse(readFileSync('official plugins/interfaces/plain/data/ui.layout.json','utf8'))
+  const action:Extract<Action,{kind:'command'}>={kind:'command',source:'team',name:'join',schema:1,
+    payload:{n:1},from:{code:'selection.key'}}
+  const layout={...plain,bindings:{team:{service:'teams',version:1}},view:{kind:'button',label:'Join',action}}
+  parseLayout(layout)
+  const session={panels:{},bindings:{teams:{provider:'source',version:1}},versions:{}}
+  assert.deepEqual(command(layout,session,action,{selection:{key:'x'}}),
+    {module_id:'source',name:'join',schema:1,payload:{n:1,code:'x'}})
+  assert.throws(()=>command(layout,session,action,{selection:{key:{}}}))
+  assert.throws(()=>parseLayout({...layout,view:{...layout.view,action:{...action,from:{n:'state.n'}}}}))
+  assert.equal(hasExit(layout.view,{}),false)
+  assert.equal(hasExit(plain.view,{}),true)
+  assert.equal(hasExit({kind:'button',label:'exit',action:{kind:'home'},when:{from:'hidden'}},{}),false)
+  assert.throws(()=>parseLayout({...layout,view:{kind:'table',from:'team.data',columns:[]}}))
+})

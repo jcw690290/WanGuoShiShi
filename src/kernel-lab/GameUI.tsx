@@ -1,6 +1,6 @@
 import {Component,Fragment,lazy,Suspense,useEffect,useRef,useState,type CSSProperties,type ReactNode} from 'react'
 import {invoke} from '@tauri-apps/api/core'
-import {parseLayout,parseController,displayResource,uiKey,read,record,reports,visible,command,type ModuleInfo,
+import {hasExit,parseLayout,parseController,displayResource,uiKey,read,record,reports,visible,command,type ModuleInfo,
   type Live,type Run,type Layout,type View,type Action,type Sources,type Playback} from './layout.ts'
 import {upgradeLegacy} from './legacyLayout.ts'
 import {Decisions} from './Panels'
@@ -31,7 +31,9 @@ async function controller({id,version}:ModuleInfo,layout:Layout,event:string){
   if(next.schema!==2)throw Error('不兼容的界面响应')
   return next
 }
-async function load(ui:ModuleInfo,session:Live,{available,presentations,showMap}:Props):Promise<Loaded>{
+export async function prepareInterface(ui:ModuleInfo,session:Live,
+  {available,presentations,showMap}:Pick<Props,'available'|'presentations'|'showMap'>){
+
   const {id,version}=ui
   const raw=ui.role==='ui'?await invoke('read_definition',{id,version,path:'data/ui.layout.json'}):
     await invoke('read_ui_layout',{id,version})
@@ -46,6 +48,11 @@ async function load(ui:ModuleInfo,session:Live,{available,presentations,showMap}
     if(surfaces.has(spec.slot))throw Error('同一展示区域启用了多个插件，请在插件页选择一个')
     surfaces.set(spec.slot,matched)
   }
+  return {layout,surfaces}
+}
+async function load(ui:ModuleInfo,session:Live,props:Props):Promise<Loaded>{
+  const {layout,surfaces}=await prepareInterface(ui,session,props)
+  const {available}=props
   const lookups:Sources=Object.create(null)
   for(const [key,lookup] of Object.entries(layout.lookups??{})){
     const target=displayResource(lookup.source,available,session)
@@ -152,7 +159,7 @@ function Workspace(props:Props&{ui:ModuleInfo;session:Live;loaded:Loaded;fail:(e
         return
       case 'command':
         return run('',async()=>{
-          const result=await invoke<Record<string,unknown>>('dispatch',{message:command(layout,session,action)})
+          const result=await invoke<Record<string,unknown>>('dispatch',{message:command(layout,session,action,{...sources,selection:detail?.selection})})
           if(!('Applied' in result))throw result
         })
     }
@@ -173,6 +180,18 @@ function Workspace(props:Props&{ui:ModuleInfo;session:Live;loaded:Loaded;fail:(e
         return <span className={'view-'+node.kind}>{node.label}{suffix}</span>
       }
       case 'button':return <button disabled={busy} onClick={()=>void act(node.action,detail).catch(fail)}>{node.label}</button>
+      case 'table':{
+        const rows=read(data,node.from)
+        if(!Array.isArray(rows))return null
+        return <div className="view-table"><table><thead><tr>
+          {node.columns.map((col,i)=><th key={i}>{col.label}</th>)}
+        </tr></thead><tbody>{rows.slice(0,node.limit??100).map((row,i)=><tr key={i}>
+          {node.columns.map((col,j)=>{
+            const value=col.field?read(row,col.field):row
+            return <td key={j}>{['string','number','boolean'].includes(typeof value)?String(value):'—'}</td>
+          })}
+        </tr>)}</tbody></table></div>
+      }
       case 'panels':return <Decisions panels={session.panels} values={values} busy={busy} run={run}/>
       case 'playback':return <Timeline spec={node} sources={data} step={step} busy={busy} running={!!rate}
         advance={advance} play={n=>{lastTick.current=0;play(n)}}/>
@@ -190,6 +209,7 @@ function Workspace(props:Props&{ui:ModuleInfo;session:Live;loaded:Loaded;fail:(e
   }
   return <main className="workspace" style={theme} data-layers={layout.layers}>
     {render(layout.view)}
+    {!hasExit(layout.view,sources)&&<button className="host-exit" disabled={busy} onClick={props.home}>返回主菜单</button>}
     {(error||notice!==dismissed)&&<output role={error?'alert':'status'}>{error||notice}</output>}
   </main>
 }

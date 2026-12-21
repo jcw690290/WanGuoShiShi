@@ -36,3 +36,14 @@ test('a query fault reloads session metadata and stops further queries', async (
   assert.deepEqual(seen, ['broken'])
   assert.deepEqual(states, [null, 'stopped'])
 })
+
+import {reports} from '../src/kernel-lab/layout.ts'
+
+test('mode reports remain available without panel declarations',async()=>{
+  const session={panels:{},reports:['policy'],versions:{policy:'1.0.0'},
+    bindings:{'game.mode':{provider:'policy',version:1}},fault:null}
+  let values:PanelValues={}
+  await refreshPanels(async()=>({session}),async()=>assert.fail('no panel'),()=>{},v=>{values=v},
+    async id=>({Applied:{id,won:1}}))
+  assert.deepEqual(reports({mode:{service:'game.mode',version:1}},session,values),{mode:{id:'policy',won:1}})
+})

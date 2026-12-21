@@ -2,6 +2,41 @@
 use official_atlas::*;
 use wgss_guest::*;
 plugin!(handle);
+
+// Links use the same ordered region IDs as geography. Validate the complete
+// graph once, before any query can turn a foreign index into a local ID.
+fn compatible_links(geo: &Value, links: &Value) -> bool {
+    let Some(rows) = links["neighbors"].as_array() else {
+        return false;
+    };
+    if links["map"] != geo["map"]
+        || links["layout"] != geo["layout"]
+        || links["ids"] != geo["ids"]
+        || rows.len() != geo["ids"].as_array().unwrap().len()
+    {
+        return false;
+    }
+    for (i, row) in rows.iter().enumerate() {
+        let Some(edges) = row.as_array() else {
+            return false;
+        };
+        for (pos, edge) in edges.iter().enumerate() {
+            let Some(n) = edge.as_u64().filter(|n| *n < rows.len() as u64) else {
+                return false;
+            };
+            if n == i as u64
+                || edges[..pos].contains(edge)
+                || !rows[n as usize]
+                    .as_array()
+                    .is_some_and(|back| back.iter().any(|v| v.as_u64() == Some(i as u64)))
+            {
+                return false;
+            }
+        }
+    }
+    true
+}
+
 fn handle(r: &Value) -> Value {
     let p = &r["message"]["payload"];
     let s = &r["state"];
@@ -20,6 +55,9 @@ fn handle(r: &Value) -> Value {
                     .is_some_and(|a| a.len() == districts.as_array().unwrap().len())
             {
                 return fault("incompatible opening and geography");
+            }
+            if !compatible_links(geo, &r["resources"]["links"]) {
+                return fault("incompatible geography and links");
             }
             update(
                 json!({"map":geo["map"],"layout":geo["layout"],"year":initial["year"],"owners":initial["owners"],"revision":0}),
@@ -51,7 +89,7 @@ fn handle(r: &Value) -> Value {
             let Some(i) = region(ids, p) else {
                 return reject("unknown region");
             };
-            let Some(links) = r["resources"]["links"][i].as_array() else {
+            let Some(links) = r["resources"]["links"]["neighbors"][i].as_array() else {
                 return fault("missing neighbors");
             };
             if !links.iter().all(|n| {
@@ -67,7 +105,12 @@ fn handle(r: &Value) -> Value {
                     .collect::<Vec<_>>()
             ))
         }
-        "query" if query(r) => read(s.clone()),
+        "query" if query(r) => {
+            let mut report = s.clone();
+            report["country_ids"] = countries.clone();
+            report["district_ids"] = initial["districts"].clone();
+            read(report)
+        }
         "query" => reject("expected {}"),
         "command" => {
             if p.as_object().map(|o| o.len()) != Some(2) || p.get("owner").is_none() {

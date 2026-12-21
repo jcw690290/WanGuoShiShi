@@ -73,10 +73,16 @@ export function Menu({page,go,busy,error,notice,info,selection,change,reset,star
   const picker=<label className="preset-selector">游戏组合
     <select value={current?.key??''} onChange={e=>apply(presets.find(p=>p.key===e.target.value))}>
       <option value="">自定义组合</option>
-      {presets.map(p=><option key={p.key} value={p.key}>{p.name}</option>)}
+      {presets.map(p=><option key={p.key} value={p.key}>{p.name} · {p.key.split('@')[1]}</option>)}
     </select>
   </label>
   const warnings=[...(info?.warnings??[]),...presetWarnings]
+  if(current){
+    const has=(ref:{id:string;version:string})=>available.some(m=>uiKey(m)===uiKey(ref))
+    if(!has(current.ui))warnings.push('缺少推荐界面 '+uiKey(current.ui)+'，可另选已安装界面')
+    if(map)for(const ref of current.presentations)if(!has(ref))
+      warnings.push('缺少展示插件 '+uiKey(ref)+'，可安装或使用备用视图')
+  }
   function remove(m:CatalogItem){
     void run('已卸载 '+(m.name??m.id),async()=>{
       await invoke('remove_plugin',{id:m.id,version:m.version})

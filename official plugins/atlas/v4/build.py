@@ -57,7 +57,7 @@ def data_set(stage, geometry, opening, map_package, scenario_package):
     (data / "earth.polygons").write_bytes(shapes)
     emit("earth.json", metadata)
     emit("geography.json", dict(**layout, ids=ids, districts=districts))
-    emit("links.json", neighbors)
+    emit("links.json", dict(**layout, ids=ids, neighbors=neighbors))
     package(stage, map_package)
 
     layout["year"] = scenario["year"]

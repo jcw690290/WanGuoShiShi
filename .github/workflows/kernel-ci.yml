@@ -132,7 +132,7 @@ jobs:
           printf -v archives ':%s' "$PWD"/"official plugins"/{atlas/v4,economy/v4,modes,interfaces,collections}/packages/*.wgss-plugin
           export WGSS_SMOKE_PACKAGES="${archives#:}"
           timeout 180s xvfb-run -a dbus-run-session -- src-tauri/target/release/wgss-host | tee "$RUNNER_TEMP/wgss-compositions.log"
-          grep -q '^IPC smoke true: .*"compositions":4.*"uiCounter":1' "$RUNNER_TEMP/wgss-compositions.log"
+          grep -q '^IPC smoke true: .*"compositions":4.*"uiCounter":1.*"runs":6' "$RUNNER_TEMP/wgss-compositions.log"
           for guest in rust c; do
             export XDG_DATA_HOME="$RUNNER_TEMP/wgss-qa/$guest"
             export WGSS_SMOKE_PACKAGES="$PWD/sdk/dist/counter-$guest.wgss-plugin:$PWD/sdk/dist/observer-standalone.wgss-plugin:$PWD/sdk/dist/stock-a.wgss-plugin:$PWD/sdk/dist/stock-b.wgss-plugin:$PWD/sdk/dist/consumer.wgss-plugin"

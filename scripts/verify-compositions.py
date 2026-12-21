@@ -65,7 +65,7 @@ def simulate(collection, population=POP, steps=126, economy_id=ECON):
 
 def compare_year(collection):
     old = "official.economy.1913"
-    versions = {key: "3.1.0" for key, version in collection["versions"].items() if version == "4.0.0"}
+    versions = {key: "3.1.0" for key, version in collection["versions"].items() if version in ("4.0.0", "4.1.0")}
     versions[old] = "0.2.0"
     legacy = {**collection, "versions": versions}
     _, old_pop, old_econ, old_region = simulate(legacy, steps=1462, economy_id=old)

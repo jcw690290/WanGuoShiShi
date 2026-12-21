@@ -239,3 +239,80 @@ fn standalone_ui_controller_works_without_a_simulation() {
             .is_err()
     );
 }
+
+#[test]
+fn mixed_adjacency_fails_before_the_first_step() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut catalog = Catalog::open(dir.path(), vec![]).unwrap();
+    install(
+        &mut catalog,
+        "atlas/v4",
+        &["islands", "earth", "opening", "world"],
+    );
+    let (mut profile, versions) = selection(&catalog);
+    for service in ["map.geography", "map.links", "map.geometry", "map.metadata"] {
+        profile
+            .providers
+            .insert(service.into(), "official.map.earth".into());
+    }
+    let mut rt = catalog.create(profile.clone(), &versions).unwrap();
+    let report = report(&mut rt, WORLD);
+    assert_eq!(
+        report["district_ids"].as_array().unwrap().len(),
+        report["owners"].as_array().unwrap().len()
+    );
+    assert!(report["country_ids"].as_array().unwrap().len() > 1);
+    let expected = applied(rt.query(msg(WORLD, "neighbors", json!("Kola"))));
+    profile
+        .providers
+        .insert("map.links".into(), "test.map.islands".into());
+    let error = catalog
+        .create(profile, &versions)
+        .err()
+        .unwrap()
+        .to_string();
+    assert!(
+        error.contains("incompatible geography and links"),
+        "{error}"
+    );
+    assert_eq!(
+        expected,
+        applied(restore(&catalog, &mut rt).query(msg(WORLD, "neighbors", json!("Kola"))))
+    );
+}
+
+#[test]
+fn reinstall_preserves_damaged_file_and_refuses_stale_repair() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../official plugins/interfaces/packages/plain.wgss-plugin");
+    let bytes = fs::read(path).unwrap();
+    let mut c = Catalog::open_lenient(dir.path(), vec![]).unwrap();
+    c.install(&bytes).unwrap();
+    let archive = fs::read_dir(dir.path())
+        .unwrap()
+        .next()
+        .unwrap()
+        .unwrap()
+        .path();
+    fs::write(&archive, b"broken").unwrap();
+    let mut c = Catalog::open_lenient(dir.path(), vec![]).unwrap();
+    assert!(c.list().is_empty());
+    fs::write(&archive, &bytes).unwrap();
+    assert!(c.install(&bytes).is_err());
+    assert_eq!(fs::read(&archive).unwrap(), bytes);
+    fs::write(&archive, b"broken").unwrap();
+    let mut c = Catalog::open_lenient(dir.path(), vec![]).unwrap();
+    c.install(&bytes).unwrap();
+    assert_eq!(Catalog::open(dir.path(), vec![]).unwrap().list().len(), 1);
+    let backup = fs::read_dir(dir.path())
+        .unwrap()
+        .flatten()
+        .map(|e| e.path())
+        .find(|p| p.is_dir())
+        .unwrap();
+    assert_eq!(
+        fs::read(backup.join(archive.file_name().unwrap())).unwrap(),
+        b"broken"
+    );
+}

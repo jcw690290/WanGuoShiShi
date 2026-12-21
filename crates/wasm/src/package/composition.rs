@@ -245,3 +245,46 @@ fn lenient_scan_reports_damaged_files_without_weakening_selection() {
     assert!(catalog.create(profile, &versions).is_err());
     assert!(catalog.remove("missing", "1.0.0").is_err());
 }
+
+#[test]
+fn command_identity_uses_mode_dependencies_or_explicit_routes() {
+    let mut mode = manifest("policy", "mode");
+    mode["entry"] = json!("plugin.wasm");
+    mode["services"] = json!({"provides":{"game.mode":1},"optional":{"taxes":1}});
+    mode["queries"] = json!([{"name":"report","schema":1},{"name":"authorize","schema":1}]);
+    let mut target = manifest("ledger", "simulation");
+    target["entry"] = json!("plugin.wasm");
+    target["services"] = json!({"provides":{"accounting":1,"taxes":1}});
+    target["commands"] = json!([{"name":"set","schema":1}]);
+    let code = guest(json!({"allow":true}));
+    let files = [("plugin.wasm", code.as_slice())];
+    let (profile, versions) = selection(&["policy", "ledger"]);
+    let create = |mode: Value, target: Value| {
+        let dir = tempfile::tempdir().unwrap();
+        let mut c = Catalog::open(dir.path(), vec![]).unwrap();
+        c.register(package(mode, &files).unwrap()).unwrap();
+        c.register(package(target, &files).unwrap()).unwrap();
+        c.create(profile.clone(), &versions)
+    };
+    let mut rt = create(mode.clone(), target.clone()).unwrap();
+    assert_eq!(rt.routes["ledger"]["set"], ("taxes".into(), 1));
+    assert!(rt.panels().is_empty());
+    assert!(matches!(
+        rt.ui_report("policy").unwrap(),
+        Outcome::Applied(_)
+    ));
+    assert!(rt.ui_report("ledger").is_err());
+    mode["services"]["optional"]["accounting"] = json!(1);
+    assert!(create(mode.clone(), target.clone()).is_err());
+    target["command_services"] = json!({"set":"taxes"});
+    target["capabilities"] = json!(["ui_report"]);
+    target["queries"] = json!([{"name":"report","schema":1}]);
+    let mut rt = create(mode, target.clone()).unwrap();
+    assert_eq!(rt.routes["ledger"]["set"], ("taxes".into(), 1));
+    assert!(matches!(
+        rt.ui_report("ledger").unwrap(),
+        Outcome::Applied(_)
+    ));
+    target["command_services"] = json!({"set":"absent"});
+    assert!(package(target, &files).is_err());
+}

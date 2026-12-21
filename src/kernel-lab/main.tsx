@@ -4,8 +4,8 @@ import {invoke, isTauri} from '@tauri-apps/api/core'
 import {Decisions, queryPanel} from './Panels'
 import {refreshPanels, type PanelValues} from './panelState'
 import {Menu, type Page} from './Menu'
-import {GameUI} from './GameUI'
-import {isLayout, isPresentation, parseLayout, uiKey} from './layout'
+import {GameUI,prepareInterface} from './GameUI'
+import {isLayout, isPresentation, type Live, uiKey} from './layout'
 import {advance, close, create, describe, install, list, load, save, type Summary} from './bridge'
 import {parseCollection, sessionArgs, type CatalogItem, type Preset, type Selection} from './collections'
 import './style.css'
@@ -85,7 +85,8 @@ function Client(){
       if(r.status==='fulfilled')next.push(r.value)
       else warnings.push(packages[index].id+' · '+describe(r.reason))
     })
-    next.sort((a,b)=>Number(b.default)-Number(a.default)||a.name.localeCompare(b.name,'zh-CN'))
+    next.sort((a,b)=>Number(b.default)-Number(a.default)||a.name.localeCompare(b.name,'zh-CN')||
+      b.key.localeCompare(a.key,'en',{numeric:true}))
     setPresets(next)
     setPresetWarnings(warnings)
     if(lastCatalog.current===undefined||(!presets.length&&!Object.keys(selection).length))apply(next[0],true)
@@ -104,7 +105,7 @@ function Client(){
   async function refresh(){
     let reports:PanelValues={}
     try{
-      const state=await refreshPanels(list,queryPanel,setInfo,next=>{reports=next})
+      const state=await refreshPanels(list,queryPanel,setInfo,next=>{reports=next},id=>invoke('ui_report',{id}))
       if(state.smoke)await (await import('./smoke')).smoke()
       else await updatePresets(state)
     }finally{setValues(reports)}
@@ -159,10 +160,10 @@ function Client(){
   function newGame(){
     return run('',async()=>{
       if(!ui)throw Error('请先选择界面插件')
-      const {id,version}=ui
-      parseLayout(await invoke(ui.role==='ui'?'read_definition':'read_ui_layout',
-        {id,version,path:'data/ui.layout.json'}))
-      await invoke('create_session',sessionArgs(selection,JSON.parse(config),order,JSON.parse(providers),true))
+      const args=sessionArgs(selection,JSON.parse(config),order,JSON.parse(providers),true)
+      const candidate=await invoke<Live>('validate_session',args)
+      await prepareInterface(ui,candidate,{available,presentations,showMap})
+      await invoke('create_session',args)
       go('game')
     })
   }
