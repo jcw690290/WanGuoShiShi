@@ -9,6 +9,8 @@ on:
       - 'rust-toolchain.toml'
       - 'crates/**'
       - 'tools/kernel-lab/**'
+      - 'official plugins/**'
+      - 'scripts/**'
       - 'package*.json'
       - 'tsconfig.json'
       - 'src/**'

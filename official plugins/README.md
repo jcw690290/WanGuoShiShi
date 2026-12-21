@@ -2,7 +2,11 @@
 
 [经济试验 · 两国六州](economy/README.md) 作为独立的 Kernel Lab 组合提供。请单独构建、导入并开新局，默认发行组合与存档保持不变。
 
-当前发行组合只有 [1913 年开局](atlas/README.md)。[七个安装包](atlas/packages) 统一使用 [WGSS 包格式 2](../docs/plugin-resources.md)，七包版本均为 3.1.0。另附独立的 [Classic 界面包](classic/README.md) 1.0.0，同样采用格式 2。[内嵌清单](bundle.rs) 决定客户端首次启动时安装哪些文件。旧版三州样例已移到 SDK 的兼容性测试目录。
+当前[分发清单](distribution.json)包含[四个开局组合](collections/packages)、[游戏模式和人物](modes/README.md)、[Atlas 4](atlas/v4/)、[州经济](economy/v4/)及[界面与展示](interfaces/)。试玩、服务版本与回退见[组合说明](../docs/composition.md)。
+
+## 旧版兼容包
+
+[1913 年开局](atlas/README.md)的[七个安装包](atlas/packages)使用包格式 2，版本均为 3.1.0。另附 [Classic 界面包](classic/README.md) 1.0.0。下表及构建说明对应这一代插件。
 
 | 插件 ID | 标签 | 包类型 | 职责 |
 | --- | --- | --- | --- |

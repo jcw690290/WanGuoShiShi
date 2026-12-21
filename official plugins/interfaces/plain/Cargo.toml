@@ -1,0 +1,19 @@
+[workspace]
+
+[package]
+name = "plain-controller"
+version = "1.0.0"
+edition = "2024"
+
+[lib]
+path = "controller.rs"
+crate-type = ["cdylib"]
+
+[dependencies]
+wgss-guest = { path = "../../../sdk/rust" }
+
+[profile.release]
+panic = "abort"
+lto = true
+opt-level = "s"
+strip = true

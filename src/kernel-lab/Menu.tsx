@@ -1,9 +1,10 @@
 import {useEffect, useState} from 'react'
 import {invoke, isTauri} from '@tauri-apps/api/core'
-import {isLayout,uiKey,type ModuleInfo} from './layout'
+import {isLayout,isPresentation,uiKey,type ModuleInfo} from './layout'
 import {groupPlugins} from './pluginTags'
 import {Landscape} from './Landscape'
-import type {Summary,Selection} from './main'
+import {describe,type Summary} from './bridge'
+import {checkSelection,sessionArgs,type CatalogItem,type Preset,type Selection} from './collections'
 
 const icons={
   start:'M3 20V4m0 1c6-5 11 5 18 0v11c-7 5-12-5-18 0',
@@ -21,15 +22,68 @@ export type Page='home'|'game'|'lab'|keyof typeof titles
 type Props={
   page:Exclude<Page,'game'|'lab'>; go:(page:Page)=>void; busy:boolean; error:string; notice:string
   info?:Summary; selection:Selection; change:(id:string,version:string,updates:boolean)=>void
-  reset:()=>void; start:()=>Promise<void>; install:(file:File)=>Promise<void>
+  reset:()=>void; start:()=>Promise<void>; install:(files:File[])=>Promise<void>
+  presets:Preset[]; presetKey:string; apply:(p?:Preset)=>void; presetWarnings:string[]
+  order:string[]; providers:string; setProviders:(s:string)=>void; config:string
+  presentations:CatalogItem[]; toggleView:(m:CatalogItem,on:boolean)=>void
   ui?:ModuleInfo; chooseUI:(key:string)=>void
   map:boolean; toggleMap:()=>void
   run:(label:string,action:()=>Promise<unknown>)=>Promise<void>
 }
 
-export function Menu({page,go,busy,error,notice,info,selection,change,reset,start,install,map,toggleMap,run,ui,chooseUI}:Props){
+export function Menu({page,go,busy,error,notice,info,selection,change,reset,start,install,map,toggleMap,run,ui,chooseUI,
+  presets,presetKey,apply,presetWarnings,order,providers,setProviders,config,presentations,toggleView}:Props){
   const [category,setCategory]=useState('')
-  const groups=groupPlugins(info?.available??[])
+  const available=info?.available??[]
+  const groups=groupPlugins(available)
+  const [removing,setRemoving]=useState('')
+  const [validation,setValidation]=useState({key:'',message:''})
+  const current=presets.find(p=>p.key===presetKey)
+  const count=Object.keys(selection).length
+  const standalone=!isTauri()
+  let choices:Selection={}
+  let request=''
+  try{
+    choices=JSON.parse(providers)
+    if(!choices||typeof choices!=='object'||Array.isArray(choices))throw Error()
+    request=JSON.stringify(sessionArgs(selection,JSON.parse(config),order,choices,true))
+  }catch{choices={}}
+  const {problems,alternatives}=checkSelection(available,selection,order,choices)
+  if(!request)problems.push('请在开发者工具修正配置，或重新选择游戏组合')
+  if(!ui)problems.push('请先安装游戏界面插件')
+  const validate=page==='start'&&!standalone&&!problems.length
+  useEffect(()=>{
+    if(!validate)return
+    let active=true
+    const timer=setTimeout(()=>{
+      invoke('validate_session',JSON.parse(request)).then(
+        ()=>{if(active)setValidation({key:request,message:''})},
+        e=>{if(active)setValidation({key:request,message:describe(e)})})
+    },150)
+    return ()=>{active=false;clearTimeout(timer)}
+  },[validate,request,info])
+  const pending=validate&&request!==validation.key
+  if(validate&&!pending&&validation.message)problems.push(validation.message)
+  function pick(key:string,value:string){
+    const next={...choices}
+    if(value)next[key]=value
+    else delete next[key]
+    setProviders(JSON.stringify(next))
+  }
+  const picker=<label className="preset-selector">游戏组合
+    <select value={current?.key??''} onChange={e=>apply(presets.find(p=>p.key===e.target.value))}>
+      <option value="">自定义组合</option>
+      {presets.map(p=><option key={p.key} value={p.key}>{p.name}</option>)}
+    </select>
+  </label>
+  const warnings=[...(info?.warnings??[]),...presetWarnings]
+  function remove(m:CatalogItem){
+    void run('已卸载 '+(m.name??m.id),async()=>{
+      await invoke('remove_plugin',{id:m.id,version:m.version})
+      if(selection[m.id]===m.version)change(m.id,'',m.updates)
+      setRemoving('')
+    })
+  }
   const [slots,setSlots]=useState<(number|null)[]>([])
   const [warning,setWarning]=useState('')
   const [confirm,setConfirm]=useState<number>()
@@ -41,6 +95,7 @@ export function Menu({page,go,busy,error,notice,info,selection,change,reset,star
     setWarning('')
     setSlots([])
     setCategory('')
+    setRemoving('')
     if((page==='save'||page==='saves')&&isTauri()){
       let active=true
       invoke<(number|null)[]>('list_saves').then(v=>{if(active)setSlots(v)})
@@ -67,10 +122,6 @@ export function Menu({page,go,busy,error,notice,info,selection,change,reset,star
       go('game')
     })
   }
-  const count=Object.keys(selection).length
-  const missing=info?.available.filter(m=>selection[m.id]===m.version).flatMap(m=>
-    (m.requires??[]).filter(([id,v])=>selection[id]!==v).map(([id,v])=>(m.name??m.id)+' 需要 '+id+' '+v))??[]
-  const standalone=!isTauri()
   return <main className={'menu'+(large?' large':'')+(page==='plugins'?' plugin-page':'')}>
     <Landscape/>
     <div className="frame" aria-hidden><i/><i/><i/><i/></div>
@@ -94,49 +145,83 @@ export function Menu({page,go,busy,error,notice,info,selection,change,reset,star
       <header><button disabled={busy} onClick={back}>‹ 返回</button><h1>{titles[page]}</h1></header>
       <fieldset disabled={busy} key={page}>
         {page==='start'&&<>
-          {selection['official.scenario.1913']?<><h2>1913 年</h2><p>47 个国家　·　660 个行政州</p></>:<h2>自定义开局</h2>}
-          <p>{ui?'游戏界面 · '+(ui.name??ui.id):'请先导入游戏界面插件'}</p>
-          <button className="row" onClick={()=>go('plugins')}>已选 {count} 个插件 <span>调整 ›</span></button>
-          {missing.length>0&&<p role="alert">{missing.join('，')}</p>}
+          {picker}
+          {current&&<p className="summary">{current.description}</p>}
+          <label className="preset-selector">游戏界面
+            <select value={ui?uiKey(ui):''} onChange={e=>chooseUI(e.target.value)}>
+              {!ui&&<option value="">未安装</option>}
+              {available.filter(isLayout).map(m=><option key={uiKey(m)} value={uiKey(m)}>{m.name??m.id} · {m.version}</option>)}
+            </select>
+          </label>
+          <button className="row" onClick={()=>go('plugins')}>已选 {count} 个模拟与数据插件 <span>调整 ›</span></button>
+          {alternatives.map(({service,options})=><label className="preset-selector" key={service}>{service}
+            <select value={choices[service]??''} onChange={e=>pick(service,e.target.value)}>
+              <option value="">选择服务提供者</option>
+              {options.map(m=><option key={m.id} value={m.id}>{m.name??m.id} · {m.services?.provides?.[service]}</option>)}
+            </select>
+          </label>)}
+          {Object.keys(choices).length>0&&<button onClick={()=>setProviders('{}')}>清除指定的服务提供者</button>}
+          {problems.length>0&&<div role="alert">{problems.map(x=><p key={x}>{x}</p>)}</div>}
           {live&&<p role="alert">开始新游戏会替换当前进度，请先保存。</p>}
-          <button className="primary" disabled={!ui||!count||!!missing.length||standalone} onClick={start}>{live?'替换当前游戏并开始':'开始游戏'}</button>
+          <button className="primary" disabled={!ui||!count||!!problems.length||standalone||pending} onClick={start}>
+            {pending?'正在检查组合…':live?'替换当前游戏并开始':'开始游戏'}
+          </button>
         </>}
         {page==='plugins'&&<>
-          <div className="actions">
-            <select aria-label="插件分类" value={category} onChange={e=>setCategory(e.target.value)}>
-              <option value="">全部分类（{info?.available.length??0}）</option>
-              {groups.map(([tag,items])=><option key={tag} value={tag}>{tag}（{items.length}）</option>)}
-            </select>
-            <button onClick={reset}>恢复官方组合</button>
-            <label>导入插件<input disabled={standalone} type="file" accept=".wgss-plugin" onChange={e=>{
-              const file=e.target.files?.[0];e.target.value='';if(file)void install(file).then(()=>setCategory(''))
-            }}/></label>
+          <div className="plugin-tools">
+            {picker}
+            <div className="actions">
+              <select aria-label="插件分类" value={category} onChange={e=>setCategory(e.target.value)}>
+                <option value="">全部分类（{available.length}）</option>
+                {groups.map(([tag,items])=><option key={tag} value={tag}>{tag}（{items.length}）</option>)}
+              </select>
+              <button disabled={!presets.length} onClick={reset}>默认组合</button>
+              <button disabled={standalone} onClick={()=>run('已恢复随附插件',()=>invoke('restore_bundled'))}>恢复随附包</button>
+              <label>导入插件<input multiple disabled={standalone} type="file" accept=".wgss-plugin" onChange={e=>{
+                const files=Array.from(e.target.files??[]);e.target.value='';if(files.length)void install(files).then(()=>setCategory(''))
+              }}/></label>
+            </div>
           </div>
           <div key={category} className="plugin-list" role="region" tabIndex={0} aria-label="插件列表">
             {groups.filter(([tag])=>!category||tag===category).map(([tag,items])=>
               <div className="plugin-group" key={tag}>
                 <h2>{tag}<small>{items.length}</small></h2>
                 {items.map(m=>{
-                  const layout=isLayout(m)
-                  const selected=layout?!!ui&&uiKey(ui)===uiKey(m):selection[m.id]===m.version
-                  return <label key={uiKey(m)} className="row">
-                    <input type={layout?'radio':'checkbox'} name={layout?'game-ui':undefined}
-                      checked={selected} onChange={e=>layout?chooseUI(uiKey(m)):change(m.id,e.target.checked?m.version:'',m.updates)}/>
-                    <span>{m.name??m.id}<small>{m.id} · {m.version}</small></span>
-                    <em>{layout?'游戏界面':({mixed:'混合',data:'数据',code:'代码'} as Record<string,string>)[m.identity?.kind??'code']}</em>
-                  </label>
+                  const key=uiKey(m),layout=isLayout(m),view=isPresentation(m),collection=m.role==='collection'
+                  const preset=presets.find(p=>p.key===key)
+                  const selected=layout?!!ui&&uiKey(ui)===key:view?presentations.some(p=>uiKey(p)===key):
+                    collection?presetKey===key:selection[m.id]===m.version
+                  const active=info?.session?.versions[m.id]===m.version
+                  return <div key={key} className="package">
+                    <label className="row">
+                      <input type={layout||collection?'radio':'checkbox'} name={layout?'game-ui':collection?'preset':undefined}
+                        disabled={collection&&!preset} checked={selected}
+                        onChange={e=>layout?chooseUI(key):view?toggleView(m,e.target.checked):collection?apply(preset):
+                          change(m.id,e.target.checked?m.version:'',m.updates)}/>
+                      <span>{m.name??m.id}<small>{m.id} · {m.version}</small></span>
+                      <em>{active?'本局':layout?'游戏界面':view?'展示':collection?'组合':m.role==='mode'?'模式':
+                        ({mixed:'混合',data:'数据',code:'代码'} as Record<string,string>)[m.identity?.kind??'code']}</em>
+                    </label>
+                    {m.identity&&<button className="uninstall" disabled={active} aria-label={'卸载 '+key}
+                      title={active?'请先关闭当前会话':'卸载插件'} onClick={()=>setRemoving(removing===key?'':key)}>卸载</button>}
+                    {removing===key&&<div className="confirm-remove">
+                      <span>依赖此版本的存档将需要重新安装原包。</span>
+                      <button onClick={()=>remove(m)}>确认卸载</button>
+                      <button onClick={()=>setRemoving('')}>取消</button>
+                    </div>}
+                  </div>
                 })}
               </div>)}
-            {!groups.length&&!busy&&<p>暂无已安装插件</p>}
+            {!groups.length&&!busy&&<p>暂无已安装插件，可一次导入多个安装包。</p>}
           </div>
           <div className="plugin-bottom">
-            <span>已选 {count} 项 · 下次新游戏生效</span>
-            <button className="primary" disabled={standalone} onClick={()=>go('start')}>前往新游戏</button>
+            <span>已选 {count} 项 · 下次开局生效</span>
+            <button className="primary" disabled={standalone} onClick={()=>go('start')}>检查组合并开局</button>
           </div>
         </>}
         {page==='settings'&&<>
           <label className="row"><input type="checkbox" checked={large} onChange={()=>{localStorage.setItem('menu-large',String(!large));setLarge(!large)}}/>放大菜单文字</label>
-          <label className="row"><input type="checkbox" checked={map} onChange={toggleMap}/>显示游戏地图</label>
+          <label className="row"><input type="checkbox" checked={map} onChange={toggleMap}/>启用展示插件</label>
           <button className="row" disabled={standalone} onClick={()=>go('lab')}>开发者工具 <span>Kernel Lab ›</span></button>
         </>}
         {(page==='saves'||page==='save')&&<>
@@ -152,7 +237,7 @@ export function Menu({page,go,busy,error,notice,info,selection,change,reset,star
       </fieldset>
       {standalone&&page!=='settings'&&<p>请在桌面或手机客户端中使用此功能。</p>}
       {busy?<p role="status">处理中…</p>:notice&&<p role="status">{notice}</p>}
-      {(error||warning||info?.bundleError)&&<p role="alert">{error||warning||info?.bundleError}</p>}
+      {(error||warning||info?.bundleError||warnings.length>0)&&<p role="alert">{error||warning||info?.bundleError||warnings.join('，')}</p>}
     </div>}
   </main>
 }

@@ -1,6 +1,6 @@
 use crate::{engine, json, policy::*};
 use anyhow::{Context, Result, bail, ensure};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::{
@@ -148,12 +148,42 @@ struct DeclarationFile {
     sha256: String,
 }
 #[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ResourceRead {
-    pub package: String,
-    pub path: String,
-    pub on: Vec<String>,
+#[serde(untagged, deny_unknown_fields)]
+pub enum ResourceRead {
+    Path {
+        package: String,
+        path: String,
+        on: Vec<String>,
+    },
+    Service {
+        service: String,
+        on: Vec<String>,
+    },
 }
+impl ResourceRead {
+    pub fn on(&self) -> &[String] {
+        match self {
+            Self::Path { on, .. } | Self::Service { on, .. } => on,
+        }
+    }
+}
+
+#[derive(Deserialize, Serialize, Clone, Copy, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum Role {
+    Simulation,
+    Data,
+    Mode,
+    Ui,
+    Presentation,
+    Collection,
+}
+impl Role {
+    pub fn standalone(self) -> bool {
+        matches!(self, Self::Ui | Self::Presentation | Self::Collection)
+    }
+}
+pub const MODE: &str = "game.mode";
 pub struct Resource {
     pub access: Access,
     pub bytes: std::sync::Arc<[u8]>,
@@ -164,6 +194,9 @@ pub struct Resource {
 struct Header {
     panel: Option<crate::Panel>,
     package_format: u32,
+    role: Option<Role>,
+    #[serde(default)]
+    exports: BTreeMap<String, String>,
     id: String,
     name: String,
     #[serde(default = "legacy_tag")]
@@ -234,14 +267,68 @@ fn legacy_tag() -> String {
 }
 
 impl Header {
+    fn validate_role(&self) -> Result<Role> {
+        let code = self.entry.is_some();
+        let role = if self.package_format == 3 {
+            self.role.context("format 3 requires a role")?
+        } else if code {
+            Role::Simulation
+        } else {
+            Role::Data
+        };
+        ensure!(
+            code == matches!(role, Role::Simulation | Role::Mode),
+            "entry does not match package role"
+        );
+        if role == Role::Mode {
+            ensure!(
+                self.services.provides.get(MODE) == Some(&1)
+                    && ["authorize", "report"].iter().all(|name| self
+                        .queries
+                        .iter()
+                        .any(|q| q.name == *name && q.schema == 1)),
+                "mode requires game.mode v1 and authorize/report v1 queries"
+            );
+        } else {
+            ensure!(
+                !self.services.provides.contains_key(MODE),
+                "game.mode is reserved for mode packages"
+            );
+        }
+        if role.standalone() {
+            ensure!(
+                self.requires.is_empty()
+                    && self.services == Services::default()
+                    && self.resources.values().all(|r| r.access == Access::Display),
+                "standalone packages require display resources only and no dependencies"
+            );
+        }
+        if role == Role::Data && self.package_format == 3 {
+            ensure!(
+                self.exports.keys().eq(self.services.provides.keys())
+                    && self.exports.values().all(|path| self
+                        .resources
+                        .get(path)
+                        .is_some_and(|r| r.access != Access::Private)),
+                "data services must export a non-private resource for each provided service"
+            );
+        } else {
+            ensure!(
+                self.exports.is_empty(),
+                "only format 3 data may export resources"
+            );
+        }
+        Ok(role)
+    }
+
     fn manifest(self) -> Result<Manifest> {
         ensure!(
-            matches!(self.package_format, 1 | 2)
+            matches!(self.package_format, 1..=3)
                 && self.kernel_api == API
                 && self.wasm_abi == 1
                 && self.profile == PROFILE
                 && (self.entry.as_deref() == Some("plugin.wasm")
-                    || (self.package_format == 2 && self.entry.is_none())),
+                    || (self.package_format >= 2 && self.entry.is_none())),
             "unsupported package, API, ABI, profile or entry"
         );
         ensure!(
@@ -332,6 +419,8 @@ pub fn digest(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
 pub struct Package {
+    pub role: Role,
+    pub exports: BTreeMap<String, String>,
     pub panel: Option<crate::Panel>,
     pub meta: Manifest,
     pub name: String,
@@ -344,7 +433,9 @@ pub struct Package {
 }
 impl Package {
     pub fn parse(bytes: &[u8]) -> Result<Self> {
-        let mut files = entries(bytes)?;
+        Self::from_files(entries(bytes)?)
+    }
+    fn from_files(mut files: BTreeMap<String, Vec<u8>>) -> Result<Self> {
         let raw = files.remove("manifest.json").context("missing manifest")?;
         let code = files.remove("plugin.wasm");
         let v = json::parse(&raw)?;
@@ -373,8 +464,15 @@ impl Package {
                 "format 1 does not support resources"
             )
         }
+        if v["package_format"] != 3 {
+            ensure!(
+                v.get("role").is_none() && v.get("exports").is_none(),
+                "roles and exports require format 3"
+            );
+        }
         let mut h: Header = serde_json::from_value(v)?;
         ensure!(code.is_some() == h.entry.is_some(), "entry mismatch");
+        let role = h.validate_role()?;
         ensure!(
             files.len() == h.resources.len() && files.len() <= 64 && h.reads.len() <= 64,
             "resource declaration mismatch"
@@ -392,7 +490,8 @@ impl Package {
                     && h.publishes.is_empty()
                     && h.subscribes.is_empty()
                     && h.capabilities.is_empty()
-                    && h.services == Services::default()
+                    && h.services.subscribes.is_empty()
+                    && (h.package_format == 3 || h.services == Services::default())
                     && h.reads.is_empty(),
                 "data packages cannot execute code"
             )
@@ -417,13 +516,13 @@ impl Package {
         }
         let reads = std::mem::take(&mut h.reads);
         for (alias, r) in &reads {
+            let on = r.on();
             ensure!(
                 id(alias)
-                    && resource_path(&r.path)
-                    && !r.on.is_empty()
-                    && r.on.len() <= 7
-                    && r.on.iter().collect::<BTreeSet<_>>().len() == r.on.len()
-                    && r.on.iter().all(|op| op
+                    && !on.is_empty()
+                    && on.len() <= 7
+                    && on.iter().collect::<BTreeSet<_>>().len() == on.len()
+                    && on.iter().all(|op| op
                         .strip_prefix("query:")
                         .is_some_and(|name| h.queries.iter().any(|q| q.name == name))
                         || matches!(
@@ -438,20 +537,30 @@ impl Package {
                         )),
                 "invalid resource binding"
             );
-            if r.package == h.id {
-                ensure!(
-                    resources
-                        .get(&r.path)
-                        .is_some_and(|f| f.access != Access::Display),
-                    "missing local simulation resource"
-                )
-            } else {
-                ensure!(
-                    h.requires.iter().any(|d| d.id == r.package),
-                    "resource provider must be a pinned dependency"
-                )
+            match r {
+                ResourceRead::Service { service, .. } => ensure!(
+                    h.package_format == 3 && h.services.requires.contains_key(service),
+                    "resource service must be a required format 3 dependency"
+                ),
+                ResourceRead::Path { package, path, .. } => {
+                    ensure!(resource_path(path), "invalid resource path");
+                    if *package == h.id {
+                        ensure!(
+                            resources
+                                .get(path)
+                                .is_some_and(|f| f.access != Access::Display),
+                            "missing local simulation resource"
+                        )
+                    } else {
+                        ensure!(
+                            h.requires.iter().any(|d| d.id == *package),
+                            "resource provider must be a pinned dependency"
+                        )
+                    }
+                }
             }
         }
+        let exports = std::mem::take(&mut h.exports);
         let format = h.package_format;
         let rng = h.capabilities.iter().any(|c| c == "random");
         let panel = h.panel.clone();
@@ -462,7 +571,7 @@ impl Package {
             ui.validate(&meta)?;
         }
         let mut identity = json!({"adapter":"wgss.wasm","adapter_api":1,"wasm_abi":1,"profile":PROFILE,"execution_policy":POLICY,"manifest_sha256":digest(&raw),"wasm_sha256":code.as_deref().map(digest)});
-        if format == 2 {
+        if format >= 2 {
             identity["package_format"] = serde_json::json!(format);
             identity["kind"] = serde_json::json!(match (code.is_some(), resources.is_empty()) {
                 (false, _) => "data",
@@ -471,6 +580,8 @@ impl Package {
             });
         }
         Ok(Self {
+            role,
+            exports,
             meta,
             panel,
             name,
@@ -489,6 +600,9 @@ impl Package {
             .transpose()
     }
 }
+
+#[cfg(test)]
+mod composition;
 
 #[test]
 fn service_declarations_checked_at_package_boundary() {

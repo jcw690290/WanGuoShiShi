@@ -1,0 +1,41 @@
+{
+  "package_format": 3,
+  "role": "simulation",
+  "id": "official.people",
+  "name": "人物与职务",
+  "tag": "人物",
+  "version": "1.0.0",
+  "kernel_api": 1,
+  "wasm_abi": 1,
+  "profile": "wgss-core32-v1",
+  "state_schema": 1,
+  "entry": "plugin.wasm",
+  "requires": [],
+  "commands": [{"name": "office", "schema": 1}],
+  "queries": [{"name": "report", "schema": 1}],
+  "publishes": [{"name": "office", "schema": 1}],
+  "subscribes": [{"module_id": "official.people", "name": "office", "schema": 1}],
+  "updates": false,
+  "capabilities": ["panel"],
+  "services": {"provides": {"game.people": 1}},
+  "panel": {
+    "slot": "decision",
+    "title": {"zh": "人物与职务", "en": "People and appointments"},
+    "query": "report",
+    "metrics": {
+      "person": {"zh": "所选人物编号", "en": "Selected candidate"},
+      "in_office": {"zh": "执政（1 为是）", "en": "In office (1 = yes)"},
+      "pending": {"zh": "等待下一步生效（1 为是）", "en": "Pending next tick (1 = yes)"}
+    },
+    "action": {
+      "command": "office",
+      "label": {"zh": "安排人事", "en": "Schedule change"},
+      "field": {"zh": "1 林岚、2 沈舟、3 就任、4 离任", "en": "1 Lin Lan, 2 Shen Zhou, 3 take office, 4 resign"},
+      "success": {"zh": "人事变更已排定，请推进一步", "en": "Change scheduled for the next tick"},
+      "errors": {
+        "pending_change": {"zh": "请先推进一步", "en": "Advance one tick first"},
+        "invalid_change": {"zh": "首届前可选人，在任时只可离任", "en": "Select before the first term. Resign while in office."}
+      }
+    }
+  }
+}

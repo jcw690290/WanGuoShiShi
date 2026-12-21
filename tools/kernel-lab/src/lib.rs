@@ -14,15 +14,23 @@ pub fn builtins() -> Vec<wgss_wasm::Builtin> {
 pub fn available() -> Modules {
     builtins().into_iter().map(|(_, f)| f()).collect()
 }
-pub fn profile(observer: bool) -> Profile {
-    let mut p = Profile {
+/// Shared session limits. Module selection belongs to the caller.
+pub fn base_profile() -> Profile {
+    Profile {
         providers: Default::default(),
-        config: [(C.into(), json!({}))].into(),
-        update_order: vec![C.into()],
+        config: Default::default(),
+        update_order: vec![],
         seed: 42,
         max_queue: 256,
         max_payload: 4096,
         max_work: 1024,
+    }
+}
+pub fn profile(observer: bool) -> Profile {
+    let mut p = Profile {
+        config: [(C.into(), json!({}))].into(),
+        update_order: vec![C.into()],
+        ..base_profile()
     };
     if observer {
         p.config.insert(O.into(), json!({}));
@@ -127,6 +135,3 @@ pub fn canonical_hash(value: impl serde::Serialize) -> anyhow::Result<String> {
     Ok(format!("{:x}", Sha256::digest(serde_json::to_vec(&v)?)))
 }
 pub mod checkpoint;
-
-#[path = "../../../official plugins/bundle.rs"]
-pub mod official;

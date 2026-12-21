@@ -1,0 +1,56 @@
+{
+  "package_format": 3,
+  "role": "simulation",
+  "id": "official.ui",
+  "tag": "界面",
+  "name": "地图动态",
+  "version": "4.0.0",
+  "kernel_api": 1,
+  "wasm_abi": 1,
+  "profile": "wgss-core32-v1",
+  "state_schema": 2,
+  "entry": "plugin.wasm",
+  "requires": [],
+  "commands": [],
+  "queries": [
+    {
+      "name": "report",
+      "schema": 1
+    }
+  ],
+  "publishes": [],
+  "subscribes": [],
+  "updates": false,
+  "capabilities": [
+    "panel"
+  ],
+  "services": {
+    "provides": {
+      "official.ui": 2
+    },
+    "requires": {
+      "official.world": 2
+    },
+    "subscribes": [
+      {
+        "service": "official.world",
+        "name": "transferred",
+        "schema": 1
+      }
+    ]
+  },
+  "panel": {
+    "slot": "decision",
+    "title": {
+      "zh": "地图动态",
+      "en": "Map notifications"
+    },
+    "query": "report",
+    "metrics": {
+      "transfers": {
+        "zh": "已收到归属变更",
+        "en": "Transfers reported"
+      }
+    }
+  }
+}

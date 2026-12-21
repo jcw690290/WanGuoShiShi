@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import {camera,local,pick,parseRegions,layer,overviewRing} from '../src/kernel-lab/map/geometry.ts'
-import earth from '../official plugins/atlas/data/earth.json' with {type:'json'}
-import late from '../official plugins/atlas/data/1913.json' with {type:'json'}
+const earth=JSON.parse(readFileSync('official plugins/atlas/data/earth.json','utf8'))
+const late=JSON.parse(readFileSync('official plugins/atlas/data/1913.json','utf8'))
 
 const ids=Object.keys(earth.regions)
 const bytes=readFileSync(new URL('../official plugins/atlas/data/earth.polygons',import.meta.url))
@@ -20,7 +20,7 @@ test('1913 年归属与邻接图，地理单元不重不漏',()=>{
     assert.equal(pack.map,earth.id)
     for(const [id,owner] of Object.entries(pack.owners)){
       assert.ok(Object.hasOwn(earth.districts,id))
-      assert.ok(Object.hasOwn(pack.countries,owner))
+      assert.ok(typeof owner==='string' && Object.hasOwn(pack.countries,owner))
     }
   }
   assert.equal(pick(regions,late.countries.country_01.capital),'Beijing')

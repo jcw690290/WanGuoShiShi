@@ -1,0 +1,51 @@
+{
+  "package_format": 3,
+  "role": "data",
+  "id": "test.scenario.islands",
+  "tag": "剧本",
+  "name": "双星群岛 · 1820",
+  "version": "4.0.0",
+  "kernel_api": 1,
+  "wasm_abi": 1,
+  "profile": "wgss-core32-v1",
+  "state_schema": 1,
+  "entry": null,
+  "requires": [],
+  "commands": [],
+  "queries": [],
+  "publishes": [],
+  "subscribes": [],
+  "updates": false,
+  "capabilities": [],
+  "resources": {
+    "data/countries.json": {
+      "access": "display"
+    },
+    "data/ownership.json": {
+      "access": "simulation"
+    },
+    "data/residents.json": {
+      "access": "simulation"
+    },
+    "data/year.json": {
+      "access": "simulation"
+    }
+  },
+  "services": {
+    "provides": {
+      "scenario.year": 1,
+      "scenario.ownership": 1,
+      "scenario.population": 1,
+      "scenario.countries": 1
+    },
+    "requires": {
+      "map.geography": 1
+    }
+  },
+  "exports": {
+    "scenario.year": "data/year.json",
+    "scenario.ownership": "data/ownership.json",
+    "scenario.population": "data/residents.json",
+    "scenario.countries": "data/countries.json"
+  }
+}

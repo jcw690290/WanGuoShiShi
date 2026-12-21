@@ -1,0 +1,97 @@
+{
+  "schema": 2,
+  "colors": {
+    "bar": "#153b39",
+    "text": "#ffffff",
+    "gold": "#9ed1bc",
+    "ink": "#153b39",
+    "paper": "#f4f9f7",
+    "line": "#c5dcd2",
+    "sea": "#bedcdc"
+  },
+  "bindings": {},
+  "state": {
+    "clicks": 0
+  },
+  "controller": true,
+  "view": {
+    "kind": "column",
+    "children": [
+      {
+        "kind": "toolbar",
+        "children": [
+          {
+            "kind": "title",
+            "label": "轻量界面"
+          },
+          {
+            "kind": "button",
+            "label": "主菜单",
+            "action": {
+              "kind": "home"
+            }
+          },
+          {
+            "kind": "button",
+            "label": "保存",
+            "action": {
+              "kind": "save"
+            }
+          }
+        ]
+      },
+      {
+        "kind": "scroll",
+        "children": [
+          {
+            "kind": "row",
+            "children": [
+              {
+                "kind": "text",
+                "label": "步数　",
+                "from": "session.step"
+              },
+              {
+                "kind": "button",
+                "label": "下一步",
+                "action": {
+                  "kind": "advance",
+                  "count": 1
+                }
+              },
+              {
+                "kind": "button",
+                "label": "前进十步",
+                "action": {
+                  "kind": "advance",
+                  "count": 10
+                }
+              }
+            ]
+          },
+          {
+            "kind": "card",
+            "children": [
+              {
+                "kind": "text",
+                "label": "本界面点击次数　",
+                "from": "state.clicks"
+              },
+              {
+                "kind": "button",
+                "label": "本地计数 +1",
+                "action": {
+                  "kind": "event",
+                  "name": "click"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "panels"
+          }
+        ]
+      }
+    ]
+  }
+}

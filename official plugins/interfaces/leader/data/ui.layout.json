@@ -1,0 +1,490 @@
+{
+  "schema": 2,
+  "colors": {
+    "bar": "#262f3b",
+    "text": "#f6eee1",
+    "gold": "#e5be7d",
+    "ink": "#253647",
+    "paper": "#f4f1e9",
+    "line": "#c4c8c8",
+    "sea": "#c6dce3"
+  },
+  "layers": "bottom",
+  "bindings": {
+    "clock": {
+      "service": "official.calendar",
+      "version": 2
+    },
+    "mode": {
+      "service": "game.mode",
+      "version": 1
+    },
+    "people": {
+      "service": "game.people",
+      "version": 1
+    }
+  },
+  "lookups": {
+    "countries": {
+      "source": {
+        "service": "scenario.countries",
+        "version": 1
+      },
+      "items": "countries",
+      "field": "name"
+    }
+  },
+  "state": {
+    "page": "desk"
+  },
+  "view": {
+    "kind": "column",
+    "children": [
+      {
+        "kind": "stage",
+        "children": [
+          {
+            "kind": "scroll",
+            "children": [
+              {
+                "kind": "panels"
+              }
+            ],
+            "when": {
+              "from": "state.page",
+              "equals": "panels"
+            }
+          },
+          {
+            "kind": "row",
+            "children": [
+              {
+                "kind": "scroll",
+                "children": [
+                  {
+                    "kind": "card",
+                    "children": [
+                      {
+                        "kind": "title",
+                        "label": "国家与目标"
+                      },
+                      {
+                        "kind": "text",
+                        "label": "所属国　",
+                        "lookup": "countries",
+                        "from": "mode.country"
+                      },
+                      {
+                        "kind": "text",
+                        "label": "目标　",
+                        "from": "mode.goal"
+                      },
+                      {
+                        "kind": "text",
+                        "label": "已达成",
+                        "when": {
+                          "from": "mode.won",
+                          "equals": 1
+                        }
+                      },
+                      {
+                        "kind": "text",
+                        "label": "进行中",
+                        "when": {
+                          "from": "mode.won",
+                          "equals": 0
+                        }
+                      },
+                      {
+                        "kind": "text",
+                        "label": "在地图中选择一处非本国地区，将归属改为本国，推进一步确认。",
+                        "when": {
+                          "from": "mode.kind",
+                          "equals": "strategy"
+                        }
+                      },
+                      {
+                        "kind": "text",
+                        "label": "人事变更在下一步生效。",
+                        "when": {
+                          "from": "mode.kind",
+                          "equals": "leader"
+                        }
+                      }
+                    ],
+                    "when": {
+                      "from": "mode"
+                    }
+                  },
+                  {
+                    "kind": "card",
+                    "children": [
+                      {
+                        "kind": "title",
+                        "label": "人物与职务"
+                      },
+                      {
+                        "kind": "text",
+                        "label": "当前人选　",
+                        "from": "people.choices.0",
+                        "when": {
+                          "from": "people.person",
+                          "equals": 1
+                        }
+                      },
+                      {
+                        "kind": "text",
+                        "label": "当前人选　",
+                        "from": "people.choices.1",
+                        "when": {
+                          "from": "people.person",
+                          "equals": 2
+                        }
+                      },
+                      {
+                        "kind": "text",
+                        "label": "任期数　",
+                        "from": "people.terms"
+                      },
+                      {
+                        "kind": "text",
+                        "label": "已安排，请推进一步。",
+                        "when": {
+                          "from": "people.pending",
+                          "equals": 1
+                        }
+                      },
+                      {
+                        "kind": "column",
+                        "children": [
+                          {
+                            "kind": "row",
+                            "children": [
+                              {
+                                "kind": "button",
+                                "label": "选择林岚",
+                                "action": {
+                                  "kind": "command",
+                                  "source": "people",
+                                  "name": "office",
+                                  "schema": 1,
+                                  "payload": {
+                                    "amount": 1
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "button",
+                                "label": "选择沈舟",
+                                "action": {
+                                  "kind": "command",
+                                  "source": "people",
+                                  "name": "office",
+                                  "schema": 1,
+                                  "payload": {
+                                    "amount": 2
+                                  }
+                                }
+                              }
+                            ],
+                            "when": {
+                              "from": "people.terms",
+                              "equals": 0
+                            }
+                          },
+                          {
+                            "kind": "row",
+                            "children": [
+                              {
+                                "kind": "button",
+                                "label": "就任",
+                                "action": {
+                                  "kind": "command",
+                                  "source": "people",
+                                  "name": "office",
+                                  "schema": 1,
+                                  "payload": {
+                                    "amount": 3
+                                  }
+                                },
+                                "when": {
+                                  "from": "people.in_office",
+                                  "equals": 0
+                                }
+                              },
+                              {
+                                "kind": "button",
+                                "label": "离任",
+                                "action": {
+                                  "kind": "command",
+                                  "source": "people",
+                                  "name": "office",
+                                  "schema": 1,
+                                  "payload": {
+                                    "amount": 4
+                                  }
+                                },
+                                "when": {
+                                  "from": "people.in_office",
+                                  "equals": 1
+                                }
+                              }
+                            ]
+                          }
+                        ],
+                        "when": {
+                          "from": "people.pending",
+                          "equals": 0
+                        }
+                      }
+                    ],
+                    "when": {
+                      "from": "people"
+                    }
+                  }
+                ]
+              },
+              {
+                "kind": "stage",
+                "children": [
+                  {
+                    "kind": "surface",
+                    "slot": "atlas",
+                    "select": "inspect",
+                    "side": "right",
+                    "detail": {
+                      "kind": "column",
+                      "children": [
+                        {
+                          "kind": "row",
+                          "children": [
+                            {
+                              "kind": "title",
+                              "label": "",
+                              "from": "selection.title"
+                            },
+                            {
+                              "kind": "button",
+                              "label": "关闭",
+                              "action": {
+                                "kind": "close"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "text",
+                          "label": "归属　",
+                          "from": "selection.group"
+                        },
+                        {
+                          "kind": "extension",
+                          "part": "panels"
+                        },
+                        {
+                          "kind": "extension",
+                          "part": "metrics"
+                        },
+                        {
+                          "kind": "extension",
+                          "part": "facts"
+                        },
+                        {
+                          "kind": "extension",
+                          "part": "action",
+                          "when": {
+                            "from": "mode.kind",
+                            "equals": "leader",
+                            "not": true
+                          }
+                        }
+                      ]
+                    },
+                    "fallback": {
+                      "kind": "scroll",
+                      "children": [
+                        {
+                          "kind": "panels"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ],
+            "when": {
+              "from": "state.page",
+              "equals": "desk"
+            }
+          },
+          {
+            "kind": "stage",
+            "children": [
+              {
+                "kind": "surface",
+                "slot": "atlas",
+                "select": "inspect",
+                "side": "right",
+                "detail": {
+                  "kind": "column",
+                  "children": [
+                    {
+                      "kind": "row",
+                      "children": [
+                        {
+                          "kind": "title",
+                          "label": "",
+                          "from": "selection.title"
+                        },
+                        {
+                          "kind": "button",
+                          "label": "关闭",
+                          "action": {
+                            "kind": "close"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "text",
+                      "label": "归属　",
+                      "from": "selection.group"
+                    },
+                    {
+                      "kind": "extension",
+                      "part": "panels"
+                    },
+                    {
+                      "kind": "extension",
+                      "part": "metrics"
+                    },
+                    {
+                      "kind": "extension",
+                      "part": "facts"
+                    },
+                    {
+                      "kind": "extension",
+                      "part": "action",
+                      "when": {
+                        "from": "mode.kind",
+                        "equals": "leader",
+                        "not": true
+                      }
+                    }
+                  ]
+                },
+                "fallback": {
+                  "kind": "scroll",
+                  "children": [
+                    {
+                      "kind": "panels"
+                    }
+                  ]
+                }
+              }
+            ],
+            "when": {
+              "from": "state.page",
+              "equals": "map"
+            }
+          }
+        ]
+      },
+      {
+        "kind": "toolbar",
+        "children": [
+          {
+            "kind": "badge",
+            "label": "执政手记"
+          },
+          {
+            "kind": "button",
+            "label": "地图",
+            "action": {
+              "kind": "set",
+              "key": "page",
+              "value": "map"
+            },
+            "when": {
+              "from": "state.page",
+              "equals": "map",
+              "not": true
+            }
+          },
+          {
+            "kind": "button",
+            "label": "议事厅",
+            "action": {
+              "kind": "set",
+              "key": "page",
+              "value": "desk"
+            },
+            "when": {
+              "from": "mode"
+            }
+          },
+          {
+            "kind": "button",
+            "label": "政务",
+            "action": {
+              "kind": "set",
+              "key": "page",
+              "value": "panels"
+            },
+            "when": {
+              "from": "state.page",
+              "equals": "panels",
+              "not": true
+            }
+          },
+          {
+            "kind": "playback",
+            "spans": [
+              1,
+              7,
+              30
+            ],
+            "rates": [
+              2,
+              1,
+              4,
+              8
+            ],
+            "date": "clock.date",
+            "ticks": "clock.tick_in_day",
+            "factor": "clock.ticks_per_day",
+            "hours": [
+              "00:00",
+              "06:00",
+              "12:00",
+              "18:00"
+            ],
+            "labels": {
+              "single": "1 tick",
+              "unit": "天",
+              "step": "步",
+              "play": "推进",
+              "pause": "暂停",
+              "continuous": "持续推进",
+              "speed": "tick/秒"
+            }
+          },
+          {
+            "kind": "button",
+            "label": "存档",
+            "action": {
+              "kind": "save"
+            }
+          },
+          {
+            "kind": "button",
+            "label": "主菜单",
+            "action": {
+              "kind": "home"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

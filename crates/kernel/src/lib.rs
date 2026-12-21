@@ -1,6 +1,6 @@
 mod assembly;
 mod services;
-pub use assembly::validate_profile;
+pub use assembly::{resolve_profile, validate_profile};
 pub use services::validate_services;
 mod context;
 mod snapshot;

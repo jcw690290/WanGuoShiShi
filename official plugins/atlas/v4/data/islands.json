@@ -1,0 +1,13 @@
+{
+  "id":"test.map.islands",
+  "version":2,
+  "kind":"polygon",
+  "width":560,
+  "height":300,
+  "regions":{
+    "Dawn":{"name":"朝岬","terrain":"山地","neighbors":["Cove"],"coastal":true},
+    "Cove":{"name":"暮湾","terrain":"平原","neighbors":["Dawn","Reef"],"coastal":true},
+    "Reef":{"name":"浅礁","terrain":"礁石","neighbors":["Cove"],"coastal":true}
+  },
+  "districts":{"Dawn":["Dawn"],"Cove":["Cove"],"Reef":["Reef"]}
+}

@@ -24,13 +24,16 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
   economy:
-    name: Economy micro-world
+    name: Economy and game compositions
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
       - name: Exercise the isolated economy plugin and its real Wasm packages
         run: |
           rustup target add wasm32v1-none
@@ -44,6 +47,17 @@ jobs:
           cargo test --release --locked -p wgss-wasm --test economy -- --ignored --nocapture
           cargo build --release --locked --bin wgss-plugin
           python3 "official plugins/economy/play.py" target/release/wgss-plugin
+      - name: Rebuild the distribution and check the six game combinations
+        run: |
+          cargo test --locked --manifest-path "official plugins/modes/Cargo.toml" --lib
+          python3 "official plugins/atlas/v4/build.py"
+          python3 "official plugins/economy/v4/build.py"
+          sh "official plugins/modes/build.sh"
+          sh "official plugins/interfaces/build.sh"
+          python3 "official plugins/collections/build.py"
+          git diff --exit-code -- "official plugins"
+          cargo test --locked --release -p wgss-wasm --test modes --test atlas_v4
+          python3 scripts/verify-compositions.py target/release/wgss-plugin
 
   web:
     name: Kernel Lab frontend
@@ -64,7 +78,7 @@ jobs:
   tauri:
     name: Linux Tauri host and IPC
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -114,6 +128,11 @@ jobs:
           export WGSS_SMOKE_PACKAGES="${archives#:}"
           timeout 180s xvfb-run -a dbus-run-session -- src-tauri/target/release/wgss-host | tee "$RUNNER_TEMP/wgss-official.log"
           grep -q '^IPC smoke true: .*"regions":660.*"year":1913.*"denied":true.*"layout":"official.ui.classic"' "$RUNNER_TEMP/wgss-official.log"
+          export XDG_DATA_HOME="$RUNNER_TEMP/wgss-qa/compositions"
+          printf -v archives ':%s' "$PWD"/"official plugins"/{atlas/v4,economy/v4,modes,interfaces,collections}/packages/*.wgss-plugin
+          export WGSS_SMOKE_PACKAGES="${archives#:}"
+          timeout 180s xvfb-run -a dbus-run-session -- src-tauri/target/release/wgss-host | tee "$RUNNER_TEMP/wgss-compositions.log"
+          grep -q '^IPC smoke true: .*"compositions":4.*"uiCounter":1' "$RUNNER_TEMP/wgss-compositions.log"
           for guest in rust c; do
             export XDG_DATA_HOME="$RUNNER_TEMP/wgss-qa/$guest"
             export WGSS_SMOKE_PACKAGES="$PWD/sdk/dist/counter-$guest.wgss-plugin:$PWD/sdk/dist/observer-standalone.wgss-plugin:$PWD/sdk/dist/stock-a.wgss-plugin:$PWD/sdk/dist/stock-b.wgss-plugin:$PWD/sdk/dist/consumer.wgss-plugin"
@@ -124,3 +143,5 @@ jobs:
           done
       - name: Release IPC throughput and checkpoint test
         run: bash sdk/scale/ipc.sh
+      - name: Build pure launcher in a tree without official plugins
+        run: python3 scripts/check-portability.py

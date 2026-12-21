@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "kind": "polygon",
+  "slot": "atlas",
+  "resources": {
+    "metadata": {"service":"map.metadata","version":1},
+    "geometry": {"service":"map.geometry","version":1},
+    "catalog": {"service":"scenario.countries","version":1}
+  },
+  "catalog": {"items":"countries","title":"name","color":"color","marker":"capital"},
+  "index": {
+    "source":{"service":"official.world","version":2},"field":"owners",
+    "title":"政治归属","empty":"无主州","emptyColor":"#c4cdca"
+  },
+  "layers": [
+    {"source":{"service":"official.population","version":3},"field":"residents","title":"人口分布","label":"人口","unit":"人","palette":["#dceddc","#afd6bb","#6bad99","#388477","#15504e"]},
+    {"source":{"service":"official.population","version":3},"field":"workers","title":"劳动力分布","label":"劳动力","unit":"人","palette":["#f8ecd9","#eac78d","#cf985e","#ad6741","#793e2a"]},
+    {"source":{"service":"official.population","version":2},"field":"residents","title":"人口分布","label":"人口","unit":"人","palette":["#dceddc","#afd6bb","#6bad99","#388477","#15504e"]},
+    {"source":{"service":"official.population","version":2},"field":"workers","title":"劳动力分布","label":"劳动力","unit":"人","palette":["#f8ecd9","#eac78d","#cf985e","#ad6741","#793e2a"]}
+  ],
+  "action":{"name":"transfer","schema":1,"label":"更改归属","key":"region","value":"owner","success":"归属已更新"},
+  "labels":{
+    "title":"世界地图","marker":"首都","neighbors":"相邻地区","coast":"沿海","inland":"内陆",
+    "select":"点击地图或选择地区","attribution":"地图来源及许可见当前地图包"
+  }
+}

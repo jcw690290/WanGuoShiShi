@@ -1,0 +1,28 @@
+{
+  "package_format": 3,
+  "role": "ui",
+  "id": "test.ui.plain",
+  "name": "轻量界面 · 第三方示例",
+  "tag": "界面",
+  "version": "1.0.0",
+  "kernel_api": 1,
+  "wasm_abi": 1,
+  "profile": "wgss-core32-v1",
+  "state_schema": 1,
+  "entry": null,
+  "requires": [],
+  "commands": [],
+  "queries": [],
+  "publishes": [],
+  "subscribes": [],
+  "updates": false,
+  "capabilities": [],
+  "resources": {
+    "data/ui.layout.json": {
+      "access": "display"
+    },
+    "assets/ui.wasm": {
+      "access": "display"
+    }
+  }
+}

@@ -8,3 +8,19 @@ export function calendarClock(report?:Record<string,unknown>|null){
   }
   return {date,hour:undefined,ticksPerDay:1}
 }
+
+import {read,type Playback,type Sources} from './layout.ts'
+
+/** A missing time source degrades to logical steps. The view chooses all intervals and units. */
+export function playback(spec:Playback,sources:Sources,step:string){
+  const date=read(sources,spec.date), factor=read(sources,spec.factor), ticks=read(sources,spec.ticks)
+  const hasDate=typeof date==='number'||typeof date==='string'
+  const scale=hasDate&&typeof factor==='number'&&Number.isSafeInteger(factor)&&factor>0?factor:1
+  const hour=typeof ticks==='number'&&spec.hours?.length===scale?spec.hours[ticks]:undefined
+  const options=spec.spans.filter(n=>n*scale<=1024).map(n=>({
+    count:n*scale,label:n+' '+(hasDate?spec.labels.unit:spec.labels.step)
+  }))
+  if(scale>1||!options.length)options.unshift({count:1,label:spec.labels.single})
+  const time=hasDate?String(date).replace(/^(\d{4})(\d\d)(\d\d)$/,'$1 / $2 / $3'):step+' '+spec.labels.step
+  return {time,hour,options}
+}

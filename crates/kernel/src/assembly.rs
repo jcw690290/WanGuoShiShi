@@ -62,7 +62,17 @@ pub fn validate_profile(
     manifests: impl IntoIterator<Item = Manifest>,
     p: &Profile,
 ) -> Result<Vec<String>> {
-    Ok(plan(manifests, p)?.order)
+    Ok(resolve_profile(manifests, p)?.0)
+}
+
+/// Resolve dependencies before the host injects resources into new modules.
+/// Uses exactly the same service selection as session creation and restoration.
+pub fn resolve_profile(
+    manifests: impl IntoIterator<Item = Manifest>,
+    p: &Profile,
+) -> Result<(Vec<String>, Option<ServiceLock>)> {
+    let plan = plan(manifests, p)?;
+    Ok((plan.order, plan.services))
 }
 
 fn plan(manifests: impl IntoIterator<Item = Manifest>, p: &Profile) -> Result<Plan> {
