@@ -60,7 +60,7 @@ export function column(report:unknown,field:string,layout:{id:string;version:num
 // reports without either ID vector retain their original ordering contract.
 export function displayOrder(report:unknown,districts:string[],groups:string[]){
   const index=(keys:string[],order:unknown)=>{
-    if(!Array.isArray(order)||order.length!==keys.length||new Set(order).size!==keys.length)
+    if(!Array.isArray(order)||order.length!==keys.length||new Set(order).size!==keys.length||new Set(keys).size!==keys.length)
       throw Error('展示目录与模拟 ID 数量不符或重复')
     const positions=new Map(order.map((id,i)=>[id,i]))
     return keys.map(id=>{
