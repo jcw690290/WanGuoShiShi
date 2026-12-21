@@ -144,5 +144,17 @@ jobs:
           done
       - name: Release IPC throughput and checkpoint test
         run: bash sdk/scale/ipc.sh
-      - name: Build pure launcher in a tree without official plugins
-        run: python3 scripts/check-portability.py
+      - name: Run a third-party game on a pure host built without official plugins
+        env:
+          WGSS_SMOKE: '1'
+          GDK_BACKEND: x11
+          WEBKIT_DISABLE_DMABUF_RENDERER: '1'
+        run: |
+          set -o pipefail
+          python3 scripts/check-portability.py --smoke-host
+          python3 scripts/verify-council.py target/debug/wgss-plugin "$RUNNER_TEMP/council"
+          export XDG_DATA_HOME="$RUNNER_TEMP/wgss-qa/council"
+          printf -v archives ':%s' "$RUNNER_TEMP"/council/*.wgss-plugin
+          export WGSS_SMOKE_PACKAGES="${archives#:}"
+          timeout 180s xvfb-run -a dbus-run-session -- src-tauri/target/release/wgss-host | tee "$RUNNER_TEMP/wgss-council.log"
+          grep -q '^IPC smoke true: .*"council":true' "$RUNNER_TEMP/wgss-council.log"

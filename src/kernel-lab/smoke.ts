@@ -6,8 +6,8 @@ import {createRoot} from 'react-dom/client'
 import {invoke} from '@tauri-apps/api/core'
 import {readDisplay,decodeJson} from './resources'
 import {Decisions, panelCall, queryPanel} from './Panels'
-import {readPanels} from './panelState'
-import {parseCollection,sessionArgs} from './collections'
+import {readPanels,refreshPanels,type PanelValues} from './panelState'
+import {parseCollection,sessionArgs,type CatalogItem} from './collections'
 import {calendarClock} from './clock'
 import {isLayout,parseLayout,uiKey} from './layout'
 import {list,create,install,advance,save,load,close,describe} from './bridge'
@@ -32,6 +32,56 @@ async function inspect(enabled: string[]) {
     : null
   return { ...value, summary }
 }
+async function waitFor(host:HTMLElement,key:string,matches:()=>boolean){
+  for(let tries=0;tries<400;tries++){
+    if(matches())return
+    await new Promise(resolve=>setTimeout(resolve,25))
+  }
+  throw Error('界面超时 '+key+' '+host.textContent?.slice(0,160))
+}
+
+// The relocated SDK kit is installed in a separate process with no bundled games.
+async function council(available:CatalogItem[],preset:CatalogItem){
+  const c=parseCollection(await invoke('read_definition',{id:preset.id,version:preset.version,path:'data/collection.json'}))
+  const ui=available.find(m=>uiKey(m)===uiKey(c.ui))
+  if(!ui||available.filter(isLayout).length!==1)throw Error('需要独立示例界面')
+  const args=sessionArgs(c.versions,c.config,c.updateOrder,c.providers,true)
+  await invoke('validate_session',args)
+  await invoke('create_session',args)
+  const noop=()=>{}
+  for(let signed=0;signed<=2;signed++){
+    let values:PanelValues={}
+    const {session}=await refreshPanels(list,queryPanel,noop,v=>{values=v},id=>invoke('ui_report',{id}))
+    const id=session?.mode
+    if(!session||!id||session.panels[id]||!session.reports?.includes(id))throw Error('未公开独立模式报告')
+    const host=document.createElement('div')
+    document.body.appendChild(host)
+    const root=createRoot(host)
+    let action:Promise<unknown>|undefined
+    try{
+      root.render(createElement(GameUI,{ui,available,presentations:[],session,values,
+        showMap:false,step:session.completed_step,busy:false,stopped:false,
+        run:async(_label,fn)=>{action=fn();await action},advance:async()=>{},
+        error:'',notice:'',home:noop,save:noop,plugins:noop}))
+      await waitFor(host,uiKey(ui),()=>host.querySelectorAll('tbody tr').length===2)
+      const sign=Array.from(host.querySelectorAll('button')).find(b=>b.textContent==='邀请签署')
+      if(signed===2){
+        if(sign||!host.textContent?.includes('协约生效'))throw Error('签署终局未显示')
+      }else{
+        sign?.click()
+        if(!action)throw Error('签署按钮没有提交命令')
+        await action
+        const result=await invoke<{Applied?:{signed:number}}>('ui_report',{id})
+        if(result.Applied?.signed!==signed+1)throw Error('签署进度错误')
+        await save()
+        await close()
+        await load()
+      }
+    }finally{root.unmount();host.remove()}
+  }
+  await close()
+}
+
 // Debug host only, with a separate file. Exercise the same calls as the controls.
 export async function smoke() {
   try {
@@ -39,6 +89,16 @@ export async function smoke() {
     const solo = await list()
     await start(true)
     await save()
+    await invoke('select_lab',{lab:true})
+    if((await list()).session)throw Error('实验局读取了正式会话')
+    await invoke('load_session',{importLegacy:true})
+    await message(counter, 'add', 1)
+    await save()
+    await close()
+    await invoke('select_lab',{lab:false})
+    if((await inspect([counter,observer])).value!==0)throw Error('实验局改写了正式局')
+    await load()
+    if((await inspect([counter,observer])).value!==0)throw Error('实验局覆盖了存档')
     await message(counter, 'add', 7)
     const before = await inspect([counter, observer])
     await save()
@@ -60,6 +120,11 @@ export async function smoke() {
       for (const bytes of packages) await install(new Uint8Array(bytes))
       const available = (await list()).available
       const presets=available.filter(m=>m.role==='collection')
+      if(presets.length===1&&presets[0].id==='sample.collection.council'){
+        await council(available,presets[0])
+        await invoke('smoke_result',{passed,report:JSON.stringify({council:true})})
+        return
+      }
       if(presets.length){
         let uiCounter=0, runs=0
         const digest=async()=>(await invoke<{digest:string}>('bench_status')).digest
@@ -92,13 +157,6 @@ export async function smoke() {
             document.body.appendChild(host)
             const root=createRoot(host)
             const noop=()=>{}
-            const waitFor=async (matches:()=>boolean)=>{
-              for(let tries=0;tries<400;tries++){
-                if(matches())return
-                await new Promise(resolve=>setTimeout(resolve,25))
-              }
-              throw Error('界面超时 '+key+' '+host.textContent?.slice(0,160))
-            }
             let action:Promise<unknown>|undefined
             try{
               const values=await readPanels(restored.panels,queryPanel)
@@ -110,14 +168,14 @@ export async function smoke() {
                 },error:'',notice:'',home:noop,save:noop,plugins:noop}))
               const button=(label:string)=>Array.from(host.querySelectorAll('button')).find(b=>b.textContent===label)
               if(plain){
-                await waitFor(()=>!!button('本地计数 +1'))
+                await waitFor(host,key,()=>!!button('本地计数 +1'))
                 button('本地计数 +1')!.click()
-                await waitFor(()=>host.querySelector('.view-card .view-text')?.textContent?.endsWith('1')===true)
+                await waitFor(host,key,()=>host.querySelector('.view-card .view-text')?.textContent?.endsWith('1')===true)
                 uiCounter++
               }else{
-                await waitFor(()=>!!host.querySelector('.advance'))
+                await waitFor(host,key,()=>!!host.querySelector('.advance'))
                 button('地图')?.click()
-                await waitFor(()=>!!host.querySelector('.atlas>select'))
+                await waitFor(host,key,()=>!!host.querySelector('.atlas>select'))
               }
               if(await digest()!==initial)throw Error('切换界面改变了模拟 '+key)
               const step=plain?button('下一步'):host.querySelector<HTMLButtonElement>('.advance')

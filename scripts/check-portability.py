@@ -33,7 +33,7 @@ def check_sources():
         raise SystemExit("Specific game data belongs in plugins:\n" + "\n".join(errors))
 
 
-def build(path, frontend_only):
+def build(path, frontend_only, smoke_host):
     for item in ("package.json", "package-lock.json", "tsconfig.json", "rust-toolchain.toml",
                  "Cargo.toml", "Cargo.lock"):
         copy2(ROOT / item, path)
@@ -45,14 +45,17 @@ def build(path, frontend_only):
     run(["npm", "run", "lab:build"], cwd=path, env=env, check=True)
     if not frontend_only:
         env.setdefault("CARGO_TARGET_DIR", str(ROOT / "src-tauri/target"))
-        run(["cargo", "check", "--release", "--locked", "--manifest-path", "src-tauri/Cargo.toml"],
+        action = ["build", "--features", "bench-smoke"] if smoke_host else ["check"]
+        run(["cargo", *action, "--release", "--locked", "--manifest-path", "src-tauri/Cargo.toml"],
             cwd=path, env=env, check=True)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--frontend-only", action="store_true", help="Skip native Tauri compilation")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--smoke-host", action="store_true", help="Build the pure host for IPC tests")
+    mode.add_argument("--frontend-only", action="store_true", help="Skip native Tauri compilation")
     args = parser.parse_args()
     check_sources()
     with TemporaryDirectory(prefix="wgss-pure-") as tmp:
-        build(Path(tmp), args.frontend_only)
+        build(Path(tmp), args.frontend_only, args.smoke_host)
