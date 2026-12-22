@@ -17,4 +17,4 @@ python3 sdk/council/build.py
 - [examples/council.rs](examples/council.rs) 用 authorize 检查宿主传入的身份和目标服务，用 command 检查国家与签署次序。report 向 UI 返回 countries、signed、next 和 won。终局仍然要在模式内拒绝命令。
 - [data/ui.layout.json](data/ui.layout.json) 绑定 game.mode，表格显示名单，按钮从 mode.next 取标量构造命令。用 when 切换操作和结局。界面没有面板依赖，也不保存签署进度。
 - 分发自己的作品前，修改三个清单的 id 和 name，同步修改组合里的版本引用。改动包内容需提升该包版本。使用其他模式时从新局替换模式与界面，旧档请保留原版本和摘要。移除这三个包不会改变其他组合。
-- 可用 wgss-plugin check 文件路径检查单包，再在客户端预检整套组合。更详细的包规则见[组合协议](../../docs/composition.md)和[资源契约](../../docs/plugin-resources.md)。部分链接指向完整源码仓库。
+- 可用 wgss-plugin check 文件路径检查单包，再在客户端预检整套组合。更详细的包规则见[组合协议](../../docs/composition.md)和[资源契约](../../docs/plugin-resources.md)。两份说明均包含在 SDK 内。附带的源码链接指向对应版本的 GitHub 文件，离线构建无需打开这些链接。

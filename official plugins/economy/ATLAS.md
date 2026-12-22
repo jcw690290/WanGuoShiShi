@@ -1,14 +1,18 @@
-# 1913 全图经济 · 0.2.0
+# 旧版兼容 · 1913 全图经济 0.2.0
 
-## 试玩
+本页仅适用于 `official.economy.1913` 和 [Atlas 3.1](../atlas/legacy-3.1.md)。当前正式组合采用[区域经济](README.md)。两个经济包文件名相同，目录和模块 ID 不同。
 
-使用支持 `panel.district` 的客户端，在「插件」中导入[独立安装包](packages/atlas-economy.wgss-plugin)，勾选 `official.economy.1913` 0.2.0，保留默认 1913 七包并开新局。在地图点选北京，查看本州人口、劳动力、上月产量及所属国的国库、税率、粮仓和缺粮。开局尚无产出。把税率从 10 改为 20，同一国家其他州应显示相同税率。推进至第 126 步，查看首月结果。另开一局保持默认税率，对照国库变化。没有归属的州只展示人口和劳动力，未参与生产，不能设税。
+## 复现旧组合
+
+标准版的发行清单保留此包供旧档使用。纯版可从 `economy/packages/` 导入[旧包](packages/atlas-economy.wgss-plugin)，再导入 `atlas/packages/` 的七个 3.1.0 包。按原档版本和摘要恢复。若要新建无模式组合，请在[实验台](../../docs/kernel-lab.md)选择八个包，只将历法放入更新顺序。旧版地图操作需使用配套客户端。
+
+在地图点选北京，查看本州人口、劳动力、上月产量及所属国的国库、税率、粮仓和缺粮。开局尚无产出。把税率从 10 改为 20，同一国家其他州应显示相同税率。推进至第 126 步，查看首月结果。另开一局保持默认税率，对照国库变化。没有归属的州只展示人口和劳动力，未参与生产，不能设税。
 
 ## 装配与回退
 
-该包不内置、不默认勾选，无需安装六州包。州面板及税率表单随包声明，见[清单](atlas-economy.json)。停用后新局不再查询或渲染该面板。从仓库根执行 `python3 "official plugins/economy/build.py" --export-atlas` 可重建，省略参数只写 target/packages。需 Rust 1.93.1 和 wasm32v1-none。更改发布内容须升级插件版本。旧版宿主不支持新面板字段。0.1.0 存档请保留原版客户端和插件包。
+该包不参与当前正式预设，无需安装六州包。州面板及税率表单随包声明，见[清单](atlas-economy.json)。停用后新局不再查询或渲染该面板。从仓库根执行下面的命令可在 `target/packages` 生成实验用副本。`--export-atlas` 会覆盖发行目录的历史包。验证和读旧档时请保留随附原包，不能假定不同目录重建出的字节相同。需 Rust 1.93.1 和 wasm32v1-none。更改发布内容须升级插件版本。旧版宿主不支持新面板字段。0.1.0 存档请保留原版客户端和插件包。
 
-经济包锁定 official.map.earth 与 official.scenario.1913 3.1.0，使用 official.world、official.population 服务 v2，人口服务依赖 official.calendar v2。默认组合另含 AI 和 UI。只把历法放入更新顺序。要回退，在新局移除 official.economy.1913，保留原七包。旧存档仍用创建时的版本、摘要与策略，不热插拔，不迁移六州存档。
+经济包锁定 official.map.earth 与 official.scenario.1913 3.1.0，使用 official.world、official.population 服务 v2，人口服务依赖 official.calendar v2。旧七包还包含 AI 和 UI。只把历法放入更新顺序。要回退，在新局移除 official.economy.1913，保留原七包。旧存档仍用创建时的版本、摘要与策略，不热插拔，不迁移六州存档。
 
 ## 结算与数据
 
@@ -23,6 +27,8 @@
 模块 `official.economy.1913`，消息 schema 1。查询 `report {}` 返回覆盖范围、月数、劳动力、五种总产出和跨国粮食交易量。查询 `region {"region":"Beijing"}` 返回州详情，产量顺序为粮、布、矿、钢、武器。命令 `tax {"country":"country_29","rate":20}` 接受 0 至 50 的整数，立即改变税率，从下一次月结计税。玩家与自动化客户端共用命令。
 
 ```sh
+python3 "official plugins/economy/build.py"
+# 下面的 atlas_economy 测试分别使用随附包和新编译的副本。
 cargo test --manifest-path "official plugins/economy/Cargo.toml" --locked --lib --tests
 cargo test --release --locked -p wgss-wasm --test atlas_economy -- --ignored --nocapture
 npm test

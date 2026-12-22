@@ -14,7 +14,7 @@ Kernel Lab 新文件外层为 checkpoint=1、sha256、snapshot。SHA-256 覆盖�
 
 ## 离线升级实例
 
-在已有五包世界的包目录保留所有原包，先关闭客户端。DIR 为 plugins 目录，OLD 为 session.json，NEW 为不存在的另一文件。执行以下命令。
+在已有五包世界的包目录保留所有原包，先关闭客户端。DIR 为 plugins 目录，OLD 为待迁移的实验存档副本（现用 lab.json，早期版本用 session.json），NEW 为不存在的另一文件。执行以下命令。
 
 ```sh
 sh sdk/build.sh
@@ -25,6 +25,6 @@ cargo test --locked -p wgss-kernel-lab --lib checkpoint
 cargo test --locked --bin wgss-plugin -- --ignored
 ```
 
-仅支持 world.production 1.0.0 schema 1 布尔值到 2.0.0 schema 2 的 {"queued":布尔值}。从已安装目标包取得新身份，原服务锁、其他模块、队列与随机流原样保留。校验原档、重新装配、验证迁移快照和序列化往返，最后发布副本。试用时另备份 OLD，把 NEW 的副本放到 session.json 后读取。回退时恢复 OLD。拒绝其他来源版本，不删除有状态模块，不导入浏览器档。
+仅支持 world.production 1.0.0 schema 1 布尔值到 2.0.0 schema 2 的 {"queued":布尔值}。从已安装目标包取得新身份，原服务锁、其他模块、队列与随机流原样保留。校验原档、重新装配、验证迁移快照和序列化往返，最后发布副本。试用前另行备份现有 lab.json。关闭客户端后将 NEW 的副本放到 lab.json，再到实验台点「读取实验局」。回退时关闭客户端并恢复原文件和原包。拒绝其他来源版本，不删除有状态模块，不导入浏览器档。
 
 已验证旧档读取、缺目标包、目标已存在、重复升级、错误摘要和策略、坏队列、重复投递导致模块故障、步内耗尽预算、部分写入中断。升级时库存已有 10 单位粮食且另一次生产待投递，逐步检查其他模块、事件、随机流及新旧状态映射。写入中断采用临时文件故障注入。本轮 Linux 无 WebKitGTK，桌面路径须通过 kernel-ci 的真实 IPC 复验。

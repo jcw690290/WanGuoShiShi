@@ -1,5 +1,7 @@
 # 阶段 0 · 可复现基线
 
+> 历史资料，仅用于复查当时的设计、环境和结果。现行说明见[文档索引](../../README.md)。
+
 2026-12-13 以 [051153e](https://github.com/jcw690290/WanGuoShiShi/commit/051153e) 固定运行代码。该提交仅在 f5f4bb6 上增加路线图和导航。原有 Linux Tauri IPC 的证据见 [主分支 CI](https://github.com/jcw690290/WanGuoShiShi/actions/runs/49135474466)。新增服务链路以当前 PR 的 CI 为准。
 
 ## 复现
@@ -18,12 +20,12 @@ npm run build
 npm run lab:build
 ```
 
-真实 IPC 还需 Linux 桌面依赖，见 [工作流](../../.github/workflows/kernel-ci.yml)。仅构建验证页不算 IPC 通过。
+真实 IPC 还需 Linux 桌面依赖，见 [工作流](../../../.github/workflows/kernel-ci.yml)。仅构建验证页不算 IPC 通过。
 
 ## 固定输入与判据
 
-- Rust 原基线 16 项通过。新增 [v1 固定快照](../../tools/kernel-lab/tests/pending-v1.json) 取自原实现。种子 42，内建计数器加 7 后、第一次投递前保存。恢复后初始无观察记录，第一步收到一次值 7，第二步确认，连续十步与不中断会话逐步比较。格式 1 不包含服务字段。
-- 外部包采用 wasmi-2.0.6-core32-draft1。Rust 与 C 分目录各配同一观察者，校验 [随机流与事件向量](../../sdk/vectors.json)。原版两种实现均通过。恢复必须匹配包版本、原始清单及代码摘要、策略、API 和状态版本。下表为本次 ZIP 文件 SHA-256，仅用于辨识工件，重新压缩可能改变 ZIP 摘要。
+- Rust 原基线 16 项通过。新增 [v1 固定快照](../../../tools/kernel-lab/tests/pending-v1.json) 取自原实现。种子 42，内建计数器加 7 后、第一次投递前保存。恢复后初始无观察记录，第一步收到一次值 7，第二步确认，连续十步与不中断会话逐步比较。格式 1 不包含服务字段。
+- 外部包采用 wasmi-2.0.6-core32-draft1。Rust 与 C 分目录各配同一观察者，校验 [随机流与事件向量](../../../sdk/vectors.json)。原版两种实现均通过。恢复必须匹配包版本、原始清单及代码摘要、策略、API 和状态版本。下表为本次 ZIP 文件 SHA-256，仅用于辨识工件，重新压缩可能改变 ZIP 摘要。
 
 | 工件 | SHA-256 |
 | --- | --- |
