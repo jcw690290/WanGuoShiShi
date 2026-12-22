@@ -1,50 +1,34 @@
-# 660 州地图与官方插件
+# Atlas 4.x 地图与世界
 
-在仓库根目录按照[客户端启动说明](../../docs/launch.md)运行 `npm ci` 和 `npm run lab`。客户端随附 [七个包](packages)，首次列举时安装。选「新游戏」再选「开始游戏」。如已调整插件，可先在「插件」中恢复官方组合。开局暂停，从 1913 年 1 月 1 日 00:00 开始。每个逻辑步推进一个 tick，每天四个 tick。全图显示各国颜色，滚轮或双指缩放、拖动平移、点选地区，也可以从下拉框选择小岛。取消「显示地图」会释放渲染器，不关闭会话。
+[官方预设](../README.md#按组合选择文件)共用历法、世界、人口、观察 AI 和地图通知。切换地图需同时选择对应开局，另开新局。旧七包的精确依赖与性能记录见 [Atlas 3.1](legacy-3.1.md)。
 
-## 1913 年开局
+| 开局 | 地图 4.1.0 | 剧本 4.0.0 | 规模 |
+| --- | --- | --- | --- |
+| [地球 1913](data/1913.json) | `official.map.earth` | `official.scenario.1913` | 47 国、660 州，其中 10 个无主州 |
+| [双星群岛 1820](v4/data/start.json) | `test.map.islands` | `test.scenario.islands` | 2 国、3 州，浅礁 Reef 无主 |
 
-[七个包及职责](../README.md) · [通用资源协议](../../docs/plugin-resources.md)
+## 如何替换地图
 
-[开局源数据](data/1913.json) 包含 47 个国家，650 个有主州和 10 个无主州。地图包提供地理数据，1913 数据包依赖地图，世界、人口与历法读取各自需要的数据。不提供其他开局或剧本管理。全部使用默认配置。
+1. 从[群岛地理](v4/data/islands.json)和[开局数据](v4/data/start.json)看稳定 ID 的对应关系。为新包分配独立 ID 和版本。每个地理单元只能属于一个州。修改布局或顺序时更新布局版本，重新生成配套资源。
+2. 地图提供 `map.geography` v1 和 `map.links` v2。两者的 `map`、`layout` 和地理单元 `ids` 顺序必须一致。邻接表每行只包含唯一、合法、对称的其他单元下标。世界会在开局时检查，不能把地球的地理表与群岛的邻接表混用。
+3. 剧本提供 `scenario.year`、`scenario.ownership`、`scenario.population` v1。州序列 `districts` 须与地理表一致。模拟按州 ID 操作，`owners` 中 0 表示无主，其他值从 1 开始索引国家列表。
+4. 若要显示地图，提供 `map.metadata`、`map.geometry` 和 `scenario.countries` v1 的展示资源。地图按世界报告的 `district_ids` 和 `country_ids` 对齐列，交换 JSON 对象键的顺序不会改变归属。几何资源需匹配元数据中的 SHA-256。详见[构建脚本](v4/build.py)、[地图展示声明](../interfaces/map/data/presentation.json)及[地图许可](data/LICENSE.md)。
 
-使用原版 Demo 的州人口平衡参数，包括无主州。州月增量暂按初始人口的 0.05% 线性累积后向下取整，劳动力为州人口的 40% 向下取整。没有真实历史普查、培训、职业划分、经济反馈或用工分配。州的气候地形、沿海和邻接沿用原版数据。[地图来源和许可](data/LICENSE.md)。
+## 运行与核对
 
-## 升级与回退
+- **世界 4.1.0**　`official.world` 服务 v2 持有归属。`neighbors` 查询接受地理单元 ID 字符串，`transfer` 命令接受州和国家 ID。模式先检查权限。归属变更事件在下一步送达通知与经济模块。
+- **历法 4.0.0**　`official.calendar` 服务 v2 返回日期、累计步数和每日步数。当前历法一天四步。1913 年第 124 步进入 2 月，下一步人口处理月初通知，第 126 步经济完成首月结算。
+- **人口 4.0.0**　`official.population` 服务 v3 独占人口和劳动力计算。默认[参数](data/rates.json)按初始人口每月增长 1/2000，累计增量向下取整，按州计算 40% 劳动力。开局及每月发布分州普查，月结时另发总数供 AI 观察。[区域经济](../economy/README.md)消费分片。
+- **地图展示**　展开「图例与图层」可加载[沿海示例](data/coast.layer.json)。自定义 JSON 含 `map`、`name` 和 `colors`，颜色按地理单元 ID 映射到 `#RRGGBB`，文件上限 256 KiB。图层只在当前地图视图使用。
 
-先升级客户端，再用默认组合新建游戏。七个包统一升级到 3.1.0，包含分类标签，跨包资源依赖锁定同版本。新旧历法同 ID 可并存，选择其中一个。升级不会改写已有存档。旧档仍需原版 3.0.1 组合，每步一天。若在新设备恢复旧档，须从旧版导入原包。回退时使用旧包和旧存档，不能把 3.1.0 的时段存档交给旧历法。
+## 构建与回退
 
-## 运行契约
-
-五个代码插件使用原模块 ID，历法包版本 3.1.0、状态 schema 3，其余代码包版本 3.1.0、状态 schema 2。服务版本 2、消息 schema 1，兼容 Kernel API 1、Wasm ABI 1、SDK 0.2。全部支持只读 report 查询，载荷为 {}。仅历法参与每步更新，其余按事件运行。世界需要地图和开局包，人口依赖历法，观察 AI 依赖人口，通知 UI 依赖世界。可在新局独立关闭 AI、UI 和地图。
-
-- 历法独占日期和日内时段。report 返回 date（YYYYMMDD）、ticks（从开局累计）、ticks_per_day（4）、tick_in_day（0 到 3，对应 00:00、06:00、12:00、18:00）。每月 1 日 00:00 只发布一次 month（整数 YYYYMM）。人口在下一步处理并发布 census，AI 再下一步比较连续两次劳动力，下降时提示。未定义经济决策前 AI 只观察。
-- 世界独占行政州归属。report 中 owners 按 districts 顺序排列，值为对应年代 countries 顺序的 1 起始编号，0 代表无主。外部命令使用稳定 ID。neighbors 查询以地理区域 ID 字符串为载荷。transfer 命令以行政州 ID 和国家 ID 或 null 为参数，成功发布 transferred，UI 次步更新通知计数。面板中的更改归属是实验命令，没有模拟外交条件。示例消息如下。
-
-```json
-{"module_id":"official.world","name":"transfer","schema":1,"payload":{"region":"Beijing","owner":"country_29"}}
-```
-
-- 人口独占人口和劳动力计算。report 的 residents、workers 按行政州排列。人口只保留结算月数和开局年份，从固定初值推导当前数值。当前玩法无历史列表。
-- [地理数据](data/earth.json) 的 regions 记录地理单元，districts 指定行政州包含的地理单元。每个地理单元恰好归入一个行政州。现在一一对应，尚未拆州或开放运行中重划。布局或顺序变更要提升布局版本、包版本并验证旧档。构建时 [prepare.py](prepare.py) 校验拓扑和开局引用，生成用于模拟和展示的独立资源文件。旧档需保留原版本和同摘要的包，不自动迁移。旧版五包会话缺少新版地图资源，使用原客户端查看旧地图。
-- 宿主读取绑定服务的面板报告，按地图 ID 和布局版本匹配。仅在显示时加载几何，核对 SHA-256。PixiJS 独立处理相机、选择、首都和图层，不向内核发送鼠标移动。画面按需刷新，过滤视区外的地区，按变化更新着色。当前报告按列整批读取，没有逐帧 IPC，也没有实现逐州增量传输。当前面板显示公开信息，尚无情报系统。
-- 通过「加载纯数据图层」选择 [示例 JSON](data/coast.layer.json)。字段为 map、name、colors，颜色为地区 ID 到 #RRGGBB 的映射，文件最多 256 KiB。只在本次地图视图可用，不执行代码、不写存档。也可直接选择当前启用插件中以 .layer.json 结尾的展示资源。
-
-## 验证与性能
+仓库根目录使用固定 Rust 工具链、Python 3 和 Node.js 24。下面的测试使用配套经济与模式包。
 
 ```sh
 rustup target add wasm32v1-none
-sh "official plugins/atlas/build.sh"
-cargo build --locked --bin wgss-plugin
-python3 "official plugins/atlas/verify.py" target/debug/wgss-plugin
-cargo test --locked -p wgss-kernel-lab --test atlas -- --include-ignored --nocapture
-npm test
-npm run build
-npm run lab:build
+python3 "official plugins/atlas/v4/build.py"
+cargo test --locked --release -p wgss-wasm --test atlas_v4 --test modes
 ```
 
-烟测时选择北京，核对 1913 年属中华民国、人口 21000、劳动力 8400。更改归属后在推进前存档，恢复并推进一步，通知计数应只增加一次。第 124 步进入 2 月，第 125 步确认第一个人口月结。再关闭地图并继续推进。
-
-Linux x86_64 release 无界面运行 1913 年七包 1200 天（4800 tick），包含月界前连续 8 次归属变更。单步 P95 为 0.365 ms，峰值 21 次回调、18594747 fuel，末步快照 5654 字节。该计时不含显示与操作命令耗时。完整轮廓 162643 个顶点，概览 129526 个顶点。Linux 无头 Chromium 用模拟 IPC 检查了点选、图层导入、变更命令及 360 px 窄屏。Linux x86_64 调试版在 Xvfb 下通过真实 Tauri IPC 验证七包导入、660 个地区的几何读取、私有资源拒绝访问、存档恢复和 1913 开局数据读取。发布版、Android 和 Windows 构建及设备性能未验证。
-
-讨论细分时建议分别测量两种变化。保持 660 个结算州，仅增加显示多边形，测地图加载、显存和缩放帧耗时。然后增加独立结算州数量，测邻接查询、月结 P95、快照与事件峰值。两组结果不能互相替代。
+构建输出在 [v4/packages](v4/packages/)。旧 4.0.0 地图和世界应配套保留，旧版恢复方法见[兼容表](../README.md#旧版兼容包)。

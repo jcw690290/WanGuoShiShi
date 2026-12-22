@@ -4,7 +4,7 @@
 
 ## 从干净目录复现
 
-工具链与 [阶段 0](baseline.md) 相同。SDK 分开构建旧示例和 world，避免新示例的 serde 特性改变旧 Wasm 工件摘要。
+按 [SDK 构建说明](../../sdk/README.md#构建与一致性测试)准备 Rust、Clang 和 Python。旧版结果见[阶段 0](../archive/kernel/baseline.md)。SDK 分开构建旧示例和 world，避免新示例的 serde 特性改变旧 Wasm 工件摘要。
 
 ```sh
 cargo build --locked --bin wgss-plugin

@@ -6,7 +6,7 @@
 
 新插件请在清单顶层填写单个分类标签，例如 `"tag": "军事"`。参见[标签规范与兼容规则](../docs/plugin-resources.md#插件分类)。
 
-新插件可使用[包格式 2 和资源接口](../docs/plugin-resources.md)，支持纯数据、代码和带资源的代码包。
+[资源接口](../docs/plugin-resources.md)说明格式 2、3 的资源读取权限与打包限制。
 
 [独立教育插件与面板开发](education/README.md)
 
@@ -20,22 +20,13 @@
 
 先用[玩法插件设计指南](../docs/plugin-design.md)确定谁写状态、谁订阅事件，再从下方计数器或[教育模板](education/README.md)开始。固定定义与频繁写回的数据分开存放。服务负责绑定提供者，事件在下一逻辑步投递，查询只读。
 
-每个模块的显式状态最多 1 MiB。单次回调最多 5,000 万 fuel，一个逻辑步内所有更新、事件处理和隐式校验共享 3 亿 fuel 和 256 次回调。先测单个包，再测一整组同时更新和长期存档增长。见[执行策略](../docs/kernel/wasm.md)和[分区对照测试](../docs/kernel/scale.md)。
+每个模块的显式状态最多 1 MiB。单次回调最多 5,000 万 fuel，一个逻辑步内所有更新、事件处理和隐式校验共享 3 亿 fuel 和 256 次回调。先测单个包，再测一整组同时更新和长期存档增长。见[执行策略](../docs/kernel/wasm.md)和[分区对照测试](../docs/archive/kernel/scale.md)。
 
 升级包时保留旧版本和摘要。状态结构变化要明确 schema 与转换路径，参照[旧档副本迁移](../docs/kernel/recovery.md)。
 
 ## 在原生验证页运行
 
-[Windows 桌面启动与 Android 调试](../docs/launch.md) · [玩家安装说明](../docs/plugins.md)
-
-1. 启动客户端，通过「设置」打开 Kernel Lab。开发者可在仓库根目录运行 `npm ci` 和 `npm run lab`，先安装 Tauri 2 系统依赖。
-2. 在“导入本地插件包”依次选择 **counter-rust.wgss-plugin 或 counter-c.wgss-plugin 之一** 和 observer-standalone.wgss-plugin。计数器两个实现故意使用相同 ID 与版本，不可在同一安装目录互相覆盖。
-3. 只勾选 example.counter 和 example.observer 1.1.0。保留空配置，点击“新建会话”。旧 observer.wgss-plugin 依赖测试专用的 fixture.counter，仅用于回归测试。
-4. 输入 `{"module_id":"example.counter","name":"add","schema":1,"payload":{"amount":7}}` 后点击“发送命令”。返回值中的 sample 是 64 位十进制字符串。此时点击“保存”“关闭”“读取”。把消息改为下方查询，点击“发送查询”，结果应为 null。推进一步再查询，应收到 seq 和 step 均为字符串 1、value 为 7 的记录。
-
-```json
-{"module_id":"example.observer","name":"summary","schema":1,"payload":{}}
-```
+按[实验台指南](../docs/kernel-lab.md)运行计数器和观察者示例。`example.counter` 1.0.0 的 Rust 和 C 实现共用 ID 和版本，请用不同目录对照。搭配 `observer-standalone.wgss-plugin` 1.1.0。旧版 `observer.wgss-plugin` 依赖测试专用的 `fixture.counter`，只用于回归。
 
 ## 构建与一致性测试
 
@@ -110,7 +101,7 @@ done
 "$HOST" inventory "$LAB" stock.b stock.a stock.b
 ```
 
-在 Kernel Lab 中导入三个包，勾选它们，选择 stock.b 后新建会话。发送命令 `{"module_id":"stock.b","name":"add","schema":1,"payload":{"amount":8}}`，保存、关闭、读取。查询 `{"module_id":"stock.consumer","name":"available","schema":1,"payload":{}}`，应先返回 null，推进一步后返回 5。清空选择为 `{}` 并尝试新建，应报告多候选且保留当前会话。
+在 Kernel Lab 中导入三个包，勾选它们，选择 stock.b 后新建会话。发送命令 `{"module_id":"stock.b","name":"add","schema":1,"payload":{"amount":8}}`，依次点击「保存实验局」「关闭」「读取实验局」。查询 `{"module_id":"stock.consumer","name":"available","schema":1,"payload":{}}`，应先返回 null，推进一步后返回 5。清空选择为 `{}` 并尝试新建，应报告多候选且保留当前会话。
 
 ## 地图州详情扩展
 
