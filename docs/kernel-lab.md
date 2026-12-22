@@ -18,14 +18,14 @@
 没有成品包时，先看[源码构建步骤](#从源码准备示例包)。
 
 1. 导入 `counter-rust.wgss-plugin` 和 `observer-standalone.wgss-plugin`。也可用 `counter-c.wgss-plugin` 代替 Rust 版。两个计数器的 ID 和版本相同，只装一个。
-2. 取消默认的官方组合，只勾选 `example.counter` 1.0.0 和 `example.observer` 1.1.0。配置和服务提供者都保留 `{}`，点击「新建会话」。
+2. 点击「清空选择」，只勾选 `example.counter` 1.0.0 和 `example.observer` 1.1.0。配置和服务提供者都保留 `{}`，点击「新建会话」。
 3. 在「命令与查询」中输入以下消息，点击一次「发送命令」，给外部计数器加 7。
 
    ```json
    {"module_id":"example.counter","name":"add","schema":1,"payload":{"amount":7}}
    ```
 
-4. 换成下面的消息，点击「发送查询」。这时结果中的 `Applied` 为 `null`。可以先保存实验局，关闭后再读回。点击「推进一步」后再次查询，应看到 `value` 为 7。观察者会在下一步收到计数器发来的变化通知。
+4. 换成下面的消息，点击「发送查询」。这时结果中的 `Applied` 为 `null`。可以先保存实验局，关闭后再读回。点击「推进一步」后再次查询，应看到 `seq` 和 `step` 均为字符串 `"1"`，`value` 为 7。观察者会在下一步收到计数器发来的变化通知。
 
    ```json
    {"module_id":"example.observer","name":"summary","schema":1,"payload":{}}
@@ -45,7 +45,7 @@
 | `world-a.wgss-plugin`、`world-b.wgss-plugin`、`world-c.wgss-plugin` | `world.a`、`world.b`、`world.c` | 微型世界的三个买方 |
 | `scholarship.wgss-plugin` | `school.scholarship` | 根据招生结果发放奖学金 |
 
-取消默认勾选的官方插件，按表格顺序勾选这七个模块。更新顺序应显示 `world.production → world.warehouse → school.education`。其余四个模块接收事件，不出现在更新顺序中。保留两项空配置，新建会话。
+点击「清空选择」，按表格顺序勾选这七个模块。更新顺序应显示 `world.production → world.warehouse → school.education`。其余四个模块接收事件，不出现在更新顺序中。配置和服务提供者都保留 `{}`，点「新建会话」。
 
 1. 在第 0 步，把「命令与查询」中的原有文字全部替换为下面一行，点击一次「发送命令」。这会安排一次生产。
 

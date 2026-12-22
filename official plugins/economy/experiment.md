@@ -13,7 +13,9 @@ rustup target add wasm32v1-none
 python3 "official plugins/economy/build.py"
 ```
 
-从 构建生成的 `official plugins/economy/target/packages/` 导入 **basic.wgss-plugin、clock.wgss-plugin、economy.wgss-plugin**。需要模拟征兵或复员时再导入 **labor.wgss-plugin**。打开客户端的设置 → Kernel Lab，只勾选本组实验包，核心 0.2.0，其他包 0.1.0。配置默认留空，更新顺序只有 `official.economy.clock`。接口与旧档规则见[组合契约](CONTRACT.md)。
+1. 在客户端进入「设置 → 开发者工具」。从 `official plugins/economy/target/packages/` 逐个导入 `basic.wgss-plugin`、`clock.wgss-plugin` 和 `economy.wgss-plugin`。需要模拟征兵或复员时再导入 `labor.wgss-plugin`。
+2. 点击「清空选择」，只勾选本组实验包。核心为 0.2.0，其他包为 0.1.0。配置和服务提供者都保留 `{}`，更新顺序只有 `official.economy.clock`。
+3. 点「新建会话」。以下每个独立实验都从新会话开始。换实验前可点「保存实验局」保留当前进度。接口与旧档规则见[组合契约](CONTRACT.md)。
 
 | 启用项 | 说明 |
 | --- | --- |

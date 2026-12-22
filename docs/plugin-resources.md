@@ -37,7 +37,7 @@
 
 ### 格式 2 旧包示例
 
-以下示例需要完整源码仓库。[地球清单][source-1] 是纯数据样例，[人口清单][source-2] 是带私有参数的代码样例。以下命令将纯数据包输出到当前目录。
+以下示例需要完整源码仓库。[地球清单][source-earth] 是纯数据样例，[人口清单][source-population] 是带私有参数的代码样例。以下命令将纯数据包输出到当前目录。
 
 ```sh
 python3 sdk/pack.py "official plugins/atlas/earth.json" - earth.wgss-plugin
@@ -87,5 +87,5 @@ cargo run --locked --bin wgss-plugin -- check earth.wgss-plugin
 - 每包最多声明 64 个读取别名。资源按绑定操作重复计入 512 KiB 预算。每次操作注入的资源对象编码后最多 128 KiB，完整请求仍受 1536 KiB 限制。大地图几何走展示接口。
 - 存档保存内容身份及可变状态。数据包状态为 null。清单摘要覆盖资源声明和文件摘要，同一 ID 和版本换内容会冲突。恢复需保留原包。摘要校验不能认证作者身份。
 
-[source-1]: https://github.com/jcw690290/WanGuoShiShi/blob/86a925c8f07563354789504274429d8a3065f861/official%20plugins/atlas/earth.json
-[source-2]: https://github.com/jcw690290/WanGuoShiShi/blob/86a925c8f07563354789504274429d8a3065f861/official%20plugins/atlas/population.json
+[source-earth]: https://github.com/jcw690290/WanGuoShiShi/blob/86a925c8f07563354789504274429d8a3065f861/official%20plugins/atlas/earth.json
+[source-population]: https://github.com/jcw690290/WanGuoShiShi/blob/86a925c8f07563354789504274429d8a3065f861/official%20plugins/atlas/population.json

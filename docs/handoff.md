@@ -4,11 +4,12 @@
 
 ## 当前交接 · 组合交付与文档整理
 
-- **位置**　`codex/docs-cleanup` 承接 [#129](https://github.com/jcw690290/WanGuoShiShi/pull/129) 的 `86a925c`，本分支只改文档。先检查 #129 的构建和回放结果，合入后复核文档 PR 对 main 的差异。
-- **入口**　[文档索引](README.md)按任务导航。正式局看[玩家指南](plugins.md)，裸模块和原始命令看 [Kernel Lab](kernel-lab.md)。[历史资料](archive/README.md)保留原版本、测试环境和限制，经济[设计稿](design/经济机制改革第三版.md)与[当前规则](../official%20plugins/economy/README.md)分开。
+- **位置**　[文档 PR #130](https://github.com/jcw690290/WanGuoShiShi/pull/130)（`codex/docs-cleanup`）承接 [#129](https://github.com/jcw690290/WanGuoShiShi/pull/129) 的 `86a925c`，本分支只改文档。先检查 #129 的构建和回放结果，合入后复核文档 PR 对 main 的差异。
+- **入口**　[文档索引](README.md)按任务导航。正式局看[玩家指南](plugins.md)，单模块和原始命令看 [Kernel Lab](kernel-lab.md)。[历史资料](archive/README.md)保留原版本、测试环境和限制，经济[设计稿](design/经济机制改革第三版.md)与[当前规则](../official%20plugins/economy/README.md)分开。
 - **兼容**　[组合预设](../official%20plugins/README.md) 1.1.0 配套世界与地图 4.1.0、地图展示 1.1.0。旧档必须保留原包及其内容，禁止以新内容覆盖同版本。实验台和正式局共用插件目录及下次开局配置。实验台可读第一格副本，保存只写 `lab.json`。[迁移演练](kernel/recovery.md)在副本上执行。
-- **功能验证**　#129 先前本地 Rust 工作区 release 42 项通过、11 项默认忽略，前端 7 个测试文件通过。660 州 14,610 步恢复成功，完成 120 次月结。`aaca57f` 的远端构建暴露 Tauri 命令返回类型错误和旧经济包重建差异。`86a925c` 修正 `select_lab` 并分开验证随附包与重建包。完整宿主和打包结果以 #129 最新检查为准。
-- **文档验证**　复核仓库内链接、独立 SDK 的相对路径、发行清单和四套预设的安装表，结果见文档 PR。Windows 安装体验、Android 触摸和后台恢复、设备渲染性能仍需实机验证。
+- **功能验证**　#129 的 660 州回放完成 14,610 步和 120 次月结，恢复成功。`86a925c` 修正 `select_lab` 的返回类型。旧版经济包重建后 Wasm 字节可能不同，CI 保留随附包并对原包与副本分别验证。两者均通过 1,462 步整年回放，Linux Tauri 单元测试通过。完整 IPC 与各平台打包结果见 [Kernel CI](https://github.com/jcw690290/WanGuoShiShi/actions/runs/51090722218) 和[安装包工作流](https://github.com/jcw690290/WanGuoShiShi/actions/runs/51090722357)。
+- **文档验证**　仓库和独立 SDK 的本地链接、JSON 示例、六个发行文件名均已核对。按安装表在四个空目录分别导入组合，均通过首次月结及恢复。计数器、教育与奖学金、双星协约、六组命令行回放、前端 7 个测试文件和生产构建通过。命令见 #130。
+- **下一步**　核对两个 PR 的合入顺序和基线。Windows 安装体验、Android 触摸和后台恢复、设备渲染性能仍需实机验证。
 
 ## 更新时保留这几项
 
