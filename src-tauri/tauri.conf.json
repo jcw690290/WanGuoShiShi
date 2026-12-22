@@ -1,6 +1,6 @@
 {
   "productName": "万国史诗",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "identifier": "org.wgss.kernellab",
   "build": {
     "beforeBuildCommand": "npm run lab:build",
