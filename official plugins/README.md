@@ -1,12 +1,35 @@
-# 随游戏安装的官方插件
+# 官方组合与安装包
 
-[经济试验 · 两国六州](economy/README.md) 作为独立的 Kernel Lab 组合提供。请单独构建、导入并开新局，默认发行组合与存档保持不变。
+标准版按[发行清单](distribution.json)安装预设和依赖。纯版先解压 `WGSS-Collections.zip`，再到「插件 → 导入插件」按目录多选。导入操作只安装文件。选好预设后在新游戏页检查依赖。
 
-当前[分发清单](distribution.json)包含[四个开局组合](collections/packages)、[游戏模式和人物](modes/README.md)、[Atlas 4](atlas/v4/)、[州经济](economy/v4/)及[界面与展示](interfaces/)。试玩、服务版本与回退见[组合说明](../docs/composition.md)。
+## 按组合选择文件
+
+下列路径相对于合集根目录，也对应仓库的 `official plugins/`。表中列出文件名主干，**每个文件均以 `.wgss-plugin` 结尾**。先装共用包，再选一行补齐地图、模式、推荐界面和预设。
+
+| 共用目录 | 每个官方预设都要用的文件 |
+| --- | --- |
+| [atlas/v4/packages](atlas/v4/packages/) | `calendar`、`world`、`population`、`ai`、`ui` |
+| [economy/v4/packages](economy/v4/packages/) | `atlas-economy` |
+| [interfaces/packages](interfaces/packages/) | `map` 提供推荐的地图展示。关闭展示时可以省略 |
+
+| 游戏 | atlas/v4/packages | modes/packages | interfaces/packages | collections/packages |
+| --- | --- | --- | --- | --- |
+| 地球 1913 国家战略 | `earth`、`opening` | `strategy` | `classic` | `strategy` |
+| 地球 1913 领导人 | `earth`、`opening` | `leader`、`people` | `leader` | `leader` |
+| 双星群岛 1820 国家战略 | `islands`、`islands-opening` | `strategy` | `classic` | `islands-strategy` |
+| 双星群岛 1820 领导人 | `islands`、`islands-opening` | `leader`、`people` | `leader` | `islands-leader` |
+
+**同名文件请按目录区分。** 例如 `modes/packages/leader` 管理领导人权限，`interfaces/packages/leader` 是「执政手记」，`collections/packages/leader` 是地球领导人预设。`atlas/v4/packages/ui` 提供地图动态通知，实际界面从 `interfaces/packages` 选择。
+
+预设 1.1.0 组合使用[地图及世界 4.1.0](atlas/README.md)、[区域经济 1.0.0](economy/README.md)、[模式 1.0.0](modes/README.md) 和地图展示 1.1.0。国家战略推荐[经典界面 2.0.0](classic/README.md)，领导人推荐执政手记 1.0.0。各预设只有历法参加逐步更新，详见[组合生成脚本](collections/build.py)。
+
+[两国六州经济试验](economy/experiment.md)在实验台独立运行。开发者测试用的 [plain 界面](interfaces/packages/plain.wgss-plugin) 需另行获取。两者均未列入发行清单。
 
 ## 旧版兼容包
 
-[1913 年开局](atlas/README.md)的[七个安装包](atlas/packages)使用包格式 2，版本均为 3.1.0。另附 [Classic 界面包](classic/README.md) 1.0.0。下表及构建说明对应这一代插件。
+恢复早期组合 1.0.0 时，地图和世界 4.0.0、地图展示 1.0.0 及原预设可从 [61f52ac](https://github.com/jcw690290/WanGuoShiShi/tree/61f52ac/official%20plugins) 找回。保留建档时的原始文件。下面是更早的七包组合与 Classic 1.0，配套的 [1913 经济 0.2.0](economy/ATLAS.md) 也列在发行清单中。
+
+[旧版 1913 年开局](atlas/legacy-3.1.md)的[七个安装包](atlas/packages)使用包格式 2，版本均为 3.1.0。另附 [Classic 界面包](classic/README.md) 1.0.0。下表及构建说明对应这一代插件。
 
 | 插件 ID | 标签 | 包类型 | 职责 |
 | --- | --- | --- | --- |
@@ -21,7 +44,7 @@
 
 从仓库根目录运行 `sh "official plugins/atlas/build.sh"` 重建七个模拟与数据包。单独修改一个包时也要检查依赖方锁定的版本。发布后改变内容需升级版本。
 
-## 跨目录复现构建
+### 跨目录复现构建
 
 官方插件与旧版样例各有独立 Cargo 工作区。两份 `guest/Cargo.toml` 让 Cargo 按工作区相对路径识别依赖，直接引用同一份 `sdk/rust/src/lib.rs`。修改 SDK 清单时同步这两份清单。运行 `python3 sdk/verify_rebuild.py`（Python 3.11 以上），在另一目录从源码重建并逐字节比对安装包。CI 仍会检查原目录重建与 Git 记录是否一致。
 

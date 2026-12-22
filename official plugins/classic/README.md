@@ -1,14 +1,25 @@
-# Classic 经典界面 1.0.0
+# Classic 经典界面
 
-支持界面协议 1 的客户端首次启动时随 1913 组合安装。进入「插件 → 界面 → 经典界面」选择版本，返回游戏或读档后生效。选择保存在本机。切换界面会重置相机、面板和连续推进状态。模拟继续使用原来的七个包和更新顺序，只有 official.calendar 参与逐步更新。official.ui 3.1.0 仍提供归属通知和沿海图层，旧存档继续按原版本恢复。
+## 当前界面 2.0.0
 
-## 试玩与回退
+国家战略预设推荐 `official.ui.classic` 2.0.0。它使用包格式 3、`role: ui` 和布局 schema 2。[当前源文件](../interfaces/classic/data/ui.layout.json)和[安装包](../interfaces/packages/classic.wgss-plugin)位于 `interfaces` 目录。本目录保留旧版 1.0.0。
 
-1. 新建 1913 游戏。点击地区，切换人口和劳动力图层，打开「政务」查看已启用插件的面板。
-2. 选择推进跨度或持续推进。公历 3.1.0 支持单 tick、整天和持续推进。一天等于四个 tick，整天推进保留日内时段。持续模式默认每秒 2 tick，可选 1、2、4、8 tick/秒，前一步完成后才启动下一步。打开政务或隐藏页面会暂停。保存游戏后返回主菜单。
-3. 在「插件」页换用另一兼容界面，再返回游戏或读档，核对日期。回退时重新选择原界面即可。没有可用界面时仍可返回主菜单、安装插件和保存已有会话。旧客户端没有独立界面选择功能，勿把界面包勾入模拟。
+1. 选择「双星群岛 1820 · 国家战略」，在地图中点选朝岬，切换人口与劳动力图层。进入「国情」查看国家和目标，在「政务」查看启用的面板。
+2. 使用顶部时间控件推进，点「存档」选择槽位，记下日期。回主菜单，在「插件」中选择另一个兼容界面，例如「执政手记」。读回同一个存档，核对日期和模式。
+3. 要换回经典界面，再次选择 2.0.0 即可。界面偏好在本机单独保存，切换后地图相机、页面和播放状态重新初始化。若装载失败，可从恢复页重试或重新选包。
 
-## 制作兼容界面
+布局通过 `game.mode`、`official.calendar` 和可选的 `game.people` 展示信息。`atlas` 插槽可接入[独立地图展示](../interfaces/map/data/presentation.json)，由展示包配置图层、操作与选中效果。`official.ui` 是地图通知模块，不能代替游戏界面。
+
+在仓库根目录只重建当前 Classic 可以运行以下命令。修改已发布内容时提升包版本，同时更新引用的预设。独立制作 UI 见[双星协约](../../sdk/council/README.md)。
+
+```sh
+python3 sdk/pack.py "official plugins/interfaces/classic/manifest.json" - "official plugins/interfaces/packages/classic.wgss-plugin"
+cargo run --locked --bin wgss-plugin -- check "official plugins/interfaces/packages/classic.wgss-plugin"
+```
+
+## 旧版 1.0.0 与布局协议 1
+
+以下说明只适用于[兼容包](classic.wgss-plugin)。宿主通过[兼容层](../../src/kernel-lab/legacyLayout.ts)读取旧布局。新界面请使用[布局协议 2](../../docs/composition.md#界面与验证)。
 
 复制本目录，修改清单中的 ID、名称和版本，保留 `"tag": "界面"` 以便玩家查找。使用格式 2、无代码、无依赖的纯数据包，按 [示例](data/ui.layout.json) 提供公开展示资源 `data/ui.layout.json`，最大 16 KiB。宿主通过 `read_ui_layout(id, version)` 精确读取该文件，不开放其他非活动包资源。客户端只解释预设组件和六位十六进制颜色，忽略扩展字段，不执行插件脚本或样式表。
 
@@ -30,4 +41,4 @@ python3 sdk/pack.py "official plugins/classic/manifest.json" - "official plugins
 cargo run --locked --bin wgss-plugin -- check "official plugins/classic/classic.wgss-plugin"
 ```
 
-已在 Linux Tauri 验证安装、布局读取和模拟存读档，使用 Chromium 模拟宿主数据验证桌面与横屏触控尺寸。Windows 和 Android 真机未验证。
+旧版曾在 Linux Tauri 验证安装、布局读取和模拟存读档，使用 Chromium 模拟宿主数据验证桌面与横屏触控尺寸。Windows 和 Android 真机未验证。

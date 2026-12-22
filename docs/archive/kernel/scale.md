@@ -1,6 +1,8 @@
 # 阶段 5 · 规模与迁移演练
 
-> 下文容量与耗尽结果来自 draft1。draft2 的限制见 [Wasm 策略](wasm.md)。分区回归现要求密集组在新预算内完成首步，并继续验证分离组 1,200 步。旧结果不能用于预测新策略的设备性能。
+> 历史资料，仅用于复查当时的设计、环境和结果。现行说明见[文档索引](../../README.md)。
+
+> 下文容量与耗尽结果来自 draft1。draft2 的限制见 [Wasm 策略](../../kernel/wasm.md)。分区回归现要求密集组在新预算内完成首步，并继续验证分离组 1,200 步。旧结果不能用于预测新策略的设备性能。
 
 **决定：暂缓整体迁移。** 20 个 Wasm 模块的简化负载在 Linux 参考机达标，原版状态直接搬入同样分区会超限。下文续验已通过紧凑分区静态存取和阶段 3 无界面恢复，持续更新成本与设备验收仍待验证。原浏览器入口和 IndexedDB 保留在 [Legacy](https://github.com/jcw690290/WangGuoShiShi-Legacy)。
 
@@ -56,7 +58,7 @@ Debian 13 x86-64，Xeon Platinum 8573C，配额 4 核、16 GiB，Rust 1.93.1 rel
 
 [转换器](https://github.com/jcw690290/WangGuoShiShi-Legacy/blob/4b2200f36381f3d79f04ec3333f2a541c0b19700/tools/kernel-lab/regions.mjs) 在每个分区内共享对象字段表和字面量表。行保存州 ID、人口及可按行解析的剩余数据。行内数组首项为 -1 表示普通数组，-2 减字段表序号表示对象，非负序号指向字面量表。字符串与非整数分别按原 JSON 字面量保存，避免浮点舍入和字符串混淆。人口保留为直接可读的安全整数。分区可独立还原。
 
-[验收](../../tools/kernel-lab/tests/regions.rs) 由 Node 验证[冻结输入](../../tools/kernel-lab/fixtures/README.md)的摘要、行数和容量，再把同一批数据放入真实包身份下恢复、保存和重读，逐一执行 Wasm 查询。探针检查行结构和人口，不解析内部业务字段。此处单次耗时仅供定位，不作为性能门槛。上下两组数据分别解决不同问题，不能把旧简化模型的年度速度套用到真实开局状态。
+[验收](../../../tools/kernel-lab/tests/regions.rs) 由 Node 验证[冻结输入](../../../tools/kernel-lab/fixtures/README.md)的摘要、行数和容量，再把同一批数据放入真实包身份下恢复、保存和重读，逐一执行 Wasm 查询。探针检查行结构和人口，不解析内部业务字段。此处单次耗时仅供定位，不作为性能门槛。上下两组数据分别解决不同问题，不能把旧简化模型的年度速度套用到真实开局状态。
 
 在按基线准备 SDK 后执行以下命令。
 
@@ -80,6 +82,6 @@ cargo test --release --locked -p wgss-kernel-lab --test regions -- --ignored --n
 
 ### 恢复入口与迁移决定
 
-- 上轮 [00c7c91 的 CI](https://github.com/jcw690290/WanGuoShiShi/actions/runs/49138677879) 只覆盖原桌面存读档、教育扩展与简化负载。[7e7a120 的 CI](https://github.com/jcw690290/WanGuoShiShi/actions/runs/49308394501) 通过 Linux 桌面与[恢复迁移](recovery.md)相关测试。两次记录都早于共享预算回归。
+- 上轮 [00c7c91 的 CI](https://github.com/jcw690290/WanGuoShiShi/actions/runs/49138677879) 只覆盖原桌面存读档、教育扩展与简化负载。[7e7a120 的 CI](https://github.com/jcw690290/WanGuoShiShi/actions/runs/49308394501) 通过 Linux 桌面与[恢复迁移](../../kernel/recovery.md)相关测试。两次记录都早于共享预算回归。
 - 继续时先核对本地版本与 git log。已有示例包在 sdk/dist 时可直接跑 recovery.md 的两条测试和上面的 regions 测试。桌面环境需有 WebKitGTK 4.1，按 kernel-ci.yml 的 Tauri 两项 IPC 用例复验新检查点。
 - 分离组通过合成负载回归，完整分区逐步回写仍超预算。尚未验证冷字段的游戏内计算、全量开局、目标设备、产品最高倍速及真人独立作者。原版和存档由 Legacy 维护，暂不启动正式玩法迁移。

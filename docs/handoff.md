@@ -2,15 +2,14 @@
 
 这是一份当前交接，不是发布日志。保留接手下一轮需要的信息；已过时的内容替换掉，详细历史见 Git 和 PR。
 
-## 当前交接 · 组合、独立界面和存档隔离
+## 当前交接 · 组合交付与文档整理
 
-- **位置**　`codex/plugin-composition`，[PR #129](https://github.com/jcw690290/WanGuoShiShi/pull/129)，基线 `61f52ac`。尚未合并到 main。兼容性说明见[组合协议](composition.md)。
-- **数据与回退**　`ba90f69`、`af0ce1c`、`6ef791a` 校验装配时的邻接与展示 ID，授权按命令对应服务解析。坏包可保留备份并复装。预设 1.1.0 配套世界与地图 4.1.0、地图展示 1.1.0。旧档保留原包，旧版可从 `61f52ac` 获取。禁止以新内容覆盖同版本。
-- **界面和实验局**　模式报告不再依赖面板。布局支持公开标量参数、表格、弹窗、列表、画布与受限控制器输入。地图可将指定地理单元交给另一服务处理。宿主仍使用本地多边形渲染组件。`b8c932e` 分开实验局和正式局。实验台可读第一格副本，保存只写 lab.json。插件目录和下次开局配置共用。
-- **独立发行**　`a2f7158`、`2425fcb` 提供[双星协约示例](../sdk/council/README.md)、SDK 和组合压缩包，发行工作流增加 Windows 纯客户端与命令行工具。仓库外构建与回放用 `python3 scripts/verify-council.py target/release/wgss-plugin`。九包安装、两次签署、三次拒绝、结局和逐步恢复通过。
-- **本地验证**　Rust 工作区 release 42 项通过，11 项默认忽略，模式单测 3 项通过。格式、Clippy、前端 7 文件、常规构建、无官方目录前端构建、六组 CLI 与界面定义检查通过。单独编译插件管理和会话模块，在空清单中含补充用例 8 项通过，标准清单中 6 项通过。1913 新旧逐月对照人口、经济汇总和北京账目一致。660 州 14,610 步恢复成功，120 次月结、峰值 200,808,712 fuel。
-- **远端检查**　`aaca57f` 的 Rust 内核与前端通过。Tauri 在各平台拒绝带状态引用且没有 Result 的异步命令，现已为 `select_lab` 明确返回 `Result<(), Value>`。旧版 0.2.0 重建会改变归档，CI 改为分别对随附包和 `target/packages` 重建包跑整年回放，保留发行目录差异检查。后续以 PR 最新的 Kernel CI 和安装包构建结果为准。
-- **未验证**　Linux 主机缺 GTK 3 和 WebKitGTK 4.1，未执行真实窗口和完整 Tauri IPC。先运行 [Kernel CI](../.github/workflows/kernel-ci.yml) 中的六次界面回放、实验局隔离和 `e2fbacf` 的无官方目录第三方组合用例。Windows 安装程序、Android 构建、触摸、后台恢复和渲染性能待在对应平台确认。
+- **位置**　[文档 PR #130](https://github.com/jcw690290/WanGuoShiShi/pull/130)（`codex/docs-cleanup`）承接 [#129](https://github.com/jcw690290/WanGuoShiShi/pull/129) 的 `86a925c`，本分支只改文档。先检查 #129 的构建和回放结果，合入后复核文档 PR 对 main 的差异。
+- **入口**　[文档索引](README.md)按任务导航。正式局看[玩家指南](plugins.md)，单模块和原始命令看 [Kernel Lab](kernel-lab.md)。[历史资料](archive/README.md)保留原版本、测试环境和限制，经济[设计稿](design/经济机制改革第三版.md)与[当前规则](../official%20plugins/economy/README.md)分开。
+- **兼容**　[组合预设](../official%20plugins/README.md) 1.1.0 配套世界与地图 4.1.0、地图展示 1.1.0。旧档必须保留原包及其内容，禁止以新内容覆盖同版本。实验台和正式局共用插件目录及下次开局配置。实验台可读第一格副本，保存只写 `lab.json`。[迁移演练](kernel/recovery.md)在副本上执行。
+- **功能验证**　#129 的 660 州回放完成 14,610 步和 120 次月结，恢复成功。`86a925c` 修正 `select_lab` 的返回类型。旧版经济包重建后 Wasm 字节可能不同，CI 保留随附包并对原包与副本分别验证。两者均通过 1,462 步整年回放，Linux Tauri 单元测试通过。完整 IPC 与各平台打包结果见 [Kernel CI](https://github.com/jcw690290/WanGuoShiShi/actions/runs/51090722218) 和[安装包工作流](https://github.com/jcw690290/WanGuoShiShi/actions/runs/51090722357)。
+- **文档验证**　仓库和独立 SDK 的本地链接、JSON 示例、六个发行文件名均已核对。按安装表在四个空目录分别导入组合，均通过首次月结及恢复。计数器、教育与奖学金、双星协约、六组命令行回放、前端 7 个测试文件和生产构建通过。命令见 #130。
+- **下一步**　核对两个 PR 的合入顺序和基线。Windows 安装体验、Android 触摸和后台恢复、设备渲染性能仍需实机验证。
 
 ## 更新时保留这几项
 

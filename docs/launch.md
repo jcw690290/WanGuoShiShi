@@ -6,7 +6,20 @@
 | 在 Windows 上安装和试用玩法插件 | 新版《万国史诗》 | [Windows 安装和启动](#windows-桌面客户端) |
 | 在 Android 8.0 及以上的 ARM 手机上试用玩法插件 | 新版《万国史诗》 | [Android 安装和调试](#android-原生客户端) |
 
-Windows 安装包和 Android APK 通过 [GitHub Releases](https://github.com/jcw690290/WanGuoShiShi/releases) 提供，具体资产以发布页为准。iOS 暂无原生应用。浏览器战役和插件会话分别存档，不能互相导入。
+从 [GitHub Releases](https://github.com/jcw690290/WanGuoShiShi/releases) 查看发布资产。以下文件名对应当前发行工作流，历史版本提供的文件可能不同。iOS 暂无原生应用。浏览器战役和插件会话分别存档，不能互相导入。
+
+## 选择下载文件
+
+| 文件 | 适用场景 |
+| --- | --- |
+| `WGSS-Kernel-Lab-Setup-x64.exe` | Windows x64 标准版，随附四个开局组合及兼容包 |
+| `WGSS-Pure-Setup-x64.exe` | Windows x64 纯版，安装后自行导入游戏组合 |
+| `WGSS-Kernel-Lab-android-arm.apk` | Android 8.0 以上 ARM 设备，包含随附包 |
+| `WGSS-Collections.zip` | 单独获取[随附插件](../official%20plugins/README.md#按组合选择文件)，解压后按组合导入 |
+| `WGSS-Mode-SDK.zip` | 在仓库外制作模式和界面，解压后从 `sdk/council/README.md` 开始 |
+| `wgss-plugin.exe` | Windows 命令行校验工具。可在 PowerShell 执行 `.\wgss-plugin.exe check .\example.wgss-plugin`，将示例文件名换成实际路径 |
+
+Windows 两个版本使用相同的应用标识和数据目录。切换到纯版会保留已有插件和存档。验证首次安装请使用空用户环境，切换版本前先[备份存档和原包](plugins.md#保存换组合和恢复)。
 
 ## 手机和电脑玩原版
 
@@ -27,9 +40,9 @@ npm.cmd run dev
 
 ## Windows 桌面客户端
 
-用这条路径运行插件和内核验证。示例适用于 Windows 10/11 x64。若只想玩 1913 战役，直接使用上方网页。
+以下步骤适用于 Windows 10/11 x64。想玩完整浏览器战役请看[原版说明](#手机和电脑玩原版)。
 
-在发布页下载 `WGSS-Kernel-Lab-Setup-x64.exe`，双击安装，再从开始菜单打开 **万国史诗**。缺少 WebView2 时，安装器会联网下载。客户端打开后即可[导入插件](plugins.md)。
+从上表选择一个 Windows 安装程序，双击安装，再从开始菜单打开 **万国史诗**。缺少 WebView2 时，安装器会联网下载。标准版可从「新游戏」选择组合，纯版先[导入插件](plugins.md)。
 
 ### 从源码运行的准备工作
 
@@ -63,7 +76,7 @@ cargo build --release --locked --manifest-path src-tauri/Cargo.toml
 | 提示禁止运行 npm.ps1 | 使用上面的 `npm.cmd`，无需改变系统执行策略 |
 | 找不到 link.exe、缺少 Windows SDK | 在 Visual Studio Installer 补齐 C++ 工作负载并重开终端。用 `rustup show` 核对主机为 `x86_64-pc-windows-msvc` |
 | 提示缺少 dist-lab | 先在仓库根目录运行 `npm.cmd run lab:build`，再构建 Rust 宿主 |
-| 只有网页或看不到「插件与会话」 | 检查是否下载了新版仓库，使用 `npm.cmd run lab`。单独打开 HTML 无法调用原生接口 |
+| 只打开了网页，无法开始游戏 | 检查是否下载了新版仓库，使用 `npm.cmd run lab`。单独打开 HTML 无法调用原生接口 |
 
 ## 客户端显示
 
@@ -107,9 +120,9 @@ npm.cmd run tauri -- android dev
 
 ## 发布安装包
 
-[`Kernel Lab packages`](../.github/workflows/client-release.yml) 在 PR 或手动运行时生成 Windows 安装包和临时签名的 Android 测试包，可从该次 Actions 运行下载。测试包的签名会变化，正式安装请使用 Releases 的 APK。
+[`Kernel Lab packages`](../.github/workflows/client-release.yml) 在匹配路径的 PR 或手动运行时构建两个 Windows 安装程序、命令行工具和临时签名的 Android 测试包，可从对应 Actions 运行下载。测试包的签名会变化，正式安装请使用 Releases 的 APK。
 
-首次正式发布前，在 GitHub 仓库的 **Settings → Secrets and variables → Actions** 配置 `ANDROID_KEYSTORE_BASE64`（PKCS#12 密钥库的 Base64）、`ANDROID_KEYSTORE_PASSWORD`（密钥库密码）、`ANDROID_KEY_ALIAS`（密钥别名）和 `ANDROID_KEY_PASSWORD`（密钥密码）。妥善离线备份密钥库，后续版本沿用同一签名。将 `src-tauri/tauri.conf.json` 的应用版本设为本次版本，并推送对应标签，例如 `v0.1.0`。两边构建都成功且 Android 包通过签名、最低版本和架构检查后，工作流会把两个文件发布到同一条 Release。
+首次正式发布前，在 GitHub 仓库的 **Settings → Secrets and variables → Actions** 配置 `ANDROID_KEYSTORE_BASE64`（PKCS#12 密钥库的 Base64）、`ANDROID_KEYSTORE_PASSWORD`（密钥库密码）、`ANDROID_KEY_ALIAS`（密钥别名）和 `ANDROID_KEY_PASSWORD`（密钥密码）。妥善离线备份密钥库，后续版本沿用同一签名。将 `src-tauri/tauri.conf.json` 的应用版本设为本次版本，并推送对应标签，例如 `v0.1.0`。标签发布时，两个 Windows 构建和 Android 验签、架构等检查全部通过后，发布任务运行 `python3 scripts/package-plugins.py packages` 生成两个 ZIP，并将表中六项上传至同一条 Release。
 
 如果已经发布过正式 APK，请沿用原签名密钥。新密钥不能直接覆盖旧签名的安装。Base64 编码后的密钥库与原文件同样敏感，请勿粘贴到聊天、日志或提交记录中。
 
@@ -125,4 +138,4 @@ gh secret set ANDROID_KEY_PASSWORD --repo jcw690290/WanGuoShiShi
 
 ## 验证范围
 
-Linux 上已验证桌面 IPC。Windows 仅有历史 GNU 交叉构建记录，以上 MSVC 本机启动和 Android 构建、设备交互仍需实测。见[平台记录](kernel/README.md)。
+构建结果请按提交核对 [Actions](https://github.com/jcw690290/WanGuoShiShi/actions)。安装、显示缩放、触控和后台恢复需要在目标设备另行验证。Linux 宿主与 IPC 的复验步骤见[内核总览](kernel/README.md)。
