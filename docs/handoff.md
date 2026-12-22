@@ -4,12 +4,13 @@
 
 ## 当前交接 · 组合、独立界面和存档隔离
 
-- **位置**　`codex/plugin-composition`，基线 `61f52ac`，功能提交至 `fb4a996`。尚未合并到 main。兼容性说明见[组合协议](composition.md)。
+- **位置**　`codex/plugin-composition`，[PR #129](https://github.com/jcw690290/WanGuoShiShi/pull/129)，基线 `61f52ac`。尚未合并到 main。兼容性说明见[组合协议](composition.md)。
 - **数据与回退**　`ba90f69`、`af0ce1c`、`6ef791a` 校验装配时的邻接与展示 ID，授权按命令对应服务解析。坏包可保留备份并复装。预设 1.1.0 配套世界与地图 4.1.0、地图展示 1.1.0。旧档保留原包，旧版可从 `61f52ac` 获取。禁止以新内容覆盖同版本。
 - **界面和实验局**　模式报告不再依赖面板。布局支持公开标量参数、表格、弹窗、列表、画布与受限控制器输入。地图可将指定地理单元交给另一服务处理。宿主仍使用本地多边形渲染组件。`b8c932e` 分开实验局和正式局。实验台可读第一格副本，保存只写 lab.json。插件目录和下次开局配置共用。
 - **独立发行**　`a2f7158`、`2425fcb` 提供[双星协约示例](../sdk/council/README.md)、SDK 和组合压缩包，发行工作流增加 Windows 纯客户端与命令行工具。仓库外构建与回放用 `python3 scripts/verify-council.py target/release/wgss-plugin`。九包安装、两次签署、三次拒绝、结局和逐步恢复通过。
 - **本地验证**　Rust 工作区 release 42 项通过，11 项默认忽略，模式单测 3 项通过。格式、Clippy、前端 7 文件、常规构建、无官方目录前端构建、六组 CLI 与界面定义检查通过。单独编译插件管理和会话模块，在空清单中含补充用例 8 项通过，标准清单中 6 项通过。1913 新旧逐月对照人口、经济汇总和北京账目一致。660 州 14,610 步恢复成功，120 次月结、峰值 200,808,712 fuel。
-- **未验证**　Linux 主机缺 GTK 3 和 WebKitGTK 4.1，未执行真实窗口和完整 Tauri IPC。先运行 [Kernel CI](../.github/workflows/kernel-ci.yml) 中的六次界面回放、实验局隔离和 `e2fbacf` 的无官方目录第三方组合用例。Windows 安装程序、Android 构建、触摸、后台恢复和渲染性能待在对应平台确认。当前分支推送不会自动运行仅针对 main 和 PR 的 Kernel CI。
+- **远端检查**　`aaca57f` 的 Rust 内核与前端通过。Tauri 在各平台拒绝带状态引用且没有 Result 的异步命令，现已为 `select_lab` 明确返回 `Result<(), Value>`。旧版 0.2.0 重建会改变归档，CI 改为分别对随附包和 `target/packages` 重建包跑整年回放，保留发行目录差异检查。后续以 PR 最新的 Kernel CI 和安装包构建结果为准。
+- **未验证**　Linux 主机缺 GTK 3 和 WebKitGTK 4.1，未执行真实窗口和完整 Tauri IPC。先运行 [Kernel CI](../.github/workflows/kernel-ci.yml) 中的六次界面回放、实验局隔离和 `e2fbacf` 的无官方目录第三方组合用例。Windows 安装程序、Android 构建、触摸、后台恢复和渲染性能待在对应平台确认。
 
 ## 更新时保留这几项
 

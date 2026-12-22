@@ -136,8 +136,9 @@ async fn validate_session(
 }
 
 #[tauri::command]
-async fn select_lab(slot: State<'_, Slot>, lab: bool) {
+async fn select_lab(slot: State<'_, Slot>, lab: bool) -> Result<(), Value> {
     slot.lock().await.switch(lab);
+    Ok(())
 }
 
 #[tauri::command]

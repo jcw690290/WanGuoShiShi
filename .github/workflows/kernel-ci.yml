@@ -42,7 +42,8 @@ jobs:
           cargo test --manifest-path "$manifest" --locked --lib --tests
           cargo clippy --manifest-path "$manifest" --locked --lib --tests -- -D warnings
           cargo clippy --manifest-path "$manifest" --locked --release --target wasm32v1-none --examples -- -D warnings
-          python3 "official plugins/economy/build.py" --export-atlas
+          # Test the historical archive and a fresh build without rewriting the shipped 0.2.0 package.
+          python3 "official plugins/economy/build.py"
           cargo test --release --locked -p wgss-wasm --test atlas_economy -- --ignored --nocapture
           cargo test --release --locked -p wgss-wasm --test economy -- --ignored --nocapture
           cargo build --release --locked --bin wgss-plugin
