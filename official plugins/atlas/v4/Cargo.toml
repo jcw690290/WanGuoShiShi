@@ -1,0 +1,40 @@
+[workspace]
+
+[package]
+name = "official-atlas"
+version = "4.0.0"
+edition = "2024"
+
+[dependencies]
+wgss-guest = { path = "guest" }
+serde = {version="1", default-features=false, features=["derive"]}
+serde_json = {version="1", default-features=false, features=["alloc"]}
+
+[profile.release]
+panic="abort"
+lto=true
+opt-level="s"
+strip=true
+overflow-checks=true
+
+[[example]]
+name = "calendar"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "world"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "population"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ai"
+path = "../examples/ai.rs"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ui"
+path = "../examples/ui.rs"
+crate-type = ["cdylib"]

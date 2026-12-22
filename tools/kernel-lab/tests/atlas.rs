@@ -1,7 +1,27 @@
 use serde_json::{Value, json};
 use wgss_kernel_api::Message;
-use wgss_kernel_lab::{builtins, official, profile};
+use wgss_kernel_lab::{builtins, profile};
 use wgss_wasm::{Catalog, Runtime, Versions};
+
+// These archives are the inputs of the historical scenario test. Neither the
+// lab library nor its CLI should need to ship a particular distribution.
+fn install_atlas(catalog: &mut Catalog) {
+    let packages = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../official plugins/atlas/packages");
+    for name in [
+        "calendar",
+        "world",
+        "population",
+        "ai",
+        "ui",
+        "earth",
+        "opening",
+    ] {
+        let archive =
+            wgss_wasm::read_package(&packages.join(format!("{name}.wgss-plugin"))).unwrap();
+        catalog.install(&archive).unwrap();
+    }
+}
 
 fn report(s: &mut Runtime, id: &str) -> Value {
     let v = json!(s.panel_call(&format!("official.{id}"), None).unwrap());
@@ -20,7 +40,7 @@ fn msg(name: &str, payload: Value) -> Message {
 fn historical_atlas() {
     let dir = tempfile::tempdir().unwrap();
     let mut c = Catalog::open(dir.path(), builtins()).unwrap();
-    official::install(&mut c).unwrap();
+    install_atlas(&mut c);
     {
         let (year, count) = (1913, 650);
         let mut p = profile(false);
@@ -157,7 +177,7 @@ fn historical_atlas() {
 fn atlas_load() {
     let dir = tempfile::tempdir().unwrap();
     let mut c = Catalog::open(dir.path(), builtins()).unwrap();
-    official::install(&mut c).unwrap();
+    install_atlas(&mut c);
     let mut p = profile(false);
     let versions: Versions = [
         "world",

@@ -1,0 +1,42 @@
+{
+  "package_format": 3,
+  "role": "mode",
+  "id": "official.mode.leader",
+  "name": "领导人扮演",
+  "tag": "模式",
+  "version": "1.0.0",
+  "kernel_api": 1,
+  "wasm_abi": 1,
+  "profile": "wgss-core32-v1",
+  "state_schema": 1,
+  "entry": "plugin.wasm",
+  "requires": [],
+  "commands": [],
+  "queries": [
+    {"name": "report", "schema": 1},
+    {"name": "authorize", "schema": 1}
+  ],
+  "publishes": [],
+  "subscribes": [],
+  "updates": false,
+  "capabilities": ["panel"],
+  "services": {
+    "provides": {"game.mode": 1},
+    "requires": {"scenario.ownership": 1, "game.people": 1},
+    "optional": {"official.economy.regional": 1},
+    "subscribes": [{"service": "game.people", "name": "office", "schema": 1}]
+  },
+  "reads": {
+    "opening": {"service": "scenario.ownership", "on": ["init", "validate_state"]}
+  },
+  "panel": {
+    "slot": "decision",
+    "title": {"zh": "领导人扮演", "en": "Leadership"},
+    "query": "report",
+    "metrics": {
+      "in_office": {"zh": "执政（1 为是）", "en": "In office (1 = yes)"},
+      "terms": {"zh": "历任届数", "en": "Terms served"},
+      "won": {"zh": "离任后再度执政（1 为达成）", "en": "Return to office (1 = achieved)"}
+    }
+  }
+}

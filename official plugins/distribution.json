@@ -1,0 +1,33 @@
+{
+  "packages": [
+    "atlas/v4/packages/calendar.wgss-plugin",
+    "atlas/v4/packages/world.wgss-plugin",
+    "atlas/v4/packages/population.wgss-plugin",
+    "atlas/v4/packages/ai.wgss-plugin",
+    "atlas/v4/packages/ui.wgss-plugin",
+    "atlas/v4/packages/earth.wgss-plugin",
+    "atlas/v4/packages/opening.wgss-plugin",
+    "atlas/v4/packages/islands.wgss-plugin",
+    "atlas/v4/packages/islands-opening.wgss-plugin",
+    "economy/v4/packages/atlas-economy.wgss-plugin",
+    "modes/packages/strategy.wgss-plugin",
+    "modes/packages/leader.wgss-plugin",
+    "modes/packages/people.wgss-plugin",
+    "interfaces/packages/classic.wgss-plugin",
+    "interfaces/packages/map.wgss-plugin",
+    "interfaces/packages/leader.wgss-plugin",
+    "collections/packages/strategy.wgss-plugin",
+    "collections/packages/leader.wgss-plugin",
+    "collections/packages/islands-strategy.wgss-plugin",
+    "collections/packages/islands-leader.wgss-plugin",
+    "atlas/packages/calendar.wgss-plugin",
+    "atlas/packages/world.wgss-plugin",
+    "atlas/packages/population.wgss-plugin",
+    "atlas/packages/ai.wgss-plugin",
+    "atlas/packages/ui.wgss-plugin",
+    "atlas/packages/earth.wgss-plugin",
+    "atlas/packages/opening.wgss-plugin",
+    "classic/classic.wgss-plugin",
+    "economy/packages/atlas-economy.wgss-plugin"
+  ]
+}

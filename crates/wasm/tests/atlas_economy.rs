@@ -33,8 +33,18 @@ fn beijing(rt: &mut Runtime) -> Value {
 }
 
 #[test]
-#[ignore = "requires built atlas and atlas-economy packages"]
+#[ignore = "runs a full year with the shipped 0.2.0 package"]
 fn full_atlas_year_and_pending_events() {
+    check_year("economy/packages/atlas-economy.wgss-plugin");
+}
+
+#[test]
+#[ignore = "requires running official plugins/economy/build.py"]
+fn rebuilt_atlas_year_and_pending_events() {
+    check_year("economy/target/packages/atlas-economy.wgss-plugin");
+}
+
+fn check_year(archive: &str) {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../official plugins");
     let dir = tempfile::tempdir().unwrap();
     let mut catalog = Catalog::open(dir.path(), vec![]).unwrap();
@@ -67,7 +77,7 @@ fn full_atlas_year_and_pending_events() {
         assert_eq!(report(&mut base, POPULATION)["workforce"], 5_638_400);
     }
 
-    let path = root.join("economy/packages/atlas-economy.wgss-plugin");
+    let path = root.join(archive);
     catalog.install(&std::fs::read(path).unwrap()).unwrap();
     versions.insert(ECONOMY.into(), "0.2.0".into());
     profile.config.insert(ECONOMY.into(), json!({}));

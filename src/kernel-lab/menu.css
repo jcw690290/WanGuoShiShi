@@ -179,3 +179,21 @@
   .plugin-group h2{margin:6px 0 2px}
   .plugin-group .row{padding:5px 9px}
 }
+
+.preset-selector{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;text-align:left;color:var(--gold)}
+.preset-selector select{width:100%}
+.parchment .summary{padding:8px 0 12px;text-align:left;border-bottom:1px solid #e6bc7040}
+.parchment button.primary{padding:9px 16px}
+.plugin-tools{display:grid;gap:10px;min-width:0}
+.plugin-group .package{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px}
+.package .uninstall{border:none;background:transparent;font-size:.82em;color:#d4b780;padding:10px 4px}
+.confirm-remove{display:flex;gap:8px;grid-column:1/-1;align-items:center;justify-content:flex-end;color:#ffb39a;font-size:.88em}
+.confirm-remove button{white-space:nowrap}
+@media(max-width:510px){
+  .plugin-page .actions{flex-wrap:wrap}
+  .plugin-page .actions select{flex-basis:100%}
+}
+@media(max-height:560px){
+  .plugin-tools{gap:5px}
+  .plugin-bottom button.primary{padding:6px 9px}
+}

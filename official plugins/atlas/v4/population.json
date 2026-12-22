@@ -1,0 +1,113 @@
+{
+  "package_format": 3,
+  "role": "simulation",
+  "id": "official.population",
+  "tag": "人口",
+  "name": "人口与劳动力",
+  "version": "4.0.0",
+  "kernel_api": 1,
+  "wasm_abi": 1,
+  "profile": "wgss-core32-v1",
+  "state_schema": 2,
+  "entry": "plugin.wasm",
+  "requires": [],
+  "commands": [],
+  "queries": [
+    {
+      "name": "report",
+      "schema": 1
+    }
+  ],
+  "publishes": [
+    {
+      "name": "census",
+      "schema": 1
+    },
+    {
+      "name": "district_census",
+      "schema": 1
+    }
+  ],
+  "subscribes": [],
+  "updates": false,
+  "capabilities": [
+    "panel"
+  ],
+  "services": {
+    "provides": {
+      "official.population": 3
+    },
+    "requires": {
+      "official.calendar": 2,
+      "scenario.population": 1,
+      "map.geography": 1,
+      "scenario.year": 1
+    },
+    "subscribes": [
+      {
+        "service": "official.calendar",
+        "name": "month",
+        "schema": 1
+      }
+    ]
+  },
+  "panel": {
+    "slot": "decision",
+    "title": {
+      "zh": "人口与劳动力",
+      "en": "Population"
+    },
+    "query": "report",
+    "metrics": {
+      "total": {
+        "zh": "总人口",
+        "en": "Residents"
+      },
+      "workforce": {
+        "zh": "劳动力",
+        "en": "Workforce"
+      },
+      "months": {
+        "zh": "已结算月数",
+        "en": "Months"
+      }
+    }
+  },
+  "reads": {
+    "people": {
+      "service": "scenario.population",
+      "on": [
+        "init",
+        "query",
+        "on_event"
+      ]
+    },
+    "rates": {
+      "package": "official.population",
+      "path": "data/rates.json",
+      "on": [
+        "init",
+        "query",
+        "on_event"
+      ]
+    },
+    "geo": {
+      "service": "map.geography",
+      "on": [
+        "init"
+      ]
+    },
+    "year": {
+      "service": "scenario.year",
+      "on": [
+        "init",
+        "validate_state"
+      ]
+    }
+  },
+  "resources": {
+    "data/rates.json": {
+      "access": "private"
+    }
+  }
+}

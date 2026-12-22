@@ -1,0 +1,215 @@
+{
+  "package_format": 3,
+  "role": "simulation",
+  "id": "official.economy.regional",
+  "tag": "经济",
+  "name": "区域经济",
+  "version": "1.0.0",
+  "kernel_api": 1,
+  "wasm_abi": 1,
+  "profile": "wgss-core32-v1",
+  "state_schema": 1,
+  "entry": "plugin.wasm",
+  "requires": [],
+  "commands": [
+    {
+      "name": "tax",
+      "schema": 1
+    }
+  ],
+  "queries": [
+    {
+      "name": "report",
+      "schema": 1
+    },
+    {
+      "name": "region",
+      "schema": 1
+    }
+  ],
+  "publishes": [],
+  "subscribes": [],
+  "updates": false,
+  "capabilities": [
+    "panel"
+  ],
+  "services": {
+    "provides": {
+      "official.economy.regional": 1
+    },
+    "requires": {
+      "official.population": 3,
+      "official.world": 2,
+      "map.geography": 1,
+      "scenario.ownership": 1,
+      "scenario.year": 1
+    },
+    "subscribes": [
+      {
+        "service": "official.population",
+        "name": "district_census",
+        "schema": 1
+      },
+      {
+        "service": "official.world",
+        "name": "transferred",
+        "schema": 1
+      }
+    ]
+  },
+  "panel": {
+    "slot": "decision",
+    "title": {
+      "zh": "区域经济",
+      "en": "Regional economy"
+    },
+    "query": "report",
+    "metrics": {
+      "months": {
+        "zh": "已结算月数",
+        "en": "Months"
+      },
+      "workers": {
+        "zh": "劳动力",
+        "en": "Workers"
+      },
+      "imports": {
+        "zh": "上月跨国粮食交易量",
+        "en": "Imports"
+      }
+    },
+    "district": {
+      "title": {
+        "zh": "行政州月度产出",
+        "en": "Monthly output"
+      },
+      "query": "region",
+      "metrics": [
+        {
+          "field": "months",
+          "label": {
+            "zh": "已结算月数",
+            "en": "Months"
+          }
+        },
+        {
+          "field": "production",
+          "index": 0,
+          "label": {
+            "zh": "粮食",
+            "en": "Grain"
+          }
+        },
+        {
+          "field": "production",
+          "index": 1,
+          "label": {
+            "zh": "布匹",
+            "en": "Cloth"
+          }
+        },
+        {
+          "field": "production",
+          "index": 2,
+          "label": {
+            "zh": "铁矿",
+            "en": "Ore"
+          }
+        },
+        {
+          "field": "production",
+          "index": 3,
+          "label": {
+            "zh": "钢铁",
+            "en": "Steel"
+          }
+        },
+        {
+          "field": "production",
+          "index": 4,
+          "label": {
+            "zh": "武器",
+            "en": "Arms"
+          }
+        },
+        {
+          "field": "treasury",
+          "owner_only": true,
+          "label": {
+            "zh": "国库",
+            "en": "Treasury"
+          }
+        },
+        {
+          "field": "grain",
+          "owner_only": true,
+          "label": {
+            "zh": "粮食库存",
+            "en": "Grain reserves"
+          }
+        },
+        {
+          "field": "food_gap",
+          "owner_only": true,
+          "label": {
+            "zh": "粮食缺口",
+            "en": "Unmet food"
+          }
+        },
+        {
+          "field": "receipts",
+          "owner_only": true,
+          "label": {
+            "zh": "上月税收",
+            "en": "Tax revenue"
+          }
+        }
+      ],
+      "action": {
+        "command": "tax",
+        "scope": "owner",
+        "target": "country",
+        "input": "rate",
+        "value": "tax",
+        "min": 0,
+        "max": 50,
+        "field": {
+          "zh": "全国销售税率（%）",
+          "en": "National sales tax (%)"
+        },
+        "label": {
+          "zh": "调整税率",
+          "en": "Set tax"
+        },
+        "success": {
+          "zh": "全国销售税率已更新",
+          "en": "National sales tax updated"
+        }
+      }
+    }
+  },
+  "reads": {
+    "geo": {
+      "service": "map.geography",
+      "on": [
+        "init"
+      ]
+    },
+    "opening": {
+      "service": "scenario.ownership",
+      "on": [
+        "init",
+        "on_event",
+        "query:region",
+        "command",
+        "validate_state"
+      ]
+    },
+    "year": {
+      "service": "scenario.year",
+      "on": [
+        "init"
+      ]
+    }
+  }
+}

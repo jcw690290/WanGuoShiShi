@@ -1,0 +1,12 @@
+{
+  "package_format": 3, "role": "mode", "tag": "模式",
+  "id": "sample.mode.council", "name": "协约主持人", "version": "1.0.0",
+  "kernel_api": 1, "wasm_abi": 1, "profile": "wgss-core32-v1", "state_schema": 1,
+  "entry": "plugin.wasm", "requires": [], "updates": false, "capabilities": [],
+  "commands": [{"name": "sign", "schema": 1}],
+  "command_services": {"sign": "game.mode"},
+  "queries": [{"name": "authorize", "schema": 1}, {"name": "report", "schema": 1}],
+  "publishes": [], "subscribes": [],
+  "services": {"provides": {"game.mode": 1}, "requires": {"scenario.ownership": 1}},
+  "reads": {"opening": {"service": "scenario.ownership", "on": ["init", "validate_state", "command", "query"]}}
+}

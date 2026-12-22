@@ -1,0 +1,48 @@
+{
+  "package_format": 3,
+  "role": "data",
+  "id": "test.map.islands",
+  "tag": "地图",
+  "name": "双星群岛",
+  "version": "4.1.0",
+  "kernel_api": 1,
+  "wasm_abi": 1,
+  "profile": "wgss-core32-v1",
+  "state_schema": 1,
+  "entry": null,
+  "requires": [],
+  "commands": [],
+  "queries": [],
+  "publishes": [],
+  "subscribes": [],
+  "updates": false,
+  "capabilities": [],
+  "resources": {
+    "data/earth.polygons": {
+      "access": "display"
+    },
+    "data/earth.json": {
+      "access": "display"
+    },
+    "data/geography.json": {
+      "access": "simulation"
+    },
+    "data/links.json": {
+      "access": "simulation"
+    }
+  },
+  "services": {
+    "provides": {
+      "map.geography": 1,
+      "map.links": 2,
+      "map.geometry": 1,
+      "map.metadata": 1
+    }
+  },
+  "exports": {
+    "map.geography": "data/geography.json",
+    "map.links": "data/links.json",
+    "map.geometry": "data/earth.polygons",
+    "map.metadata": "data/earth.json"
+  }
+}

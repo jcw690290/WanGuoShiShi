@@ -1,0 +1,10 @@
+{
+  "map":"test.map.islands",
+  "year":1820,
+  "countries":{
+    "aurora":{"name":"晨星国","color":"#267871","capital":{"name":"朝岬","x":143,"y":110}},
+    "dusk":{"name":"晚星国","color":"#cb8136","capital":{"name":"暮湾","x":369,"y":125}}
+  },
+  "owners":{"Dawn":"aurora","Cove":"dusk"},
+  "population":{"Dawn":18000,"Cove":32000,"Reef":1100}
+}

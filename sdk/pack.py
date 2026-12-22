@@ -18,7 +18,7 @@ def pack(manifest, wasm, destination):
     raw = manifest.read_bytes()
     spec = json.loads(raw, object_pairs_hook=unique)
     files = {}
-    if spec["package_format"] == 2:
+    if spec["package_format"] in (2, 3):
         root = manifest.resolve().parent
         for name, resource in sorted(spec.get("resources", {}).items()):
             if not re.fullmatch(r"(assets|data|locales)(/[a-zA-Z0-9_-][a-zA-Z0-9_.-]*)+", name):

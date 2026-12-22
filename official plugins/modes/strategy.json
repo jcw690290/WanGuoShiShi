@@ -1,0 +1,40 @@
+{
+  "package_format": 3,
+  "role": "mode",
+  "id": "official.mode.strategy",
+  "name": "国家战略",
+  "tag": "模式",
+  "version": "1.0.0",
+  "kernel_api": 1,
+  "wasm_abi": 1,
+  "profile": "wgss-core32-v1",
+  "state_schema": 1,
+  "entry": "plugin.wasm",
+  "requires": [],
+  "commands": [],
+  "queries": [
+    {"name": "report", "schema": 1},
+    {"name": "authorize", "schema": 1}
+  ],
+  "publishes": [],
+  "subscribes": [],
+  "updates": false,
+  "capabilities": ["panel"],
+  "services": {
+    "provides": {"game.mode": 1},
+    "requires": {"scenario.ownership": 1, "official.world": 2},
+    "optional": {"official.economy.regional": 1},
+    "subscribes": [{"service": "official.world", "name": "transferred", "schema": 1}]
+  },
+  "reads": {
+    "opening": {"service": "scenario.ownership", "on": ["init", "validate_state"]}
+  },
+  "panel": {
+    "slot": "decision",
+    "title": {"zh": "国家战略", "en": "National strategy"},
+    "query": "report",
+    "metrics": {
+      "won": {"zh": "接管一个新州（1 为达成）", "en": "Acquire a new district (1 = achieved)"}
+    }
+  }
+}

@@ -109,3 +109,53 @@
   .workspace>header{flex-wrap:wrap;justify-content:center}
   .workspace [data-control=clock]{margin-inline:0}
 }
+
+/* The layout tree owns placement. Only the stage and scroll surfaces consume
+   remaining space, including inside a horizontal split on small screens. */
+.workspace .view-column,.workspace .view-stage,.workspace .view-card{
+  display:flex;flex-direction:column;min-width:0;min-height:0
+}
+.workspace>.view-column,.workspace .view-stage,.workspace .view-scroll,.workspace .view-stage>.view-row{
+  flex:1;min-height:0;min-width:0
+}
+.workspace .view-stage{position:relative;overflow:hidden}
+.workspace .view-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.workspace .view-stage>.view-row{align-items:stretch;flex-wrap:nowrap;gap:0}
+.workspace .view-row>.view-scroll{flex:0 0 clamp(220px,28vw,382px);border-right:1px solid var(--line)}
+.workspace .view-scroll{overflow:auto;overscroll-behavior:contain;padding:var(--edge)}
+.workspace .view-grid{display:grid;gap:var(--edge);grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
+.workspace .view-card{gap:10px;line-height:1.55;padding:16px;border:1px solid var(--line);border-top:3px double var(--gold);background:#ffffff45}
+.workspace .view-card .view-column{gap:8px}
+.workspace .view-scroll>.view-card{margin-block:12px}
+.workspace .view-title{font-size:1.22em;font-weight:bold;letter-spacing:.08em}
+.workspace .view-badge{font-size:1.3em;font-family:"Zhuque Fangsong",serif;color:var(--gold);letter-spacing:.1em}
+.workspace .view-column>header{display:flex;align-items:center;gap:8px;flex:none;overflow:auto;
+  background:var(--bar);color:var(--text);padding:8px var(--edge);white-space:nowrap;
+  border-block:1px solid var(--gold)}
+.workspace .view-column>header>*{flex:none}
+.workspace .timeline{margin-inline:auto}
+.workspace .atlas article[data-side=right]{right:var(--edge);left:auto}
+.workspace .atlas article{max-width:calc(100% - 2 * var(--edge));max-height:calc(100% - 130px)}
+.ui-recovery{max-width:640px;margin:12vh auto;padding:24px;overflow-wrap:anywhere}
+@media(max-width:980px),(max-height:520px){
+  .workspace .view-column>header{padding:4px;gap:5px}
+  .workspace .view-column>header .view-badge{display:none}
+  .workspace .view-card{padding:9px;gap:6px}
+}
+@media(max-width:560px){
+  .workspace .view-stage>.view-row{flex-direction:column}
+  .workspace .view-row>.view-scroll{flex-basis:35%}
+}
+
+.workspace .host-exit{position:absolute;right:var(--edge);top:var(--edge);z-index:5}
+.workspace .view-table{overflow:auto;max-height:100%}
+.workspace .view-table table{border-collapse:collapse;width:100%}
+.workspace .view-table :is(td,th){padding:6px 10px;text-align:start;border-bottom:1px solid var(--line)}
+.workspace .view-canvas{display:block;max-width:100%;height:auto;align-self:start}
+.workspace .view-list{padding-inline-start:1.5em;overflow-wrap:anywhere}
+.workspace dialog.view-dialog{width:min(90vw,36rem);max-height:85vh;height:auto;margin:auto;padding:var(--edge)}
+.workspace .view-dialog>header{justify-content:space-between;margin-bottom:var(--edge)}
+@media(prefers-reduced-motion:no-preference){
+  .workspace .view-canvas[data-animate=true]{animation:wgss-reveal .32s ease-out}
+}
+@keyframes wgss-reveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
